@@ -1,3 +1,7 @@
+% 2026-12-01 (user: specifications to an appendix, few changes in Methods): wording of the method sentence; missing rule gains "no shared centerline point" (bifurcation_angle.angle_with_reason); the two cites merged.
+% CHECK: zhang2024curvature and cui2017bifurcation are not in papers/; whether each reports no association for all three
+%   angles of Other Angles was not verified.
+% 2026-11-30 (user, appendix check): pointer to app:angle-origin restored; it had been lost from the text.
 % RENUMBERED 2026-11-16 (user: "rename the files also"): methodology files follow the reading order.
 %   Old -> new: 05 features -> 03 (05a/05b/05c -> 03a/03b/03c), 06 feature validity -> 04,
 %   03 statistical model (before that 03_prediction_model) -> 05, 04 model size -> 06; 07 unchanged.
@@ -130,25 +134,25 @@
 \subsection{Bifurcation Angle}
 \label{sec:method-angle}
 
-The first feature describes the bifurcation angle between the LAD and the LCx, measured in 3D on the centerlines. The method used in this thesis follow a close adoption of the method used by Medrano-Gracia et al.\ \cite{medranogracia2016atlas} (Figure~\ref{fig:method-angle}).
+The first feature describes the bifurcation angle between the LAD and the LCx, measured in 3D on the centerlines. The method was closely adapted from Medrano-Gracia et al.\ \cite{medranogracia2016atlas} (Figure~\ref{fig:method-angle}).
 The method starts by finding the last centerline point before the LAD and the LCx separate, defined as the bifurcation point $O$.
 Along each artery, eleven points were placed every 0.5\,mm between 5 and 10\,mm away from $O$.
 A straight line was then fitted through these points by least squares to give the direction the artery leaves the bifurcation. 
-Using a stretch of points rather than a single one makes the measurement more robust.
+Using a stretch of points rather than a single one makes the direction depend little on where exactly $O$ is placed (Appendix~\ref{app:angle-origin}).
 
-Finally, the angle $\theta$ was computed from the unit vectors $\mathbf{u}{\mathrm{LAD}}$ and $\mathbf{u}{\mathrm{LCx}}$ along the directions in which the arteries leave the bifurcation:
+Finally, the angle $\theta$ was computed from the unit vectors $\mathbf{u}_{\mathrm{LAD}}$ and $\mathbf{u}_{\mathrm{LCx}}$ along the directions in which the arteries leave the bifurcation:
 \begin{equation}
   \theta = \arccos\left( \mathbf{u}_{\mathrm{LAD}} \cdot \mathbf{u}_{\mathrm{LCx}} \right) ,
   \label{eq:method-angle}
 \end{equation}
 where $\cdot$ denotes the dot product.
-$\theta$ was recorded as missing when no centerline point was labelled as the left main or when either artery was missing or shorter than 10\,mm.
+$\theta$ was recorded as missing when no centerline point was labelled as the left main, when the LAD and the LCx shared no centerline point, or when either artery was missing or shorter than 10\,mm.
 
 % Figure from figures/angle_steps_figure.py (made-up bifurcation, no patient data, real thesis code).
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{content/methodology/figures/angle_steps_figure.pdf}
-  \caption{Bifurcation angle on a made-up left main bifurcation, computed with the thesis code. Along the LAD and the LCx, points are placed every 0.5\,mm between 5 and 10\,mm from the bifurcation point $O$, measured along the centerline. A line fitted through each set of points, dashed back towards $O$, gives the direction $\mathbf{u}_{\mathrm{LAD}}$ or $\mathbf{u}_{\mathrm{LCx}}$ in which the artery leaves the bifurcation, and $\theta$ is the angle between the two directions.}
+  \caption{Bifurcation angle on a made-up left main bifurcation, computed with the thesis code. A line fitted through the points 5 to 10\,mm from $O$ gives the direction in which each artery leaves the bifurcation, and $\theta$ is the angle between the two directions.}
   \label{fig:method-angle}
 \end{figure}
 
@@ -156,4 +160,4 @@ $\theta$ was recorded as missing when no centerline point was labelled as the le
 \label{sec:method-angle-other}
 
 Three other angles at the left main bifurcation were also considered: the angle between the left main and the LAD, the angle between the left main and the LCx, and the inflow angle, at which the left main enters the plane of its two daughters.
-None of them was chosen to report in this thesis, since earlier papers found no association \cite{zhang2024curvature} \cite{cui2017bifurcation}. 
+None of them was chosen to report in this thesis, since earlier papers found no association \cite{zhang2024curvature,cui2017bifurcation}. 

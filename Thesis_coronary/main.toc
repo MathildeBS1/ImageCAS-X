@@ -5,69 +5,89 @@
 \contentsline {chapter}{Abbreviations}{vii}{chapter*.4}%
 \contentsline {chapter}{\numberline {1}Introduction}{1}{chapter.1}%
 \contentsline {chapter}{\numberline {2}Literature Review}{3}{chapter.2}%
-\contentsline {section}{\numberline {2.1}Geometric Determinants of Low Wall Shear Stress}{3}{section.2.1}%
+\contentsline {section}{\numberline {2.1}Coronary Geometry and Low Wall Shear Stress}{3}{section.2.1}%
 \contentsline {section}{\numberline {2.2}Quantification of Coronary Curvature}{4}{section.2.2}%
-\contentsline {section}{\numberline {2.3}Longitudinal Prediction of Incident Coronary Plaque}{4}{section.2.3}%
+\contentsline {section}{\numberline {2.3}Longitudinal Studies of Coronary Plaque Development}{4}{section.2.3}%
 \contentsline {chapter}{\numberline {3}Clinical Background}{7}{chapter.3}%
 \contentsline {section}{\numberline {3.1}The coronary circulation}{7}{section.3.1}%
 \contentsline {subsection}{\numberline {3.1.1}The coronary arterial tree}{7}{subsection.3.1.1}%
 \contentsline {subsection}{\numberline {3.1.2}Coronary dominance}{8}{subsection.3.1.2}%
 \contentsline {section}{\numberline {3.2}Coronary artery disease}{8}{section.3.2}%
 \contentsline {section}{\numberline {3.3}Wall shear stress and plaque formation}{9}{section.3.3}%
-\contentsline {section}{\numberline {3.4}Coronary CT angiography}{10}{section.3.4}%
+\contentsline {section}{\numberline {3.4}Coronary CT angiography}{11}{section.3.4}%
 \contentsline {chapter}{\numberline {4}Technical Background}{13}{chapter.4}%
 \contentsline {section}{\numberline {4.1}Generalised Linear Models}{13}{section.4.1}%
-\contentsline {subsection}{\numberline {4.1.1}Hazard and the Complementary Log-Log Link}{13}{subsection.4.1.1}%
-\contentsline {subsection}{\numberline {4.1.2}Likelihood Ratio Test}{16}{subsection.4.1.2}%
-\contentsline {section}{\numberline {4.2}Generalised Linear Mixed Models}{16}{section.4.2}%
-\contentsline {section}{\numberline {4.3}Functional Principal Component Analysis}{18}{section.4.3}%
-\contentsline {chapter}{\numberline {5}Data}{23}{chapter.5}%
-\contentsline {section}{\numberline {5.1}Study Population and CT Volumes}{23}{section.5.1}%
-\contentsline {section}{\numberline {5.2}Visual Analysis and Patient Characteristics}{24}{section.5.2}%
-\contentsline {section}{\numberline {5.3}Medis Centerlines and Contours}{24}{section.5.3}%
-\contentsline {chapter}{\numberline {6}Methodology}{27}{chapter.6}%
-\contentsline {section}{\numberline {6.1}Coronary Centerline and Lumen Extraction}{28}{section.6.1}%
-\contentsline {section}{\numberline {6.2}Geometric Features}{28}{section.6.2}%
-\contentsline {subsection}{\numberline {6.2.1}Bifurcation Angle}{29}{subsection.6.2.1}%
-\contentsline {subsubsection}{Other Angles at the Bifurcation}{29}{figure.caption.18}%
-\contentsline {subsection}{\numberline {6.2.2}Daughter Asymmetry}{30}{subsection.6.2.2}%
-\contentsline {subsection}{\numberline {6.2.3}Curvature}{30}{subsection.6.2.3}%
-\contentsline {subsubsection}{Other Measures of Tortuosity}{31}{figure.caption.21}%
-\contentsline {section}{\numberline {6.3}Reliability the Geometric Features}{32}{section.6.3}%
-\contentsline {subsection}{\numberline {6.3.1}Comparison with Medis}{32}{subsection.6.3.1}%
-\contentsline {subsection}{\numberline {6.3.2}Known Groups}{34}{subsection.6.3.2}%
-\contentsline {section}{\numberline {6.4}Statistical Model and Evaluation}{35}{section.6.4}%
-\contentsline {subsection}{\numberline {6.4.1}Study Cohort, Outcome and Covariates}{35}{subsection.6.4.1}%
-\contentsline {subsection}{\numberline {6.4.2}Association Models}{36}{subsection.6.4.2}%
-\contentsline {subsubsection}{Bifurcation Model}{38}{subsection.6.4.2}%
-\contentsline {subsubsection}{Curvature Model}{38}{equation.6.4.6}%
-\contentsline {subsection}{\numberline {6.4.3}Test of the Geometric Features}{39}{subsection.6.4.3}%
-\contentsline {subsection}{\numberline {6.4.4}Added Predictive Value}{39}{subsection.6.4.4}%
-\contentsline {subsection}{\numberline {6.4.5}Secondary and Sensitivity Analyses}{41}{subsection.6.4.5}%
-\contentsline {section}{\numberline {6.5}Secondary Analysis of Curvature Shape}{41}{section.6.5}%
-\contentsline {subsection}{\numberline {6.5.1}Curvature Profiles as Curves}{41}{subsection.6.5.1}%
-\contentsline {subsection}{\numberline {6.5.2}Number of Components}{42}{subsection.6.5.2}%
-\contentsline {subsection}{\numberline {6.5.3}Relation to Incident Coronary Plaque}{43}{subsection.6.5.3}%
-\contentsline {chapter}{\numberline {7}Experiments and Results}{45}{chapter.7}%
-\contentsline {section}{\numberline {7.1}Baseline segmentation}{45}{section.7.1}%
-\contentsline {chapter}{\numberline {8}Discussion}{47}{chapter.8}%
-\contentsline {section}{\numberline {8.1}Limitations}{47}{section.8.1}%
-\contentsline {section}{\numberline {8.2}Future work}{47}{section.8.2}%
-\contentsline {chapter}{\numberline {9}Conclusion}{49}{chapter.9}%
-\contentsline {chapter}{Bibliography}{51}{chapter*.26}%
-\contentsline {chapter}{\numberline {A}Placement of the Bifurcation Point}{59}{appendix.A}%
-\contentsline {chapter}{\numberline {B}Choice of Link Function}{61}{appendix.B}%
-\contentsline {section}{\numberline {B.1}Derivation of the Complementary Log-Log Link}{61}{section.B.1}%
-\contentsline {section}{\numberline {B.2}Comparison with the Logit Link}{62}{section.B.2}%
-\contentsline {chapter}{\numberline {C}Details of the Mixed Model}{65}{appendix.C}%
-\contentsline {section}{\numberline {C.1}Fitting by Quadrature}{65}{section.C.1}%
-\contentsline {section}{\numberline {C.2}The Variance of the Random Intercept}{65}{section.C.2}%
-\contentsline {section}{\numberline {C.3}The Marginal Cluster Risk}{65}{section.C.3}%
-\contentsline {chapter}{\numberline {D}Recalibration of SCORE2}{67}{appendix.D}%
-\contentsline {section}{\numberline {D.1}Recalibration on the Complementary Log-Log Scale}{67}{section.D.1}%
-\contentsline {section}{\numberline {D.2}Worked Example of SCORE2}{67}{section.D.2}%
-\contentsline {chapter}{\numberline {E}Intraclass Correlation Coefficient}{69}{appendix.E}%
-\contentsline {section}{\numberline {E.1}Computation}{69}{section.E.1}%
-\contentsline {section}{\numberline {E.2}Choice of Form}{69}{section.E.2}%
-\contentsline {section}{\numberline {E.3}Reading the Value}{70}{section.E.3}%
-\contentsline {chapter}{Use of generative AI}{71}{appendix*.31}%
+\contentsline {subsection}{\numberline {4.1.1}The Logit Link and the Odds Ratio}{14}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}Maximum Likelihood and the Likelihood Ratio Test}{14}{subsection.4.1.2}%
+\contentsline {section}{\numberline {4.2}Generalised Linear Mixed Models}{15}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Predictive Performance}{15}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Functional Principal Component Analysis}{16}{section.4.4}%
+\contentsline {chapter}{\numberline {5}Data}{21}{chapter.5}%
+\contentsline {subsection}{\numberline {5.0.1}CCTA Volumes}{21}{subsection.5.0.1}%
+\contentsline {subsection}{\numberline {5.0.2}Visual Analysis and Patient Characteristics}{22}{subsection.5.0.2}%
+\contentsline {subsection}{\numberline {5.0.3}Medis Centerlines and Contours}{22}{subsection.5.0.3}%
+\contentsline {chapter}{\numberline {6}Methodology}{23}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Coronary Centerline and Lumen Extraction}{24}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Geometric Features}{25}{section.6.2}%
+\contentsline {subsection}{\numberline {6.2.1}Bifurcation Angle}{26}{subsection.6.2.1}%
+\contentsline {subsubsection}{Other Angles at the Bifurcation}{26}{figure.caption.17}%
+\contentsline {subsection}{\numberline {6.2.2}Daughter Asymmetry}{27}{subsection.6.2.2}%
+\contentsline {subsection}{\numberline {6.2.3}Curvature}{28}{subsection.6.2.3}%
+\contentsline {subsubsection}{Other Measures of Tortuosity}{29}{figure.caption.20}%
+\contentsline {section}{\numberline {6.3}Reliability of the Geometric Features}{30}{section.6.3}%
+\contentsline {subsection}{\numberline {6.3.1}Comparison with Medis}{30}{subsection.6.3.1}%
+\contentsline {subsection}{\numberline {6.3.2}Known Groups}{31}{subsection.6.3.2}%
+\contentsline {section}{\numberline {6.4}Statistical Model and Evaluation}{31}{section.6.4}%
+\contentsline {subsection}{\numberline {6.4.1}Study Cohort, Outcome and Covariates}{32}{subsection.6.4.1}%
+\contentsline {subsection}{\numberline {6.4.2}Bifurcation Model}{33}{subsection.6.4.2}%
+\contentsline {subsection}{\numberline {6.4.3}Curvature Model}{34}{subsection.6.4.3}%
+\contentsline {subsection}{\numberline {6.4.4}Association with Incident Coronary Plaque}{35}{subsection.6.4.4}%
+\contentsline {subsection}{\numberline {6.4.5}Added Predictive Value}{36}{subsection.6.4.5}%
+\contentsline {subsection}{\numberline {6.4.6}Secondary and Sensitivity Analyses}{37}{subsection.6.4.6}%
+\contentsline {section}{\numberline {6.5}Curvature Profile Model}{39}{section.6.5}%
+\contentsline {subsection}{\numberline {6.5.1}Curvature Profiles as Curves}{39}{subsection.6.5.1}%
+\contentsline {subsection}{\numberline {6.5.2}Number of Components}{40}{subsection.6.5.2}%
+\contentsline {subsection}{\numberline {6.5.3}Relation to Incident Coronary Plaque}{40}{subsection.6.5.3}%
+\contentsline {chapter}{\numberline {7}Experiments and Results}{43}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Study Cohort}{43}{section.7.1}%
+\contentsline {subsection}{\numberline {7.1.1}Where Plaque Developed}{44}{subsection.7.1.1}%
+\contentsline {subsection}{\numberline {7.1.2}Geometric Features in the Cohort}{44}{subsection.7.1.2}%
+\contentsline {section}{\numberline {7.2}Reliability of the Geometric Features}{45}{section.7.2}%
+\contentsline {subsection}{\numberline {7.2.1}Comparison with Medis}{45}{subsection.7.2.1}%
+\contentsline {subsection}{\numberline {7.2.2}Known Groups}{45}{subsection.7.2.2}%
+\contentsline {section}{\numberline {7.3}Association with Incident Coronary Plaque}{47}{section.7.3}%
+\contentsline {subsection}{\numberline {7.3.1}Bifurcation Model}{47}{subsection.7.3.1}%
+\contentsline {subsection}{\numberline {7.3.2}Curvature Model}{47}{subsection.7.3.2}%
+\contentsline {subsection}{\numberline {7.3.3}Added Predictive Value}{47}{subsection.7.3.3}%
+\contentsline {subsection}{\numberline {7.3.4}Secondary and Sensitivity Analyses}{47}{subsection.7.3.4}%
+\contentsline {section}{\numberline {7.4}Curvature Shape}{47}{section.7.4}%
+\contentsline {subsection}{\numberline {7.4.1}Components of the Curvature Profile}{47}{subsection.7.4.1}%
+\contentsline {subsection}{\numberline {7.4.2}Relation to Incident Coronary Plaque}{47}{subsection.7.4.2}%
+\contentsline {chapter}{\numberline {8}Discussion}{49}{chapter.8}%
+\contentsline {section}{\numberline {8.1}Limitations}{49}{section.8.1}%
+\contentsline {section}{\numberline {8.2}Future work}{49}{section.8.2}%
+\contentsline {chapter}{\numberline {9}Conclusion}{51}{chapter.9}%
+\contentsline {chapter}{\numberline {A}Placement of the Bifurcation Point}{53}{appendix.A}%
+\contentsline {chapter}{\numberline {B}Details of the Mixed Model}{55}{appendix.B}%
+\contentsline {section}{\numberline {B.1}Fitting by Quadrature}{55}{section.B.1}%
+\contentsline {section}{\numberline {B.2}The Variance of the Random Intercept}{55}{section.B.2}%
+\contentsline {chapter}{\numberline {C}Mundlak Split of Curvature}{59}{appendix.C}%
+\contentsline {section}{\numberline {C.1}Participant Mean and Deviation}{59}{section.C.1}%
+\contentsline {section}{\numberline {C.2}Why Each Term Uses One Comparison}{59}{section.C.2}%
+\contentsline {section}{\numberline {C.3}Example}{60}{section.C.3}%
+\contentsline {section}{\numberline {C.4}Reading the Two Odds Ratios}{60}{section.C.4}%
+\contentsline {chapter}{\numberline {D}Details of Functional Principal Component Analysis}{61}{appendix.D}%
+\contentsline {section}{\numberline {D.1}Shapes and Scores}{61}{section.D.1}%
+\contentsline {section}{\numberline {D.2}Rebuilding a Function}{61}{section.D.2}%
+\contentsline {section}{\numberline {D.3}Modes of Variation}{61}{section.D.3}%
+\contentsline {section}{\numberline {D.4}Functions on a Grid}{63}{section.D.4}%
+\contentsline {chapter}{\numberline {E}Intraclass Correlation Coefficient}{65}{appendix.E}%
+\contentsline {section}{\numberline {E.1}Computation}{65}{section.E.1}%
+\contentsline {section}{\numberline {E.2}Choice of Form}{65}{section.E.2}%
+\contentsline {section}{\numberline {E.3}Reading the Value}{66}{section.E.3}%
+\contentsline {chapter}{\numberline {F}Missing Values of the Geometric Features}{67}{appendix.F}%
+\contentsline {chapter}{\numberline {G}Additional Figures on the Reliability of the Features}{69}{appendix.G}%
+\contentsline {section}{\numberline {G.1}Bland--Altman Plots of the Comparison with Medis}{69}{section.G.1}%
+\contentsline {section}{\numberline {G.2}Examples from the Comparison with Medis}{71}{section.G.2}%
+\contentsline {section}{\numberline {G.3}Curvature by Hypertension in Each Artery}{74}{section.G.3}%
+\contentsline {chapter}{Use of generative AI}{75}{appendix*.47}%

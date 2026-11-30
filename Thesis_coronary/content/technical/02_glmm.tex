@@ -1,13 +1,11 @@
 % Technical Background, continuation of sec:tech-glmi (01_glm.tex): the generalised linear
-% mixed model, the likelihood ratio test and the cluster risk. Created 2026-11-18 (user chose "New file +
+% mixed model, its estimation and the marginal risk. Created 2026-11-18 (user chose "New file +
 % GLMM parts"): copied from the end of 01_mixed_model.tex (from "Clustered Outcomes and the Random
 % Intercept"), which is no longer input but kept for its study notes and history. Labels unchanged
 % (sec:tech-random-intercept, eq:tech-glmm, sec:tech-glmm-likelihood, eq:tech-lr, sec:tech-aggregation,
 % eq:tech-agg-conditional), so Methods 05 and Appendix C keep pointing right.
 % Edits on copying: "covariate" -> "feature" (user, 2026-11-18); the unit cumulative hazard Lambda_ij ->
 %   H_ij, to match H(t) of 01_glm.tex and Figure 4.3 (H_i = sum_j H_ij reads naturally).
-% Not yet rewritten in the plain register of 01_glm.tex. Citations as in 01_mixed_model.tex
-%   (dobson2002glm, austin2017mhr), which that file records as checked.
 % 2026-11-18 (user: "make glmm into a section on its own and glm on its own"): the subsection
 %   "Clustered Outcomes and the Random Intercept" became the body of the new section Generalised Linear
 %   Mixed Models (sec:tech-glmm); its label sec:tech-random-intercept now sits on the section, and
@@ -38,78 +36,158 @@
 %   remain, as the closing paragraph of 4.2 under the kept label sec:tech-glmm-likelihood; subsection
 %   4.2.1 removed. Dobson Sec. 11.7 kept for the GLMM use, Sec. 5.7 moved with the test.
 % Open: Appendix B (link_choice.tex) still writes the cumulative hazard as Lambda_i.
-% 2026-11-18 (user: two models, a GLMM for curvature and a person-level GLM for the angle and asymmetry):
-%   one sentence added in sec:tech-glmm-likelihood saying a GLM is also fitted by maximum likelihood, without
-%   the average over b, and that the LR test applies to both, since Methods 05 tests the GLM with eq:tech-lr.
-%   CHECK: uncited; dobson2002glm Sec. 5.7 (already cited for eq:tech-lr) covers the GLM case. Confirm when
-%   the Dobson PDF is opened.
+% 2026-11-25 (review, "fewest adjustments"): opener echoes 01_glm ("independent given their features");
+%   eta_ij defined and the cloglog link named (eq:tech-cloglog); fixed/random effects without "referred
+%   to as"; independence given b_i stated; frailty tied to eq:tech-ph; "An MHR of 1 ..." moved here from
+%   Appendix C. Estimation paragraph (label sec:tech-glmm-likelihood) moved before the marginal risk and
+%   merged with it, so "not observed" is said once; p(b) -> p_ij(b). Second-random-effect sentence cut
+%   (Methods 05 points to app:glmm-variance itself); the section ends on the LR test assumption.
+% CHECK: dobson2002glm Sec. 3.4, 11.1, 11.5, 11.7 and austin2017mhr Sec. 2.2 are cited but their PDFs
+%   are not in papers/, so not opened. Uncited: independence given b_i, the MHR of 1 reading.
+% 2026-11-25 (user: rewrite what reads AI): opener split, "gives invalid inference" -> "is not valid",
+%   "accounts for this" -> "solves this" (echoes 01_glm); "draws on" -> "combines" (as Methods 05);
+%   closing sentence split. Claims and cites unchanged.
+% 2026-11-26 (user: "drop both"): Figures 4.5 (fig:tech-glmm-likelihood, 07_illus_likelihood_averaging.pdf)
+%   and 4.6 (fig:tech-glmm-variance, 08_illus_variance_estimation.pdf) removed; fitting detail, and
+%   fig:tech-glmm-marginal already shows grouping -> sigma_b and the averaging. The variance sentence now
+%   points to its left and middle panels. PDFs left in figures/, unused.
+% 2026-11-26 (user: "better thesis style"): closing LR paragraph reworded. "Two fits are compared" -> what
+%   the test asks, in the words of sec:tech-lr ("whether a set of covariates adds"); "now also" -> "In the
+%   GLMM, ... also". Claim and cite unchanged; dobson Sec. 11.7 still CHECK (PDF not in papers/).
+%   Then (user: "use the same words as the other section"): "its reference distribution" -> "LR
+%   approximately follows a chi^2_q distribution", the wording of sec:tech-lr, which never names a
+%   reference distribution.
+% 2026-11-26 (user, plan approved): fig:tech-glmm-marginal replaced by a pair of subfigures from
+%   illus_random_intercept_pair.py: (a) fig:tech-glmm-fit, one fitted cluster, weight x fit summed to L_i;
+%   (b) fig:tech-glmm-new, a new cluster, weight from N(0, sigma_b_hat^2) x risk summed to the predicted risk.
+%   Five bars of b stand in for the integral. The outer label is kept (Methods points to it). The variance
+%   sentence lost its figure pointer, since the pair does not show grouping across clusters.
+%   06_illus_random_intercept_integration.pdf left in figures/, unused.
+% 2026-11-26 (user): the subfigure pair split into two figures from illus_random_intercept_pair.py.
+%   fig:tech-glmm-fit (09_illus_two_clusters.pdf): two fitted clusters, 3 and 0 of 9 events; same weight,
+%   different fit, sum = L. fig:tech-glmm-new (10_illus_spread_and_new.pdf): left, L_i, L_k and their product
+%   against candidate sigma_b (intercept held fixed in the illustration), sigma_b_hat at the largest product;
+%   right, the new cluster averaged over N(0, sigma_b_hat^2). Label fig:tech-glmm-marginal dropped (no refs).
+% 2026-11-26 (user: "the figures does not make sense ... how is the spread learned from the fit, how is the
+%   spread used"): rebuilt as three steps, one figure each, curves with shaded overlap (no bars):
+%   fig:tech-glmm-fit (11_illus_fits.pdf, fits of four clusters with 0/1/3/6 of 9 events), fig:tech-glmm-spread
+%   (12_illus_spread.pdf, narrow / fitted / wide bell over the same fits, coverage per cluster, product against
+%   sigma_b), fig:tech-glmm-new (13_illus_new_cluster.pdf). The likelihood paragraph rewritten to follow the
+%   three steps (fit; coverage = L_i and sigma_b; new cluster); the row pointers are gone. "Covers" is a
+%   reading of the figure, uncited.
+%   Then (user: "make 12 easier"): Figure 4.6 simplified to three bells with the four fits overlaid, one
+%   note per bell, and the coverage curve against sigma_b; per-row overlap and bars removed; clusters coloured
+%   from PALETTE, the same in Figure 4.5. Caption updated.
+%   Then (user: "merge 11 and 12 horizontally so there are 4 images"): one figure, 11_illus_fits_spread.pdf,
+%   label fig:tech-glmm-spread (fig:tech-glmm-fit dropped); the paragraph points to its first and other panels.
+% 2026-11-26 (user: "a general version ... so the explanation revolves around the illustration"): the
+%   likelihood paragraph now walks through the three rows of (a) (weight = how common a cluster with that b
+%   is; fit; product summed to L_i), and a new paragraph walks through (b). Uncited reading of the figure;
+%   "pull the sum above the risk at b = 0" is said of the figure only, since at high risk the average can
+%   fall below it.
+%   Then (user: "use aida style guide and write it in 5 lines"): likelihood paragraph cut to five sentences
+%   in Aida's shape (main clause + tail, "as illustrated in Figure", row pointers); the sigma_b "how quickly
+%   it falls" sentence and the "few clusters far from zero" clause cut.
 
+% 2026-11-26 (user: "4 by 4"): 11_illus_fits_spread.pdf redrawn as a 4 x 4 grid (rows = clusters with 0/1/3/6
+%   of 9 events, columns = fit alone, narrow, fitted, wide bell), coverage curve below, no notes. Caption and
+%   the paragraph's pointers changed from panels to rows/columns.
+%   Then (user: "overlay the 4 graphs and have the different bells down vertically"): the four fits overlaid
+%   in one panel per row; rows = fits alone, narrow, fitted, wide bell; clusters and the coverage curve on the
+%   right. Caption and pointers (top / rows below) updated.
+%   Then (user: "split up into two figures again"): 11_illus_fits.pdf (fig:tech-glmm-fit, one panel per cluster,
+%   area under the fit filled) and 12_illus_spread.pdf (fig:tech-glmm-spread, four fits overlaid under a narrow,
+%   fitted and wide bell side by side, coverage curve below); captions and pointers restored.
+%   Then (user): Figure 4.5 gets the weight N(0, sigma_b^2) as its first panel; three clusters only (0, 1, 6 of 9;
+%   yellow, pink, purple); the cluster legend removed from Figure 4.6. Caption of 4.5 updated.
+%   Then (user, screenshot of the earlier panel): Figure 4.5 laid out per cluster with the weight row on top of
+%   the fit row, as in the first version; caption updated.
+%   Then (user: "improve 13 to match the style ... of 11 and 12"): Figure 4.7 redrawn full width as weight x risk =
+%   predicted risk, with the unknown outcomes on top; caption updated.
+%   Then (user: "draw how this shape differs depending on the new clusters covariates ... show it in the
+%   repository"): three new clusters (risk 0.04, 0.12, 0.30 at b = 0) in Figure 4.7, same fitted bell, predicted
+%   risks 0.10, 0.22, 0.39; caption updated. "Shifted along b by its covariates": e^b H_i = e^(b + log H_i).
+% 2026-11-26 (user: "objectively concise ... aida style ... what is needed for the results"): the likelihood part
+%   cut to two paragraphs (estimation with Figure 4.5; new cluster with Figure 4.6). The search over candidate
+%   bells (12_illus_spread.pdf, fig:tech-glmm-spread) moved to Appendix C, app:glmm-fitting: no result reads it.
+%   Kept for the results: sigma_b estimated with the coefficients and what a larger sigma_b means (MHR in
+%   Results), the predicted risk of a new cluster (Methods l.319, C-statistic and calibration).
+%   Then (user: "merge 4.4 and 4.6 so one tells both stories"): the new-cluster figure (13_illus_new_cluster.pdf,
+%   fig:tech-glmm-new) merged into fig:tech-glmm-frailty as a bottom row (risk by T over b with the three clusters
+%   on it; its average over the bell = predicted risk); float and label fig:tech-glmm-new removed, pointers to
+%   fig:tech-glmm-frailty (bottom). 13_illus_new_cluster.pdf left unused.
+%   Then (user: "can it become a 3x1 grid?"): one row; the risk-over-time panel dropped, the third panel is the
+%   risk by T over b with the three clusters, the fitted bell and the shaded product (predicted risk 0.14).
+% 2026-11-26 (user: "rewrite ... using article flow ... around 60% of the current length ... use the figures like
+%   glm"): from "Inference from a model" to the hazard-ratio paragraph cut to ~60 % (350 -> ~235 tokens incl. cites; MHR in one sentence), panel pointers in brackets
+%   as in 01_glm.tex. Cut: "as in the GLM", the equation pointer for the weighting, the sentence on covariates
+%   shifting the risk curve and sigma_b_hat setting its level (Appendix C). Citations unchanged.
+%   Then (user: "human voice"): the frailty sentences rewritten (shift first, then the name "frailty" with
+%   "referred to as"; a positive b_i = more prone than the covariates predict, uncited reading; the independence
+%   assumption in a "what the model assumes" sentence). austin2017mhr Sec. 2.2 stays on the frailty sentence.
+%   Then (user: "why not delete the sentence and just write something about the variance of b"): the separate MHR
+%   paragraph deleted; the MHR now follows the sigma_b^2 sentence of sec:tech-glmm-likelihood as sigma_b^2 on the
+%   hazard scale (formula in app:glmm-variance). Methods l.283 and Results still use the MHR.
+% 2026-11-26 (user: "humanise ... sound as 01_glm ... only the easy and essential parts here, the other to appendix";
+%   plan cheeky-baking-umbrella): the draft's NEW blocks sorted. Kept here: the assumptions (one "what the model
+%   assumes" sentence), sigma_b^2 in words, sigma_b^2 = 0 gives the GLM, the MHR named in words (formula only in
+%   app:glmm-variance), the conditional reading. Moved to Appendix C: the explicit likelihood (eq:tech-glmm-lik)
+%   and the fit figure (fig:tech-glmm-fit, its float was missing) to app:glmm-fitting; the averaged hazard ratio
+%   closer to 1 to app:glmm-risk (CITATION WANTED); the boundary test of sigma_b^2 = 0 to app:glmm-variance. The
+%   quadrature TODO dropped: Methods already names Gauss--Hermite with 30 nodes. Frailty and the panel pointers
+%   (left, middle, right) follow 01_glm.tex. Then (user): the two frailty sentences (shift, then "referred to as
+%   the frailty") put back to the original one sentence; the shift is already in eq:tech-glmm.
+%   Then (user: "not the same averaging, here the variance is known"): "The same averaging gives the risk of a new
+%   cluster" -> the new cluster has no outcomes and is averaged over the fitted N(0, sigma_b_hat^2).
+%   Then (user: "too many short sentences compared with Aida?"; mean 17.5 words vs 19.5 in 01_glm.tex): the sigma_b^2
+%   paragraph merged from five sentences to two, the new-cluster pair to one; slips fixed ("from glm", "assumes is
+%   that", stray full stop, "by the same factor").
+%   CHECK: dobson2002glm, austin2017mhr PDFs still not in papers/; nothing new cited.
+% 2026-11-26 (user: flow review, "make the fixes"): the hazard-ratio sentence moved up to follow the estimation
+%   sentence (it ends on "the same random intercept", which "The random intercepts are not observed" picks up);
+%   "ignores this" -> "ignores the clustering", so the two "this" no longer point to different things. Claims and
+%   cites unchanged.
+%   Then (user: "put the figure right as it is in the text"): fig:tech-glmm-frailty moved to after the first
+%   paragraph, where it is first pointed to, and placed with [H] (float package added to setup/preamble.tex).
+%   Then (user: "keep it to one" appendix reference): the three pointers (app:glmm-risk twice, app:glmm-fitting)
+%   replaced by one to Appendix C as a whole (app:glmm), on the likelihood sentence.
 \section{Generalised Linear Mixed Models}
 \label{sec:tech-glmm}
 \label{sec:tech-model}
 \label{sec:tech-random-intercept}
 
-The GLM treats all outcomes as independent \cite[Section~3.4]{dobson2002glm}. This does
-not hold when units are grouped into clusters, such as several observations of the same person. Units
-of the same cluster share traits that the features do not capture, so their outcomes are correlated,
-and a model that ignores this gives invalid inference \cite[Section~11.1]{dobson2002glm}. A generalised linear mixed model (GLMM) accounts for this by adding
-a random intercept $b_i$ for each cluster to the linear predictor \cite[Section~11.5]{dobson2002glm}.
-With $i$ now indexing the cluster and $j$ the unit within it, the risk becomes
+The GLM assumes that the outcomes are independent given their covariates \cite[Section~3.4]{dobson2002glm}.
+This does not hold when units are grouped into clusters, such as several observations of the same person.
+Confidence intervals and tests from a model that ignores the clustering are not valid \cite[Section~11.1]{dobson2002glm}.
+The generalised linear mixed model (GLMM) solves this by adding a random intercept $b_i$ for each cluster to the linear predictor \cite[Section~11.5]{dobson2002glm}.
+With $i$ indexing the cluster and $j$ its units, the risk of Equation~\eqref{eq:tech-cloglog} then becomes
 \begin{equation}
   p_{ij}(b_i) = 1 - \exp\{-\exp(\eta_{ij} + b_i)\},
   \qquad
-  b_i \sim \mathcal{N}(0, \sigma_b^2).
+  b_i \sim \mathcal{N}(0, \sigma_b^2),
   \label{eq:tech-glmm}
 \end{equation}
-The coefficients $\beta_k$ are shared by all clusters and are referred to as fixed effects, while $b_i$
-is referred to as a random effect.
+where $\eta_{ij} = \beta_0 + \sum_k \beta_k x_{ijk}$ holds the fixed effects from the GLM.
+All units of a cluster share the frailty $\exp(b_i)$, which multiplies their hazards (Figure~\ref{fig:tech-glmm-frailty}, left and middle) \cite[Section~2.2]{austin2017mhr}.
+A cluster with a positive $b_i$ is therefore more prone to the event than its covariates predict. The larger the variance $\sigma_b^2$, the more the risk varies between clusters with the same covariates, and with $\sigma_b^2 = 0$ the model is the GLM.
 
-The random intercept shifts the linear predictor of every unit in the cluster, which multiplies its
-hazard by $\exp(b_i)$, referred to as the frailty of the cluster (Figure~\ref{fig:tech-glmm-frailty})
-\cite[Section~2.2]{austin2017mhr}. Clusters with the same features can therefore have different risks.
-How much the frailty varies between clusters is summarised by the median hazard ratio (MHR). It is the
-median ratio between the hazards of two units with the same features from two randomly chosen
-clusters, with the higher hazard divided by the lower \cite[Section~2.2]{austin2017mhr}.
-
-\begin{figure}[tbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{content/technical/figures/05_illus_random_intercept.pdf}
-  \caption{Illustration of the random intercept for three clusters with the same features, showing
-  how $b_i$ shifts the linear predictor (left), multiplies the hazard (middle) and changes the risk by
-  time $T$ (right).}
+  \caption{Illustration of the random intercept for three clusters with the same covariates, showing how
+  $b_i$ shifts the linear predictor (left) and multiplies the hazard (middle), and the risk by time $T$ as
+  a curve over $b$, on which the three clusters lie (right). Weighted by the fitted normal distribution
+  (grey), the curve averages to the predicted risk of a cluster whose $b$ is unknown (purple). The
+  numbers are made up.}
   \label{fig:tech-glmm-frailty}
 \end{figure}
 
-The individual $b_i$ are never observed. The model instead estimates their standard deviation
-$\sigma_b$ from how strongly the events group within clusters (Figure~\ref{fig:tech-glmm-marginal},
-left and middle). For a new cluster $b_i$ is unknown, so its risk is averaged over the fitted
-distribution (Figure~\ref{fig:tech-glmm-marginal}, right),
-\begin{equation}
-  \bar p = \int p(b)\,\phi(b)\,\mathrm{d}b,
-  \label{eq:tech-glmm-pbar}
-\end{equation}
-where $\phi$ is the density of $\mathcal{N}(0, \hat\sigma_b^2)$. The result is referred to as the
-marginal risk. Since $p(b)$ is curved, it differs from the risk at $b = 0$.
-
-\begin{figure}[tbp]
-  \centering
-  \includegraphics[width=\textwidth]{content/technical/figures/06_illus_random_intercept_integration.pdf}
-  \caption{Illustration of how the random intercept is estimated and used, showing events grouped
-  within clusters (left), the fitted distribution of the random intercepts (middle) and the risk of a
-  new cluster averaged over that distribution (right).}
-  \label{fig:tech-glmm-marginal}
-\end{figure}
-
-The hazard ratios $\exp(\beta_k)$, in contrast, are conditional on $b_i$ and compare units with the
-same random intercept. For a feature that varies within clusters, the estimate draws on two kinds of
-comparison, between units of the same cluster and between clusters, and the model assumes that both
-give the same hazard ratio. 
 
 \label{sec:tech-glmm-likelihood}%
-The fixed effects and $\sigma_b$ are also estimated by maximum likelihood. The random intercepts are
-not observed, so the likelihood is averaged over their distribution, in the same way as the risk in
-Figure~\ref{fig:tech-glmm-marginal} (Appendix~\ref{app:glmm-fitting}). Two such fits are compared with
-the likelihood ratio test of Section~\ref{sec:tech-lr} \cite[Section~11.7]{dobson2002glm}. Its
-reference distribution then assumes that the random intercept captures the dependence within clusters.
-When some units of a cluster are more alike than others, a second random effect can be added for that
-subgroup (Appendix~\ref{app:glmm-variance}).
+The coefficients and $\sigma_b^2$ are estimated together by maximum likelihood (Section~\ref{sec:tech-lr}).
+The hazard ratios $\exp(\beta_k)$ compare units with the same random intercept.
+The random intercepts are not observed, so the likelihood of a cluster is the probability of its outcomes averaged over the values of $b$, each weighted by the normal distribution (Appendix~\ref{app:glmm}).
+A new cluster has no observed outcomes, so its risk given $b$ is averaged over the fitted distribution $\mathcal{N}(0, \hat\sigma_b^2)$ into one predicted risk (Figure~\ref{fig:tech-glmm-frailty}, right).
+As in the GLM, whether a set of covariates adds to the model is tested with the LR test
+(Section~\ref{sec:tech-lr}), assuming that the random intercept captures all dependence within clusters
+\cite[Section~11.7]{dobson2002glm}.

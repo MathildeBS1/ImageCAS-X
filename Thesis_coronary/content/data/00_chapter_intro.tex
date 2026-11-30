@@ -1,30 +1,38 @@
+% 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
 % Data chapter, 2 to 3 pages: the three complementary data sets. Section files in numeric order:
 % 01 baseline CT volumes, 02 visual analysis (baseline and follow-up), 03 Medis centerlines and contours.
 % The study cohort criteria are in sec:method-population, its counts in sec:results-cohort.
 % Numbers from the 1,801-patient table (clean_baseline_count.py, clean_baseline_plaque_location.py on
 % dtu-gpu-7) and CGPS_data/Medis_and_outcome/medis_match.md.
+% 2026-11-26 (user: rewrite the chapter knowing what we know now): the semicolon chain split into three
+%   sentences; table rows cut to what the analyses use (stenosis grade and SIS; plaque type and SSS cut); the Medis
+%   row says how it was made; "600 / [n]" -> 600 (the scan count behind the contours is still unknown, sec:data-medis).
+% 2026-11-29 (user): the cohort description (CGPS, the name Herlev--Østerbro, the 1,801, the pointer to
+%   sec:method-population) moved here from sec:data-cohort, so the name is introduced before it is used;
+%   CCTA no longer expanded (defined in the Introduction).
 % Red notes need \usepackage{xcolor}. Remove before submission.
 \providecommand{\clarify}[1]{\textcolor{red}{\textbf{Clarification needed:} #1}}
 
 \chapter{Data}
 \label{ch:data}
 
-Three data sets from the Herlev--{\O}sterbro cohort were used in this thesis, each serving a complementary role.
-The baseline coronary computed tomography angiography (CCTA) volumes were the input to the in-house tracer, whose centerlines and lumen were used to compute the geometric features; the visual analysis at baseline and follow-up defined the study cohort and the outcome; and the Medis centerlines and contours served as the reference for the tracer.
-A summary of the three data sets is provided in Table~\ref{tab:data-overview}.
+This thesis uses data from the Copenhagen General Population Study (CGPS), a prospective cohort study of adults from the Greater Copenhagen area, randomly selected from the Danish Civil Registration System.
+A subset of the participants underwent CCTA, and the 1,801 who were scanned again at a follow-up visit about ten years later form the Herlev--{\O}sterbro cohort.
+The study cohort is defined in Section~\ref{sec:method-population}.
+Three data sets on these participants were used, summarised in Table~\ref{tab:data-overview}.
 
 \begin{table}[htbp]
   \centering
   \caption{The three data sets, each linked to the others by the participant's study identifier.}
   \label{tab:data-overview}
   \small
-  \begin{tabular}{p{0.16\linewidth}p{0.3\linewidth}p{0.12\linewidth}rp{0.18\linewidth}}
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}X l r >{\raggedright\arraybackslash}p{0.2\linewidth}}
     \toprule
-    Data set & Content & Visit & Scans & Used for \\
+    Data set & Content & Visit & Participants & Used for \\
     \midrule
-    CT volumes & non-contrast and CCTA volumes & baseline & [n] & in-house tracer and geometric features \\
-    Visual analysis and patient characteristics & stenosis grade and plaque type per segment; SIS and SSS & baseline and follow-up & 1,801 & cohort and outcome \\
-    Medis centerlines and contours & centerline trees labelled by segment; lumen and plaque contours of the main vessels with plaque & baseline & 600 / [n] & reference for tracer centerlines and lumen \\
+    CCTA volumes (Section~\ref{sec:data-cohort}) & contrast-enhanced CT volumes of the heart & baseline & 1,801 & CoronaryExplorer and geometric features \\
+    Visual analysis (Section~\ref{sec:data-plaque-location}) & stenosis grade per segment and risk factors & both & 1,801 & cohort, outcome and covariates \\
+    Medis centerlines and contours (Section~\ref{sec:data-medis}) & centerlines labelled by segment and lumen contours of segments with plaque & baseline & 599 & reference for CoronaryExplorer \\
     \bottomrule
-  \end{tabular}
+  \end{tabularx}
 \end{table}

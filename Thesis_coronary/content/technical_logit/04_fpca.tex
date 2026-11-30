@@ -1,0 +1,230 @@
+% Technical Background, section 3 of the chapter: functional principal component analysis. General
+% method only, present tense; no curvature, vessel, grid size, K rule or software (Methodology 07).
+% The dated edit log up to 2026-11-16 was moved out of this file to
+%   research_notes/FPCA technical background section/02_fpca_changelog.md
+% Copy before the rework of 2026-11-16: scratchpad 02_fpca_before_review_rework.tex.
+% Plain-language explanations for own use: outdated/thesis_retired/week10/fpca_explained.pdf and
+%   research_notes/FPCA technical background section/ (not thesis text).
+%
+% SOURCES BY LOCATION
+% wang2016fda, re-read 2026-11-16 as arXiv:1507.05135v1 (downloaded to the scratchpad; no PDF in the
+%   repository). Page numbers are arXiv pages.
+%   - p. 8: PCA "has been extended to functional data and termed functional principal component
+%     analysis"; scores "uncorrelated"; "Then the tools of multivariate data analysis can be readily
+%     applied to the resulting random vector of scores"; p. 11: "functional principal component
+%     regression by mapping the function to its first few principal components, then employing
+%     regression models with vector predictors". Supports the opener.
+%   - p. 5: mean function mu(t) = E X(t), covariance function Sigma(s, t) = cov(X(s), X(t)).
+%   - p. 8: covariance operator Sigma(g) = int Sigma(s, t) g(s) ds; lambda_k "the eigenvalues (in
+%     descending order) of the covariance operator and phi_k the corresponding orthogonal
+%     eigenfunctions". eq:tech-fpca-eigen is this definition written out; Wang does not display it.
+%   - p. 8: A_ik = int (X_i(t) - mu(t)) phi_k(t) dt, "uncorrelated across k with E(A_ik) = 0,
+%     var(A_ik) = lambda_k"; expansions (1) and (2) (Karhunen-Loeve and its truncation).
+%   - p. 9: "for a given number of K components the expansion that uses these components explains
+%     most of the variation in X in the L2 sense"; "a trade off between bias (which gets smaller as K
+%     increases ...) and variance (which increases with K as more components must be estimated,
+%     adding random error)"; "one simply approximates the estimated auto-covariance surface ... on a
+%     finite grid, thus reducing the problem to the corresponding matrix spectral decomposition".
+%   - pp. 9-10: "several ad hoc procedures ... such as the scree plot or the fraction of variance
+%     explained".
+%   - p. 10: modes of variation mu(t) +/- alpha sqrt(lambda_k) phi_k(t), alpha in [-A, A], "usually
+%     for A = 2".
+%   - p. 2: functional data "recorded on the same dense time grid t_1, ..., t_p for all n subjects".
+%   - p. 28: amplitude and time variation "cannot be separately identified"; "if functions have
+%     important features such as peaks at different times, ignoring the differences in timing when
+%     taking a cross-sectional mean will distort these features. Then the mean curve will not
+%     resemble any of the sample curves"; landmark alignment "requires that all landmarks are present
+%     and identifiable in all sample curves".
+%   NOTATION differs from Wang on purpose: Gamma(t, u) for his Sigma(s, t), xi_ik for his A_ik, [0, 1]
+%     for his interval I, "position" for his time (Sigma, s and the GLMM letters are taken elsewhere).
+%   SETTING: Wang writes of time; the thesis of position along a structure. Wang says "orthogonal";
+%     "unit size" is implied by var(A_ik) = lambda_k and is stated here without a separate cite.
+%
+% CHECK: song2018stability (Song and Shin, Comput Stat 33:1923-1938) could NOT be opened (Springer
+%   paywall, 2026-11-16). It is cited for one sentence only, the principle that the stability of the
+%   components under resampling can guide their number. An earlier session read the abstract: it
+%   concerns ordinary (multivariate) PCA under subsampling, not FPCA. Put the PDF in papers/ and
+%   verify; until then the cite is provisional. Its bib entry was added from Crossref.
+% CITATION DROPPED: jones1992displaying (could not be opened; Wang p. 10 covers the mode of variation
+%   and names Jones and Rice himself). hershjmpfpca (JMP vendor guide; user, 2026-11-16): all five
+%   cites removed, the sentences are plain readings or now rest on Wang.
+%
+% UNCITED REASONING (plain readings of the equations): what a deviation shows; the covariance example
+%   (positions far apart); the reading of eq:tech-fpca-eigen; the one-at-a-time reading of the
+%   ordering (it equals the eigendecomposition); the sign and size of a score; what the two curves of
+%   a mode show and the examples of what a component may describe (they describe the simulated
+%   figure); "a reading of this plot, not a tested property" (user, kept on purpose); the sign
+%   argument; shapes shared by the curves return in every sample; PCA "with the grid positions as
+%   variables" (the eigendecomposition of a sample covariance matrix is PCA by definition); the last
+%   sentence on what remains between landmarks.
+%
+% 2026-11-26, last (user: "trim further down to about 60-70%"; copy before: scratchpad
+%   03_fpca_before_trim.tex). Prose words 742 ->      589. CUT: the two sentences on positions far apart
+%   rising together; "the third leaves 1%"; the score sentence on uncorrelated scores (the opener says it);
+%   "The two resulting functions show ..."; "three components explain nearly all of it"; the separate
+%   sentence on the procedure of the stability check (merged). MERGED sentences, cites kept on the same
+%   claims; song2018stability still CHECK; the landmark caveat now shares a sentence with its Wang cite
+%   (p. 28 states both).
+% 2026-11-26, later (user: "trim the technical part down to the minimum and put all with eigenvalues and
+%   vectors in appendix"; only the mean and steps figures stay). Body after the mean paragraph in words:
+%   shapes found one at a time, each the pattern along which what is left varies most; scores, components,
+%   rebuilding and the mode of variation without equations; K and alignment as before. MOVED to
+%   appendix/fpca_details.tex (app:fpca), labels kept: Gamma, eq:tech-fpca-eigen, unit size, eigenvalue
+%   order, eq:tech-fpca-score, eq:tech-fpca-kl, eq:tech-fpca-mode, the grid/matrix step,
+%   fig:tech-fpca-rebuild, fig:tech-fpca-modes, fig:tech-fpca-phase with their readings. Steps caption:
+%   +/- 2 sqrt(lambda_k) phi_k in words (2 SD of the scores, var = lambda_k, Wang p. 8).
+%   NEW, UNCITED: "Each shape is found in the variation that the earlier shapes left, so no two shapes
+%   describe the same pattern" (reading of orthogonality). Mode sentence cites Wang p. 10 (A = 2).
+% 2026-11-26 (user rewrote the opener; "write it better", "put it in and delete the old paragraph").
+%   Opener rewritten; then (user: "change it to function") "curve" -> "function" in the whole section
+%   body and the four captions, against the fpca-wang skill's "curve" (Wang uses both); "shape" for
+%   phi_k; "features" -> "covariates" again (user's wording). CUT with the old paragraph: "On a grid
+%   of positions, FPCA is a principal component analysis with the positions as variables" (the grid
+%   and matrix eigendecomposition stay in sec:tech-fpca-domain).
+% 2026-11-25, later (user: "does fpca read AI? make the section build around figures like glm and glmm";
+%   chose five figures, all redrawn in the style of the 02-06 illustrations). Rewritten in the register of
+%   01_glm.tex/02_glmm.tex: opener starts from the problem; each figure walked through with its panels in
+%   brackets; captions "Illustration of ..., showing ...". Back in: fig:tech-fpca-mean (fpca_mean.pdf); new:
+%   fig:tech-fpca-rebuild (fpca_reconstruction.pdf), fig:tech-fpca-phase (fpca_phase.pdf). "covariates" ->
+%   "features". "a reading of this plot, not a tested property" -> "Names such as level or tilt come from
+%   reading this plot." Claims, equations, cites and anchors unchanged; the trade-off sentence now carries
+%   wang2016fda (p. 9, quoted above).
+%   NEW UNCITED READINGS of the simulated figures (they must match fpca_figures.py output): first shape
+%   nearly flat (level), second tilts start against end; 37%, 9% and 1% of the variance left; scores
+%   +0.62 and +0.38 of the rebuilt curve; three components explain nearly all; "Each shape has unit size,
+%   so it does not show how much the curves vary along it" (from int phi_k^2 = 1).
+% 2026-11-25 (user: "make the minimum changes to the text that fixes the issues" of the review that day).
+%   - Names: "shape" for phi_k in prose, "eigenfunction" once in the where-sentence, "component" = shape
+%     with its scores. "referred to as" removed (3x).
+%   - PCA on the grid positions moved from the last paragraph to the opener (UNCITED, as before).
+%   - CUT: "The covariance applied to an eigenfunction returns ... the variance along that shape"
+%     (lambda_k as variance stays with the scores); "measures how much of the shape the curve contains".
+%   - Unit size written as int phi_k^2 = 1 (implied by var(A_ik) = lambda_k, Wang p. 8); "subtracted"
+%     -> "the part of each curve along it is removed" (as in the steps caption).
+%   - Sign sentence moved from the modes paragraph to the stability paragraph.
+%   - "A less arbitrary guide" -> "Another guide" (song2018stability still CHECK); "return in every
+%     sample" -> "change little between samples".
+%   - NEW, UNCITED: mu and Gamma estimated by the sample mean and covariance on the grid.
+%   - Long sentences split; "then" without a preceding step removed (2x); "In practice" cut.
+%
+% 2026-11-16 (user: "rework 02_fpca with the same objective as 01_mixed_model, with the Aida
+%   reference"; four choices made by the user). CHANGED:
+%   - JMP cites removed (5). Sentence on patterns versus noise replaced by Wang's trade-off.
+%   - RESTORED: covariance function Gamma(t, u) by name, eq:tech-fpca-eigen and eq:tech-fpca-score
+%     (both removed in the softening passes of 2026-11-09). Four equations now, each with a
+%     where-sentence or a plain reading.
+%   - "Each shape describes only what a pattern looks like, and no two shapes describe the same
+%     pattern" -> orthogonal (no two describe the same pattern) and unit size (the amount is left to
+%     the scores).
+%   - CUT: fig:tech-fpca-mean (the steps figure starts from the deviations); the bridge "This leaves
+%     the question of how many components to keep."; "K is set to the number of components whose
+%     shapes stay most stable" (a rule, belongs in Methods 07); "for each candidate K".
+%   - Sign sentence now says what the convention is for (comparing components estimated on different
+%     samples).
+%   - "random subsamples" -> "samples drawn at random from the curves" (covers subsampling and the
+%     bootstrap; Methods 07 names which).
+%   - NEW closing paragraph, anchor sec:tech-fpca-domain: curves on a shared grid, the eigen-equation
+%     as a matrix eigendecomposition, a position must mean the same on every curve, what goes wrong
+%     otherwise (Wang p. 28), landmarks. Hazard closer after Aida 3.1. It does not prescribe full
+%     alignment: Methods 07 maps each segment by its two ends only, on purpose.
+%   - Captions: each says once that the curves are simulated; the steps caption no longer refers to
+%     the removed figure.
+% Notation: x_i(t), N, t and u in [0, 1], mu, Gamma, phi_k, lambda_k, xi_ik, K, alpha. Avoids j, s, S,
+%   b, beta, c, gamma, sigma (taken by the GLMM, the curvature section and the centerline).
+% Terms: "function" is the observation (user, 2026-11-26; the fpca-wang skill says "curve"), "component" the shape with its
+%   variance, "score" is xi_ik. Never "FPC", "eigencomponent" or "trunk".
+% Labels: sec:tech-fpca, anchors sec:tech-fpca-components, sec:tech-fpca-k, sec:tech-fpca-domain;
+%   eq:tech-fpca-eigen, eq:tech-fpca-score, eq:tech-fpca-kl, eq:tech-fpca-mode; fig:tech-fpca-mean,
+%   fig:tech-fpca-steps, fig:tech-fpca-rebuild, fig:tech-fpca-modes, fig:tech-fpca-phase. Pointed back to by
+%   Methods 05 (05_curvature_fpca.tex, sec:method-fpca).
+% Figures: made-up curves only, from content/technical/figures/fpca_figures.py. Never a Medis or tracer
+%   figure here. fpca_curves.pdf and fpca_covariance.pdf are no longer made or used.
+% OPEN: "FPCA" is expanded here and in sec:lit-measure (first definition); decide which one keeps it.
+% 2026-11-29 (user: "as little repetition as possible, keep the easy first read; are the equations supported").
+%   Wang re-read as arXiv:1507.05135v1 pp. 5-11: eq:tech-fpca-score = Wang's A_ik (p. 8), var = lambda_k (p. 8),
+%   eq:tech-fpca-kl = Wang (1)/(2) (pp. 8-9), trade-off p. 9, FVE ad hoc pp. 9-10, mode p. 10. All supported.
+%   CHANGED: opener l.2-3 merged; "how strongly ... shows each shape" cut from the opener (the score sentence
+%   says it); "FPCA describes how the deviations vary together by a few shapes" -> "FPCA finds these shapes";
+%   component defined before the rebuild sentence; mode passage 4 -> 3 sentences, "at up to two standard
+%   deviations" (Wang p. 10: alpha in [-A, A], usually A = 2, viewed over the range); the "same scale" clause
+%   cut (the caption says it); "referred to as" -> "called". song2018stability still CHECK (no PDF; abstract:
+%   ordinary PCA, not FPCA).
+% 2026-11-28 (user: "add the two equations"): eq:tech-fpca-score and eq:tech-fpca-kl moved back from
+%   app:fpca, labels kept, so that phi_k, xi_ik and lambda_k used in Methods 05 are defined in the main text.
+%   phi_k named in the "Formally" sentence. NEW: score sentence with lambda_k as the variance of the scores,
+%   and the Karhunen--Loeve clause on the rebuild. Both cite wang2016fda, re-read 2026-11-28 (arXiv
+%   1507.05135v1, p. 8): "A_ik = int (X_i(t) - mu(t)) phi_k(t) dt", "var(A_ik) = lambda_k", expansion (1)
+%   and its truncation (2). Score and sign sentences kept unchanged (user, 2026-11-28).
+% 2026-11-27 (user): K paragraph reordered (K as the problem first, FVE named after its explanation, stability
+%   as the rule used); sign sentence back after the score sentence, uncited (follows from the eigenproblem),
+%   since Methods fixes the sign at the start of the segment. sec:tech-fpca-domain no longer exists: Methods
+%   and Appendix pointers to it removed.
+
+\section{Functional Principal Component Analysis}
+\label{sec:tech-fpca}
+
+Functional principal component analysis (FPCA) is a dimension reduction method for functional data, where each observation is a whole function \cite{wang2016fda}.
+A function is recorded at many positions, and neighbouring values are strongly correlated, so entering the values would give a model covariates that mainly repeat each other.
+FPCA instead describes the functions by the few shapes along which they differ most.
+The scores of each function on these shapes are uncorrelated and can enter a model as covariates in place of the values \cite{wang2016fda}.
+
+\label{sec:tech-fpca-components}%
+The $N$ functions $x_1(t), \dots, x_N(t)$ are compared along the same domain, with the position $t$ running from the start ($t = 0$) to the end ($t = 1$).
+Averaging them position by position gives the mean function $\mu(t)$ (Figure~\ref{fig:tech-fpca-mean}, left).
+FPCA works on the deviations from this mean, $x_i(t) - \mu(t)$ (right).
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\textwidth]{content/technical/figures/fpca_mean.pdf}
+  \caption{Illustration of the functions that FPCA starts from, showing simulated functions with their mean (left) and the same functions after the mean is subtracted (right).}
+  \label{fig:tech-fpca-mean}
+\end{figure}
+
+FPCA finds these shapes one at a time (Figure~\ref{fig:tech-fpca-steps}).
+The first shape is the pattern along which the deviations vary the most.
+In the example of Figure~\ref{fig:tech-fpca-steps}, it is a shift of the whole function away from the mean, and 21\% of the variance remains once it is removed (top row).
+The second shape is the pattern of the largest variation remaining, and so on.
+Formally, the shapes are the eigenfunctions $\phi_k(t)$ of the covariance function of the deviations (Appendix~\ref{app:fpca}) \cite{wang2016fda}.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\textwidth]{content/technical/figures/fpca_steps.pdf}
+  \caption{Illustration of how the shapes are found one at a time on simulated functions, showing the deviations still unexplained with the shape at $\pm 2$ standard deviations of its scores (left) and what is left after the shape is removed (right). The titles give the share of the variance left.}
+  \label{fig:tech-fpca-steps}
+\end{figure}
+
+How strongly function $i$ shows shape $k$ is given by its score,
+\begin{equation}
+  \xi_{ik} = \int_0^1 \left\{ x_i(t) - \mu(t) \right\} \phi_k(t)\, \mathrm{d}t ,
+  \label{eq:tech-fpca-score}
+\end{equation}
+whose variance across the functions is the eigenvalue $\lambda_k$ of the shape \cite{wang2016fda}.
+A score is positive when the function deviates from the mean like the shape and negative when it deviates the opposite way.
+The sign of a shape is arbitrary, since flipping the shape and all its scores describes the same functions.
+A shape together with its scores is called a component.
+The function can be rebuilt from its first $K$ components by adding each shape to the mean, weighted by its score,
+\begin{equation}
+  x_i(t) \approx \mu(t) + \sum_{k=1}^{K} \xi_{ik}\, \phi_k(t),
+  \label{eq:tech-fpca-kl}
+\end{equation}
+which is the Karhunen--Lo\`eve expansion truncated after $K$ components (Appendix~\ref{app:fpca-rebuild}) \cite{wang2016fda}.
+Which pattern a component describes is seen by comparing a function with much of the shape with one that deviates the opposite way.
+These functions are the mean plus and minus the shape at up to two standard deviations of its scores, and together they form the mode of variation of the component (Appendix~\ref{app:fpca-modes}) \cite{wang2016fda}.
+Figure~\ref{fig:tech-fpca-steps-modes} draws the two ends of each mode as solid and dashed functions.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\textwidth]{content/technical/figures/fpca_steps_modes.pdf}
+  \caption{Illustration of the modes of variation of the three shapes in Figure~\ref{fig:tech-fpca-steps}, showing for each shape the mean $\mu(t)$ with the mean plus (solid) and minus (dashed) the shape at two standard deviations of its scores. The three panels share one vertical scale, marked by the dotted lines at the same heights, so the width of each band shows how much the functions vary along its shape. The titles give the share of the variance each shape explains.}
+  \label{fig:tech-fpca-steps-modes}
+\end{figure}
+
+\label{sec:tech-fpca-k}%
+How many components to keep, $K$, has to be chosen.
+Every added component describes the functions more closely, but each is an estimate and brings its own error \cite{wang2016fda}.
+The share of the total variance that the first $K$ components explain is called the fraction of variance explained (FVE).
+A threshold on the FVE is a common but ad hoc way to choose $K$ \cite{wang2016fda}.
+Another way to choose $K$ rests on how stable the shapes are when FPCA is repeated on samples drawn at random from the functions \cite{song2018stability}.
+A shape that describes a pattern shared by many functions changes little from one sample to the next, while a shape fitted to noise changes much.
+Components are then kept as long as their shapes stay stable.
+

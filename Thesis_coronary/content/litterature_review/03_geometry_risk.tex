@@ -78,56 +78,78 @@
 %   repeated ...," and Hageman's ", a direct marker ...," inserted clauses removed; Won finding, Lee's
 %   "geometry not measured" and Good each in a sentence of their own; summary list after a colon.
 %   CAREFUL: "tested several risk modifiers on top of SCORE2" is the design as read from the abstract.
-\section{Longitudinal Prediction of Incident Coronary Plaque}
+% 2026-11-29 (user; review of the chapter, plan ~/.claude/plans/cozy-puzzling-ember.md): minimal edits.
+%   Retitled "Study Designs Relating Geometry to Later Plaque": "Prediction" clashed with the
+%   prognostic-factor framing, "Incident Coronary Plaque" is defined only in Methods, and "Longitudinal"
+%   did not fit Glagov, SCAPIS or Hageman. Label kept. Opener now bridges from sec:lit-measure.
+%   Full texts read 2026-11-29 (papers/):
+%   Glagov 1987: autopsy, left main only, cross-sectional; internal elastic lamina area rose with lesion
+%     area (r = 0.44, p. 1372); wording now "larger the more plaque its wall held".
+%   Lee 2024: PARADIGM, clinically indicated serial CCTA; 9,583 plaque-free segments of 1,162 patients,
+%     867 (74.6%) with plaque in other segments; mean interval 3.8 +- 1.5 y; 819 radiomic features, "no
+%     shape features were extracted" (p. 275); test-set C 0.696 (clinical) -> 0.767 (+ radiomics).
+%     Hence "plaque-free arteries" (not people) in the opener of paragraph 2 and in the summary.
+%   Good 2026: re-examination of ~15,000 SCAPIS participants 2024-2026, CCTA repeated, median 8.1 y;
+%     design and interim risk factors only. "neither repeated the scan" -> "not yet reported".
+%   Hageman 2023: CAC percentile +0.0198 (95% CI 0.0115; 0.0281), the largest modifier (abstract and
+%     Results p. 1708); outcome CVD events; CAC only in HNR and MESA. "useful for risk assessment" and
+%     the unsourced "direct marker ... yet" removed (prognostic-factor framing).
+%   Won: "related plaque development only to clinical variables" was wrong; new plaque was only
+%     described (knowledge/docs_thesis/papers/won2022paradigm.md, full-text notes). CHECK: Won PDF not in
+%     papers/; also Bergstrom, Tommasino (table cells) and Li 2011 ("None covered all three": did Li
+%     score all three arteries?).
+%   "found in this review" dropped from the opener (search statement still TODO). Gap sentence also
+%   names the curvature-profile gap (FPCA is a major part of the thesis; no coronary FPCA was found).
+%   Table: cells corrected to the full texts (Lee mean interval, segments, radiomic C-index; SCAPIS repeat
+%   under way; Won described only; Tommasino imaging repeated when indicated, from the notes).
+% 2026-11-29 (user): Hageman paragraph cut. Its point (added C-index is small) judged geometry by added
+%   prediction, which the prognostic-factor framing does not do. Replaced by the reason for adjusting:
+%   geometry may vary with age, sex and blood pressure. CITATION WANTED: a source relating coronary
+%   geometry (e.g. tortuosity) to age or hypertension; open it before citing. hageman2023score2 is no
+%   longer cited anywhere; its bib entry stays.
+%   Later the same day (user): that sentence cut too. The reason for adjusting is a design reason and
+%   belongs in Methods (sec:method-models), stated as the question, without confounder wording.
+% 2026-11-29 (user; flow check, minimal edits): opener citations moved to the end of the sentence; table
+%   pointer moved from after the gap to the end of the population-cohort paragraph, so the section ends on
+%   the gap; "all three main coronary arteries" said once in the summary (second time "all three arteries").
+\section{Longitudinal Studies of Coronary Plaque Development}
 \label{sec:lit-risk}
 
-Studying the geometry of arteries that already carry plaque raises a question of direction.
-In an early autopsy study, Glagov et al.\ (1987) \cite{glagov1987remodeling} found that the coronary
-arteries enlarged as plaque accumulated in their walls.
-The geometry of a diseased artery could therefore be a consequence of the plaque present rather than a cause.
-However most of the studies found in this review relating coronary geometry to disease were carried out in patients who already
-had coronary disease
-\cite{li2011tortuosity,zhang2024curvature,han2022plaque,tommasino2024clap,telloayala2026tortuosity},
-so they cannot show whether the geometry came before the plaque or after it.
-Answering this requires geometry measured on a plaque-free scan and the same arteries examined
+Most clinical studies of coronary geometry, including several discussed above, measured it in arteries that already contained plaque or were likely to \cite{li2011tortuosity,zhang2024curvature,han2022plaque,tommasino2024clap,telloayala2026tortuosity}.
+In an early autopsy study, Glagov et al.\ (1987) \cite{glagov1987remodeling} found that the left main
+coronary artery was larger the more plaque its wall held.
+The geometry of a diseased artery could therefore be a consequence of the plaque rather than a cause.
+Telling the two apart requires geometry measured on a plaque-free scan and the same arteries examined
 again on a later scan.
 
-Only recently have studies followed people from a plaque-free scan to a repeat scan.
+Only recently have studies followed plaque-free arteries from one scan to a repeat scan.
 Won et al.\ (2022) \cite{won2022paradigm} followed the plaque-free patients of the PARADIGM
 registry who had a repeat CCTA for clinical reasons.
-The study did not measure geometry and related plaque development only to clinical variables.
-Lee et al.\ (2024) \cite{lee2024radiomics} turned to individual segments in the same registry and
-predicted which plaque-free segments developed plaque from clinical risk factors and image features.
-Again, geometry was not measured.
+The study did not measure geometry and only described how often plaque developed.
+Lee et al.\ (2024) \cite{lee2024radiomics} turned to individual plaque-free segments in the same
+registry and predicted which developed plaque from clinical risk factors and radiomic features, again
+without measuring geometry.
 Both studies also included only patients scanned for a clinical reason, whose risk of developing
-plaque may differ from that of the general population.
+plaque may differ from a general population.
 
 A cohort drawn at random from the general population avoids this selection.
-However, the few studies that have examined such a cohort with CCTA have neither repeated the scan
-nor reported coronary geometry.
+However, the few studies that have examined such a cohort with CCTA have not yet reported a repeat
+scan or coronary geometry.
 Bergstr\"om et al.\ (2021) \cite{bergstrom2021scapis} scanned a random population cohort once and
 reported how common plaque was.
 For the repeat scan of the same cohort, Good et al.\ (2026) \cite{good2026scapis} have so far
 published only the design.
+Table~\ref{tab:literature} gives an overview of these studies and their designs.
 
-Even if geometry turns out to be related to later plaque, it is useful for risk assessment only if
-it adds information that the established risk factors do not already hold.
-Such additions have proved hard to find.
-Hageman et al.\ (2023) \cite{hageman2023score2} tested several risk modifiers on top of SCORE2.
-Coronary artery calcium is a direct marker of coronary atherosclerosis, yet it raised the C-index
-for cardiovascular events by only 0.020 (95\% CI 0.012 to 0.028), the largest gain among the
-modifiers they tested.
-
-In summary, the studies that followed people from a plaque-free scan did not measure geometry
+In summary, the studies that followed plaque-free arteries to a repeat scan did not measure geometry
 \cite{won2022paradigm,lee2024radiomics}.
 The studies that did measure geometry covered only part of the coronary tree: the left main
 bifurcation \cite{kashyap2022tortuosity,tommasino2024clap}, the left coronary tree
 \cite{zhang2024curvature,garcha2025sensitivity} or the right coronary artery
 \cite{telloayala2026tortuosity}.
 None covered all three main coronary arteries, although plaque can develop in any of them.
-No study identified in this literature review related the geometry of all three main coronary
-arteries on a plaque-free scan to plaque at a repeat scan in a random population cohort.
-Table~\ref{tab:literature} gives an overview of these studies and their designs.
+No study identified in this literature review related the geometry of all three arteries on a
+plaque-free scan to plaque at a repeat scan in a random population cohort.
 
 \begin{table}[htbp]
   \centering
@@ -140,22 +162,24 @@ Table~\ref{tab:literature} gives an overview of these studies and their designs.
     \toprule
     Author \& Year & Population and Design & Geometry Measured & Main Finding \\
     \midrule
-    Tommasino 2024 & 499 referred, many with disease; repeat CCTA after 1 year
+    Tommasino 2024 & 499 referred for suspected CAD, 42\% with proximal LAD disease; imaging repeated
+      when indicated within 1 year
       & LM bifurcation angle & Wide LM angle with proximal LAD progression\textsuperscript{a} \\
     Tello Ayala 2026 & 22,334 referred; one invasive angiogram & Turning-angle profile of the RCA
       & Whole profile identified CAD better than its mean \\
     Won 2022 & 402 referred, plaque-free; repeat CCTA after 3.6 years & None
-      & Plaque developed in a substantial share \\
-    Lee 2024 & 1,162 referred, plaque-free segments; repeat CCTA after $\geq$2 years & None
-      & Image features added to clinical risk factors \\
+      & Plaque development described, not modelled \\
+    Lee 2024 & 1,162 referred; 9,583 plaque-free segments, 75\% of patients with plaque elsewhere;
+      repeat CCTA after 3.8 years\textsuperscript{b} & None (radiomic features)
+      & Radiomic features raised the C-index from 0.70 to 0.77 \\
     Bergstr\"om 2021 & 25,182 random population cohort; one CCTA & None
-      & Plaque common; repeat scan planned (Good 2026) \\
+      & Plaque common; repeat CCTA under way (Good 2026) \\
     \bottomrule
   \end{tabularx}
   \par\smallskip
   \begin{minipage}{\linewidth}\scriptsize
-    Follow-up as median. \textsuperscript{a}Statistics do not reproduce from the reported
-    coefficients. LM: left main; RCA: right coronary artery.
+    \textsuperscript{a}Statistics do not reproduce from the reported coefficients.
+    \textsuperscript{b}Mean; other follow-up times are medians. LM: left main; RCA: right coronary artery.
   \end{minipage}
   \caption{Overview of the studies closest to relating coronary geometry to later plaque,
     highlighting population and design, geometry measured and main findings.}

@@ -1,23 +1,41 @@
-% Medis centerlines and contours as delivered: what they are and whom they cover. How they are used
-% (comparison with the tracer, collapsing segments to arteries, contour matching, coordinates, and
-% that the comparison lies outside the plaque-free cohort) is in methodology/04a_medis_reference.tex
-% (sec:method-medis); do not repeat it here. Rewritten 2026-11-01.
+% Medis centerlines and contours as delivered: what they are, how they were made and whom they cover. How they are
+% used (comparison with the tracer, collapsing segments to arteries, coordinates, and that the comparison lies
+% outside the plaque-free cohort) is in methodology/03_measurement_quality.tex (sec:method-medis); do not repeat it
+% here. Rewritten 2026-11-01.
 % Counts from the HØ_10Y Medis delivery (CGPS_data/CLAUDE.md) and:
 %   CGPS_data/Medis_and_outcome/medis_match.md (2026-10-29): 600 trees, all matched in BL and FU;
-%     599 plaque at BL, <5 plaque-free (suppressed; 600 - 599 makes it recoverable, see chat 2026-10-31).
+%     599 plaque at BL, 1 plaque-free (600 - 599).
 %   CGPS_data/Medis_and_outcome/medis_missing_plaque.md (2026-10-31): 724 with plaque at BL; 599 of
 %     them have a tree, 120 of the other 125 have _medis_finished = 1.
-\section{Medis Centerlines and Contours}
+% 2026-11-26 (user: "we know mostly how medis was produced"): how Medis was made is stated (user, 2026-11-21:
+%   extracted automatically, a clinician reviewed and edited only the segments with plaque; as in
+%   sec:method-medis-pairs), and that part of the clarify is removed. "Fewer than five were plaque-free" -> one
+%   (counts below five as the number, user 2026-11-26). Clarify cut to what is still open. The completeness of the
+%   Medis LAD, LCx and RCA is owned by Methods/Results (split_trunks.full_artery, medis_compare.md).
+% 2026-11-28 (supervisor notes, notes.md): the software named in full, QAngio CT (Medis Medical Systems, NL), at its
+%   one introduction here; everywhere else "Medis" stays as the short name of the data.
+% 2026-11-29 (user): rewritten as one data set holding both centerlines and contours, in the style of 01 and 02.
+%   Cut: the extraction log (delivered, not used); "one was plaque-free" (600 - 599); "whether a tree was made for
+%   every scan with plaque" from the clarify (the 120-of-125 sentence answers it as far as the data can).
+% CHECK: 3,049 is the number of contour segments in Kit's delivery as noted in CGPS_data/CLAUDE.md (2026-10-28);
+%   no script counts it. Count the contour files in /data/kimbr/HØ_10Y/Medis/ on dtu-gpu-7 (and the scans behind
+%   them, for the clarify) and record the output.
+% 2026-11-29 (user: cut what is not needed and can confuse): cut the coverage paragraph. Medis is only the reference
+%   for CoronaryExplorer, so how many of those with plaque it covers does not bear on any analysis. Cut text:
+%   "They cover 599 of the 724 participants with plaque at baseline (82.7%). For 120 of the other 125, the baseline
+%   table records the Medis analysis as finished, so their trees are probably missing from the delivery. Their plaque
+%   location, number of segments with plaque and worst stenosis grade were similar to those of the participants with
+%   a tree." (medis_missing_plaque.md). The link by study identifier is in the caption of tab:data-overview.
+% 2026-11-29 (user: "make it 599 everywhere"): the one plaque-free participant with a Medis tree is left out of the
+%   thesis; 600 -> 599 here and in tab:data-overview. CHECK: medis_compare.py still runs on all 600 trees
+%   (medis_compare.md: "Medis trees 600, with a tracer pair 600"); drop that participant there and rerun before
+%   the Medis results are reported, so every count starts from 599.
+% 2026-11-29 (user): only the lumen contours are named. The delivery also holds outer-wall contours for the same
+%   segments, but no analysis uses them (medis_compare.py reads the Medis lumen only).
+\subsection{Medis Centerlines and Contours}
 \label{sec:data-medis}
 
-Two further data sets were made in Medis from baseline scans and delivered together with a log of their extraction.
-The first holds centerline trees of the coronary arteries for 600 scans, labelled by coronary segment.
-The second holds 3,049 contour segments of the lumen and the outer vessel wall, made only for segments with plaque.
-\clarify{how the trees and contours were made (traced by Medis, corrected by a reader, or both) and on what criterion the scans were selected; how many scans lie behind the 3,049 contour segments and how many of them also have a tree; in how many trees the LAD, LCx and RCA are complete.}
-
-Every tree was linked by its study identifier to a participant in both the baseline and the follow-up table.
-Of these 600 participants, 599 had plaque at baseline and fewer than five were plaque-free.
-The trees cover 599 of the 724 participants with plaque at baseline (82.7\%).
-For 120 of the remaining 125, the baseline table records the Medis plaque analysis as finished, which suggests that their trees are missing from the delivery rather than never made.
-Their plaque location, number of segments with plaque and worst stenosis grade were similar to those of the participants with a tree.
-\clarify{ask Kit whether a tree was made for every scan with plaque (so the 125 are lost in the delivery) or only for some, and on what criterion. The finished flag is filled only for segments the visual analysis graded as plaque, so it is not an independent check.}
+The Medis data set holds coronary centerlines and contours from the baseline scans of 599 participants with plaque.
+Both were extracted automatically in the commercial software QAngio CT (Medis Medical Systems, NL), after which a clinician reviewed and edited only the segments with plaque.
+The centerlines are labelled by coronary segment.
+Lumen contours were made for 3,049 segments with plaque.

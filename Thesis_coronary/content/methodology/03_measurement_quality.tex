@@ -1,3 +1,10 @@
+% 2026-12-01 (user: specifications to an appendix, few changes in Methods): two sentences on the pairs (same functions, same-vessel check, shared stretch, full Medis artery);
+%   the rules themselves -> app:medis-pairs. Asymmetry restriction now as the code: Medis lumen at all 11 cuts of both.
+% 2026-11-30 (user: "remove link choice and all cloglog"): logit link since 2026-11-30, so hazard ratio -> odds
+%   ratio (and cloglog -> logit) in the text of this file.
+% 2026-11-28: out-of-distribution sentence replaced. The draft (CoronaryExplorer_Radiology_AI.pdf) trains on six datasets incl. three Danish
+%   (A3-A5) and tests externally on Danish set B incl. CGPS asymptomatic (B1); "other scanners" was not supported. \clarify added on B1.
+% 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
 % Agreement of the three features between the in-house tracer (sec:method-tracer) and the Medis reference
 % (sec:data-medis). Methods only; the counts, bias, limits and ICCs go to Results.
 % 2026-11-21 (user: complete rewrite from weekly/week12/week12.tex; one line before two; say from the start that
@@ -16,6 +23,14 @@
 % koo2016icc read 2026-11-21 (papers/, PMC full text): Table 3 gives ICC(3,1) as "two-way mixed effects,
 %   consistency, single rater/measurement", (MSR - MSE) / (MSR + (k - 1) MSE), the form in medis_compare.icc.
 % CHECK / CITATION WANTED: limits of agreement (Bland and Altman 1986); no PDF in papers/ and no bib entry.
+% 2026-11-25 (user: limits of agreement instead of the SD of the differences in the Results tables): the summary
+%   sentence now defines the bias and the limits of agreement (bias +- 1.96 SD, as medis_compare.agreement). The
+%   limits sentence still needs Bland and Altman 1986 (CHECK above): put the PDF in papers/ before it is cited.
+% han2012twisted read 2026-11-25 (papers/, PMC printout): the buckling sentence of sec:method-validity-groups rests
+%   on "Artery Buckling under Lumen Pressure" (lumen pressure above a critical value makes the artery buckle; in
+%   tissue into several small waves) and on "buckling may lead to tortuosity" (a hypothesis, carotid and in vitro).
+%   Han does not say pressure lengthens arteries, so the earlier lengthening sentence was dropped. Ekhator 2023
+%   (papers/, Cureus) gives elongation between fixed points but not from hypertension; not cited.
 % 2026-11-21 (user: open with the missing ground truth): opening paragraph rewritten from the user's draft. How
 %   Medis was made is now stated (user, 2026-11-21): centerlines and contours extracted automatically, a clinician
 %   reviewed and edited only the segments with plaque; the \clarify on it is removed. No source behind this beyond
@@ -150,56 +165,98 @@
 % 2026-11-22 (user): closing paragraph replaced by the user's two sentences (dominance best established; check most
 %   important for the asymmetry, fewest Medis pairs). The earlier closing and its hypertension sentence removed, so the
 %   CITATION WANTED for it lapses. The curvature-by-hypertension placeholder stays (user's); still no code behind it.
+% 2026-11-25 (user: "as concise as possible" in place of the hypertension placeholder): paragraph written from
+%   CGPS_data/thesis_final/hypertension_curvature.py (BL only since 2026-11-25): groups by hypertension_group (BL sys
+%   >= 140 or dia >= 90 or med_antihypertensive_any, and FU demo_hypertension_deriv; normotensive: no treatment, sys
+%   < 130 and dia < 85, not hypertensive at FU), whole-artery mean curvature (artery_curvature over (0, end), so not
+%   the segment value T), z-score per artery averaged (tree_average), one test (adjusted_or: logistic, age, sex, BSA,
+%   one-sided Wald). The placeholder's CAREFUL note above is resolved. Not described: the AUC, the single-artery
+%   estimates, the people left out (status changed, borderline, missing).
+%   telloayala2026tortuosity read 2026-11-25 (papers/, PDF p. 13): multivariable linear regression, hypertension
+%   positively associated with RCA tortuosity (beta 0.06 per SD, 95% CI 0.02 to 0.10). CAREFUL: invasive angiography,
+%   referred patients, RCA only, their own local tortuosity score (with the arc/chord index only age and stenosis
+%   remained); the sentence says "referred" and "RCA" for that reason. Numbers (hypertension_curvature.md) go to Results.
+% 2026-11-25 (user: clearer group sentences, cite the 2018 classification): "at least 140/90" split into systolic or
+%   diastolic or treatment (code: any one of the three); FU part named as the derived variable (demo_hypertension_deriv).
+%   williams2018esh read 2026-11-25 (academic.oup.com full text, sections 1 to 3.5): section 3.1, p. 3030, "Hypertension
+%   is defined as office SBP values >=140 mmHg and/or diastolic BP (DBP) values >=90 mmHg"; Table 3, high normal
+%   130-139 and/or 85-89, category by the higher of SBP and DBP (footnote a). The citation covers the pressure limits
+%   only: the part read does not say that treated people count as hypertensive, so the treatment criterion is ours.
+%   CHECK: how demo_hypertension_deriv was derived (ask Kit); if known, state it instead of "derived follow-up variable".
+%   CAREFUL: the guideline was updated in 2024 (ehae178, not opened); the 2018 classification is cited by choice (user).
+% 2026-11-25 (user: the reason in general terms, not one study): the telloayala2026tortuosity sentence replaced by the
+%   mechanism (pressure lengthens the arteries over time; held in place along the heart surface by the ostium, the
+%   grooves and the side branches, so the added length becomes bends). The 2026-11-25 note on telloayala above no
+%   longer applies to the text. CITATION WANTED: lengthening and buckling of arteries under sustained pressure (e.g.
+%   Han's work on arterial buckling, or a review of arterial tortuosity); put the PDF in papers/ and open it first.
+% 2026-11-25 (user: a similar reason line for the asymmetry, "it supplies ..."): dominance sentence split into the
+%   reason and the expectation, as for curvature. Rests on the Clinical Background only, no new citation: sec:dominance
+%   (left-dominant = PDA from the LCx; LCx 3.4 vs 4.2 mm, dodge1992diameter) and sec:tree (PDA from the RCA in the usual
+%   pattern). "Supplies a larger part of the heart" is reasoned from taking over the PDA, not quoted from a source.
+%   "the two daughters" -> "the LAD and LCx" (user's naming, 2026-11-25).
+% 2026-11-25 (user): closing paragraph says no well-established known group was found for the angle, and that the
+%   check mattered most for the asymmetry anyway. Candidates considered and left out: sex and ramus intermedius
+%   (retired 06 draft, medranogracia2016atlas, rated weak there; PDF not in papers/, not opened). No citation added.
+% 2026-11-28 (user: cut what loses nothing, easy on a first read, few changes): "out of distribution", "went in and",
+%   "The rest of each vessel was left uncorrected", "The number of participants ... differed" and "Errors that arise
+%   from the images themselves are a different matter" cut or folded; opener's known-groups clause shortened (the
+%   subsection explains it). Hypertension definition left as two sentences (merged was harder to read). Heading "of" fixed.
 \providecommand{\clarify}[1]{\textcolor{red}{\textbf{Clarification needed:} #1}}
-\section{Reliability the Geometric Features}
+\section{Reliability of the Geometric Features}
 \label{sec:method-validity}
 \label{sec:method-medis}
 
-The three geometric features were computed directly from the centerlines and lumen surfaces predicted by the in-house tracer (Section~\ref{sec:method-features}).
+The three geometric features were computed directly from the centerlines and lumen surfaces predicted by CoronaryExplorer (Section~\ref{sec:method-features}).
 Each feature was designed to be robust to small errors in these predictions, but a large segmentation error still carries through.
 How large the errors are is unknown.
 No ground truth existed for the Herlev--{\O}sterbro scans, so the usual comparison by the Dice similarity coefficient or the Hausdorff distance could not be made.
-In addition, the tracer was trained on CCTA data from other scanners, so the Herlev--{\O}sterbro scans were out of distribution and larger errors are more likely.
-The reliability of the features could therefore only be estimated indirectly, first by comparing them with a second extraction of the same scans, and then by checking whether the features differ between groups of participants whose characteristics are known to affect the geometry that the features describe.
+In addition, CoronaryExplorer was trained on scans from other cohorts (Section~\ref{sec:method-tracer}), so its errors on the Herlev--{\O}sterbro scans may be larger than on the data it was trained on.
+\clarify{CoronaryExplorer's external test set B1 holds 278 asymptomatic CGPS participants with reader contours in QAngio CT (Medis). Are they Herlev--{\O}sterbro participants, and are these the Medis data of Section~\ref{sec:data-medis}? If so, the comparison with Medis overlaps with the model's own test.}
+The reliability of the features could therefore only be estimated indirectly, first by comparing them with a second extraction of the same scans, and then by comparing groups of participants whose geometry is known to differ.
 
 
 \subsection{Comparison with Medis}
 \label{sec:method-medis-pairs}
 \label{sec:method-medis-agreement}
 
-For part of the Herlev--{\O}sterbro dataset, centerlines and lumen contours had already been extracted from the volumes with the commercial software Medis (Section~\ref{sec:data-medis}).
-The extraction was automatic, and a clinician afterwards went in and corrected it, but only around the segments with plaque.
-The rest of each vessel was left uncorrected, so the Medis extraction cannot be treated as ground truth.
-It does, however, give a second extraction of the same vessels from the same images, against which the tracer can be compared.
+For part of the Herlev--{\O}sterbro dataset, centerlines and lumen contours had already been extracted from the same volumes with the commercial software Medis (Section~\ref{sec:data-medis}).
+The extraction was automatic, and a clinician afterwards corrected it only around the segments with plaque, so the Medis extraction cannot be treated as ground truth.
+It does, however, give a second extraction of the same vessels from the same images, against which CoronaryExplorer can be compared.
 This comparison was only made on the three geometric features, since these are what the models use.
+Both extractions were measured with the same functions, and a pair was compared only when both centerlines followed the same vessel (Appendix~\ref{app:medis-pairs}).
+The angle and the asymmetry were compared as computed for the models, while curvature was averaged over the stretch both centerlines cover and compared only where the Medis artery was complete.
 
-The number of participants available for comparison differed between the features.
 The Medis centerlines cover the whole coronary tree, so the angle and the curvature could be compared in most participants.
-Medis contours, in contrast, exist only for segments with plaque, which restricted the asymmetry to participants with plaque at the left main bifurcation.
+Medis contours, in contrast, exist only for segments with plaque, which restricted the asymmetry to participants with Medis contours at the start of both the LAD and the LCx.
 
-For each pair, the Medis value was subtracted from the tracer value, and these differences were summarised by their mean and standard deviation (SD).
+For each pair, the Medis value was subtracted from the CoronaryExplorer value, and the mean of these differences gives the bias.
+The limits of agreement are the bias minus and plus 1.96 times the standard deviation (SD) of the differences, and about 95\% of the differences between CoronaryExplorer and Medis for a single participant are expected to lie between them.
 Whether this disagreement is a concern depends on how much the feature varies between participants, and the intraclass correlation coefficient (ICC) was used to weigh the two against each other.
 It is the proportion of the total variance that lies between participants, and it equals 1 when the two extractions differ only by a constant.
-The consistency form of the ICC was used, as a constant offset does not change a hazard ratio per SD (Appendix~\ref{app:icc}).
+The consistency form of the ICC was used, as a constant offset does not change an odds ratio per SD (Appendix~\ref{app:icc}).
 As neither extraction is known to be correct, a difference between them shows only that they disagree, not which of them is wrong, or whether both are.
 Close agreement is nonetheless informative.
-Medis and the in-house tracer were developed independently, so it is less likely that they agree only because both are wrong in the same way.
-Errors that arise from the images themselves are a different matter.
-Motion artefacts or limited resolution in narrow arteries would affect both extractions.
+Medis and CoronaryExplorer were developed independently, so it is less likely that they agree only because both are wrong in the same way.
+Motion artefacts and limited resolution in narrow arteries, however, would affect both extractions.
 
 
 \subsection{Known Groups}
 \label{sec:method-validity-groups}
 \label{sec:method-validity-dominance}
 
-The second indirect estimate of the reliability of the features uses known groups.
-Some characteristics of a participant are known to change the coronary geometry in predictable ways, and these changes can be tied directly to the features.
-If a feature differs in the expected direction between participants who differ in such a characteristic, this is a good indication that it captures the geometry it is intended to describe.
+The second indirect estimate compares known groups. Some characteristics of a participant are known to change the coronary geometry in ways that the features 
+should capture. If a feature then differs in the expected direction between such groups, this indicates that it reflects the actual geometry.
 
-For the LAD/LCx asymmetry, $a$ was plotted by dominance group.
-In left-dominant hearts the LCx is larger on average (Section~\ref{sec:dominance}), so if the asymmetry captures the relative size of the two daughters, $a$ should be higher in left-dominant than in right-dominant hearts.
+For the LAD/LCx asymmetry, dominance was used as the known group.
+In left-dominant hearts the PDA comes from the LCx instead of the RCA, so the LCx supplies a larger part of the heart and is therefore known to be larger on average (Section~\ref{sec:dominance}).
+If the asymmetry captures this larger LCx, $a$ should be higher on average in left-dominant than in right-dominant hearts, with codominant hearts in between.
 
-For curvature, $T$ was plotted against hypertension ...
+For curvature, hypertension was used as the known group.
+In arteries exposed to high pressure for a long time, the pressure is thought to make them buckle into small bends \cite{han2012twisted}.
+If the curvature captures this, it should be higher on average in participants with long-standing hypertension than in normotensive participants.
+Long-standing hypertension was defined as hypertension at both visits.
+At baseline, a systolic pressure of at least 140\,mmHg, a diastolic pressure of at least 90\,mmHg or antihypertensive treatment counted as hypertension, and at follow-up, hypertension was taken from the derived variable.
+Normotensive participants had no treatment and a systolic and diastolic pressure below 130 and 85\,mmHg at baseline, and no hypertension at follow-up.
+These limits are the lower bounds of hypertension and of high-normal pressure in the 2018 ESC/ESH classification \cite{williams2018esh}.
 
-Of the characteristics known to influence coronary geometry, coronary dominance has the most direct and best-established effect.
-The known-groups check was particularly important for the asymmetry, as it was the feature that could be compared with Medis in the fewest participants.
+For the bifurcation angle, no characteristic with a well-established effect was found, so its reliability was estimated from the comparison with Medis alone.

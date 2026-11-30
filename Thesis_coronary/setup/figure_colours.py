@@ -52,6 +52,10 @@ S = SCHEMES[NAME]
 INK, INK2, MUTED, GRID, SURF = S["ink"], S["ink2"], S["muted"], S["grid"], S["surf"]
 SERIES, SHADOW, FILLS, PALETTE = S["series"], S["shadow"], S["fills"], S["palette"]
 
+# Named roles for the explanatory illustrations of the Technical Background (content/technical/figures/illus_*.py).
+ROLES = dict(main=SERIES[2], second=SERIES[1], third=PALETTE[2], neutral=MUTED, text=INK, text2=INK2,
+             fill_main=FILLS[2], fill_second=FILLS[1])
+
 
 def diverging_cmap():
     """The covariance colour map: a matplotlib name, or a map through the scheme's colour stops."""

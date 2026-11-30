@@ -1,12 +1,18 @@
 """Illustration: linear predictor eta (unbounded) -> mean mu = g^{-1}(eta) in (0, 1),
-with the cloglog inverse link mu = 1 - exp(-exp(eta)).
-Colours from figure_colours.py (scheme "caroline")."""
+with the cloglog inverse link mu = 1 - exp(-exp(eta)). Made-up observations in both panels: continuous
+values scattered around the line (left, as in linear regression) and 0/1 outcomes (right).
+Colours from figure_colours.py (the active scheme)."""
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.colors import to_rgb
 from matplotlib.patches import FancyBboxPatch
-from figure_colours import CAROLINE as C
+import sys
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent
+sys.path.insert(0, str(OUT.parents[2] / "setup"))
+from figure_colours import ROLES as C  # noqa: E402
 
 mpl.rcParams.update({
     "font.family": "serif", "font.serif": ["cmr10"],
@@ -25,7 +31,8 @@ def darken(hex_, a=0.3):
     return tuple((1 - a) * c + a * np.array(to_rgb(C["text"])))
 
 
-W, H = 6.3, 3.0
+rng = np.random.default_rng(7)
+W, H = 6.3, 1.45
 fig = plt.figure(figsize=(W, H))
 L, R, GAP = 0.015, 0.985, 0.13             # wide gap holds the g^{-1} arrow
 pw = (R - L - GAP) / 2
@@ -61,8 +68,7 @@ def guide(ax, xs, ys):
     ax.plot(xs, ys, ls=(0, (3, 2.5)), lw=0.6, color=C["text2"], zorder=1)
 
 
-AXB, AXH = PB + 0.075, PT - PB - 0.255     # axes bottom/height (room for formula on top)
-FY = PT - 0.075                            # formula baseline
+AXB, AXH = PB + 0.09, PT - PB - 0.17      # axes bottom/height (room for the axis labels)
 
 
 def put(ax, x, y, s, **kw):
@@ -72,8 +78,6 @@ def put(ax, x, y, s, **kw):
 # ---------- left: linear predictor, unbounded ----------
 col = C["main"]
 panel_box(L, col)
-fig.text(L + pw / 2, FY, r"$\eta_i = \beta_0 + {\sum}_{k}\, \beta_k\, x_{ik}$",
-         ha="center", va="center", fontsize=11)
 ax = fig.add_axes([L + 0.05, AXB, pw - 0.075, AXH])
 bare(ax); ax.set_xlim(0, 1); ax.set_ylim(0, 1)
 arrow(ax, (0, 0), (0, 1), both=True)                 # eta axis: unbounded
@@ -81,6 +85,9 @@ arrow(ax, (0, 0.5), (1, 0.5))                        # covariate axis at eta = 0
 line = lambda x: 0.5 + 0.95 * (x - 0.45)
 xx = np.array([0.03, 0.92])
 ax.plot(xx, line(xx), color=col, lw=1.5, zorder=3)
+xo = rng.uniform(0.20, xx[1], 40)                       # observations scattered around the line
+yo = np.clip(line(xo) + rng.normal(0, 0.08, xo.size), 0.10, 0.92)
+ax.scatter(xo, yo, s=10, color=col, alpha=0.6, lw=0, zorder=2)
 xi = 0.66; ei = line(xi)
 guide(ax, [xi, xi], [0.5, ei]); guide(ax, [0, xi], [ei, ei])
 ax.plot([xi], [ei], "o", ms=3.2, color=col, zorder=4)
@@ -101,12 +108,10 @@ fig.text((xa0 + xa1) / 2, ya + 0.03, r"$g^{-1}$", ha="center", va="bottom", font
 col = C["second"]; dcol = darken(col)
 x0r = L + pw + GAP
 panel_box(x0r, col)
-fig.text(x0r + pw / 2, FY, r"$p_i = g^{-1}\!\left(\beta_0 + {\sum}_{k}\, \beta_k\, x_{ik}\right)$",
-         ha="center", va="center", fontsize=11)
 ax = fig.add_axes([x0r + 0.05, AXB, pw - 0.075, AXH])
 bare(ax)
 e0, e1 = -4.6, 2.2
-ax.set_xlim(e0, e1); ax.set_ylim(-0.08, 1.08)
+ax.set_xlim(e0, e1); ax.set_ylim(-0.08, 1.20)
 arrow(ax, (0, 0), (0, 1))
 arrow(ax, (0, 0), (1, 0))
 for yv in (0, 1):
@@ -114,11 +119,14 @@ for yv in (0, 1):
 cl = lambda e: 1 - np.exp(-np.exp(e))
 eta = np.linspace(e0 + 0.08, e1 - 0.05, 400)
 ax.plot(eta, cl(eta), color=dcol, lw=1.5, zorder=3)
+eo = rng.uniform(e0 + 0.15, e1 - 0.1, 70)            # observations: y = 1 with risk g^{-1}(eta)
+yo = (rng.uniform(size=eo.size) < cl(eo)).astype(float)
+ax.scatter(eo, yo, s=10, color=dcol, alpha=0.6, lw=0, zorder=2, clip_on=False)
 eti = 0.0; mi = cl(eti)                              # the same eta_i, carried across
 guide(ax, [eti, eti], [-0.08, mi]); guide(ax, [e0, eti], [mi, mi])
 ax.plot([eti], [mi], "o", ms=3.2, color=dcol, zorder=4)
 fx = lambda e: (e - e0) / (e1 - e0)
-fy = lambda m: (m + 0.08) / 1.16
+fy = lambda m: (m + 0.08) / 1.28
 put(ax, -0.04, 1.0, r"$p$", ha="right", va="center")
 put(ax, -0.04, fy(0), r"$0$", ha="right", va="center")
 put(ax, -0.04, fy(1), r"$1$", ha="right", va="center")
@@ -128,5 +136,4 @@ put(ax, 0.985, -0.04, r"$\infty$", ha="right", va="top")
 put(ax, fx(eti), -0.04, r"$\eta_i$", ha="center", va="top")
 put(ax, 0.35, -0.04, r"$\eta$", ha="center", va="top")
 
-fig.savefig("illus_link_function.pdf")
-fig.savefig("illus_link_function.png", dpi=200)
+fig.savefig(OUT / "02_illus_link_function.pdf")

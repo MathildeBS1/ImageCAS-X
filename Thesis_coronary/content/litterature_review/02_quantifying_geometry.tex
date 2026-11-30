@@ -101,39 +101,55 @@
 %   citations unchanged. Opener tied to curvature; "The choice of summary matters." as a short bridge;
 %   Li and Tello Ayala findings in sentences of their own; "Subsequently" -> "later"; bridge sentence
 %   before Tello Ayala's profile result (a neural network, not FPCA: "the same idea" = whole profile).
+% 2026-11-29 (user; review of the chapter, plan ~/.claude/plans/cozy-puzzling-ember.md): minimal edits.
+%   Opener bridges from sec:lit-wss ("Unlike the angle and the asymmetry"). ramsay2005fda replaced by
+%   gertheiss2024fda (user supplied it in place of the book; arXiv 2312.05523v1 read in full, p. 1: "In
+%   contrast to simpler methods that reduce the functional observations to scalar summary values, FDA
+%   retains all important information by directly using the functional observations in the analysis";
+%   Sec. 2.4: "Functional principal component (FPC) analysis is an important tool in FDA").
+%   "coronary" -> "vessel" tortuosity (Grisan is retinal). Typo "the the" fixed. Tello Ayala's profile
+%   result moved to the end of paragraph 2, so "Outside the coronary arteries" holds.
+%   Full texts read 2026-11-29: Sangalli 2009 used FPCA on the radius AND curvature profiles (QDA on two
+%   scores of each, leave-one-out error 21.5%). Goldsmith 2011 did NOT use FPCA: penalized functional
+%   regression with a smooth weight function beta(p); profile beat tract average by up to 15% (mean
+%   6.4%), corpus callosum worse in its small test set (hence "in most tracts"). The paragraph is now
+%   framed as functional data analysis, with FPCA as one tool.
+% 2026-11-29 (user: "remove the papers that are not important and more redundant"): grisan2008tortuosity
+%   (retinal) and goldsmith2011pfr (brain tracts, not FPCA) cut; bib entries kept. The no-agreed-summary
+%   sentence now rests on Kashyap alone (important_papers/s41598-022-04796-w.pdf, p. 2: "there remains
+%   a lack of understanding of the effect of tortuosity and how to best measure its clinical impact",
+%   after listing the tortuosity index and absolute curvature as the two measures mostly used), so
+%   "vessel" -> "coronary" again; Li and Tello Ayala are cited where they are described. The closing
+%   point rests on Sangalli (vessel profile, FPCA) and Tello Ayala (coronary profile vs mean).
+% 2026-11-29 (user): Tello Ayala's two summaries joined in one sentence with "while", and the
+%   neural-network sentence opens "They also found", so all three results read as one study.
 \section{Quantification of Coronary Curvature}
 \label{sec:lit-measure}
 
 
-Curvature changes continuously along an artery, and condensing such a property into a single value
+Unlike the angle and the asymmetry, curvature changes continuously along an artery, and condensing such a property into a single value
 is a common challenge, since any summary only keeps specific parts, such as the average, how sharp the bends are or how many
-there are \cite{ramsay2005fda}.
+there are \cite{gertheiss2024fda}.
 For coronary tortuosity or curvature, several summaries have been used and none has been agreed on
-\cite{grisan2008tortuosity,kashyap2022tortuosity,li2011tortuosity,telloayala2026tortuosity}.
+\cite{kashyap2022tortuosity}.
 
-In clinical studies of the coronary arteries, the choice of curvature summary has even decided the the direction of the association
+In clinical studies of the coronary arteries, the choice of curvature summary has even decided the direction of the association
 with CAD.
-Li et al.\ (2011) \cite{li2011tortuosity} counted sharp bends on the invasive angiograms of patients
-with chest pain, and patients with more bends were less likely to have CAD.
-In contrast, Tello Ayala et al.\ (2026) \cite{telloayala2026tortuosity} found that right coronary
-arteries with a greater average turning angle were more likely to have CAD.
-By the tortuosity index, the same arteries were slightly less likely to have CAD.
+Li et al.\ (2011) \cite{li2011tortuosity} counted sharp bends on invasive angiograms of patients
+with chest pain, and found patients with more bends were less likely to have CAD.
+Tello Ayala et al.\ (2026) \cite{telloayala2026tortuosity} found that right coronary
+arteries with a greater average turning angle were more likely to have CAD, while arteries with a
+higher tortuosity index were slightly less likely to have CAD.
+They also found that a neural network reading the whole turning-angle profile identified CAD better
+than a model using only the average turning angle.
 
 Outside the coronary arteries, researchers have avoided this reduction by analysing the whole
-profile rather than a single value.
-A common method for quantities that change continuously over time or along a structure is
-functional principal component analysis (FPCA) \cite{ramsay2005fda}.
-Sangalli et al.\ (2009) \cite{sangalli2009aneurisk} applied FPCA to the curvature profile of the
-internal carotid artery and found that the shape of the profile separated patients by where their
+profile rather than a single value, an approach called functional data analysis, of which
+functional principal component analysis (FPCA) is a common tool \cite{gertheiss2024fda}.
+Sangalli et al.\ (2009) \cite{sangalli2009aneurisk} applied FPCA to the radius and curvature profiles of the
+internal carotid artery and found that the shape of these profiles separated patients by where their
 aneurysm lay.
-Goldsmith et al.\ (2011) \cite{goldsmith2011pfr} later used FPCA on a tissue property measured
-along white-matter tracts of the brain.
-In most tracts, the whole profile separated patients with multiple sclerosis from healthy volunteers
-better than the tract average did.
-Tello Ayala et al.\ (2026) \cite{telloayala2026tortuosity} found that a neural network reading the
-whole turning-angle profile identified CAD better than a model using only the average turning
-angle.
 
 Together, these studies suggest that the shape of a profile holds information that a single value
-discards, and that this information may help explain how the geometry of an artery relates to
-disease \cite{sangalli2009aneurisk,goldsmith2011pfr,telloayala2026tortuosity}.
+discards, and that this information may help explain how the curvature of an artery relates to
+disease \cite{sangalli2009aneurisk,telloayala2026tortuosity}.

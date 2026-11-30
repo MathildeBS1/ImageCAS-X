@@ -1,20 +1,57 @@
 % Clinical Background v2, section 4. Source: clinical_background/03_ccta.tex.
-% Fixed: CCTA expanded at first use; resolution claims now sourced (dodge1992diameter,
-% medranogracia2016atlas); our 0.5 mm grid stated.
-% SINGLE SOURCE: abbara2016scct still carries gating and motion. A second source is wanted;
-% nieman2024scct is in refs.bib but its full text is not read, so it is not cited here.
+% CCTA is defined in the Introduction; only the abbreviation is used here.
 % FIGURE WANTED: acquisition schematic, or a clean vessel beside one degraded by motion and
 % blooming. External figure needs a credit from figures/external/CREDITS.md. No \ref until it exists.
-% CHECK: that the segmentation network of this thesis is run on the 0.5 mm resampled volumes is a
-% pipeline fact (CLAUDE.md, volumes_resampled/), stated without citation.
+% The closing line gives no voxel size for the Herlev-Østerbro scans (open in the Data chapter); it points back
+% to sec:dominance for the artery sizes.
+%
+% Citation check 2026-11-29:
+% - vrints2024esc (2024 ESC CCS guideline; "These guidelines update and replace the previous version from
+%   2019"): Recommendation Table 8, Section 3.3.1, "In individuals with suspected CCS and low or moderate
+%   (>5%–50%) pre-test likelihood of obstructive CAD, CCTA is recommended to diagnose obstructive CAD and to
+%   estimate the risk of MACE" (Class I, A). CHECK: read from a web copy; PDF not yet in papers/.
+% - abbara2016scct (papers/Journal of Cardiovascular Computed Tomography_20261129/): p. 438 "The right
+%   antecubital vein is preferable"; p. 441 iodine contrast, "the scan delay should equal the contrast travel
+%   time from the accessed vein to the ascending aorta plus 2-4 seconds to allow complete filling of the
+%   coronary arteries"; p. 443 data "during the phase of the cardiac cycle with presumably the greatest
+%   likelihood of minimal coronary motion", "In heart rates <60 bpm ... a narrow acquisition window during
+%   mid-diastole"; p. 439 "optimal image quality is reliably achieved when the patient has a low heart rate",
+%   target 60 bpm or less, beta-blockers first-line; p. 447 "Minimum slice thickness (0.5-0.6 mm) should be
+%   considered for studies that require maximum spatial resolution". Abbara does not explain tube rotation
+%   and reconstruction, so that sentence is uncited (general CT physics).
+% Dropped 2026-11-29: knuuti2019esc (replaced by the 2024 guideline; it listed CCTA as one of two initial
+% tests, "functional imaging ... or coronary CTA"). The old line "no structure smaller than a voxel can be
+% resolved" is cut (detail is limited by the scanner's spatial resolution, not by the voxel grid).
 
+% 2026-11-30 (user put the PDF in papers/): opening sentence now cites vrints2024esc instead of knuuti2019esc and
+%   says what the guideline recommends. Read p. 3427 and p. 3500 (key recommendations, Section 3): "To rule out
+%   obstructive CAD in individuals with low or moderate (>5%-50%) pre-test likelihood, CCTA is recommended as the
+%   preferred diagnostic modality"; Recommendation Table 8 (p. 3442, Class I, Level A) "CCTA is recommended to
+%   diagnose obstructive CAD and to estimate the risk of MACE". "First-line" dropped: the guideline uses it only
+%   in running text ("growing support for using CCTA as a first-line test", p. 3449), not as a recommendation.
+%   Shortened the same day (user: too long): "the preferred test" follows "preferred diagnostic modality";
+%   "suspected chronic coronary syndrome" cut, since a pre-test likelihood is assessed only in suspected CCS.
+%   Second sentence opens "To acquire a CCTA scan" (user; was "During acquisition") to carry the test of the first sentence
+%   into the scan description (user: smoother transition).
+%   Timing sentence in plain words (user): "The scan starts when the contrast agent fills the coronary arteries"
+%   (abbara2016scct p. 441: scan delay = contrast travel time to the ascending aorta "plus 2-4 seconds to allow
+%   complete filling of the coronary arteries").
+%   Made more concise (user): rotation sentence shortened; ECG and heart-rate sentences merged, motion as the
+%   shared reason, one abbara2016scct cite (p. 439 low heart rate, beta-blockers; p. 443 phase of least motion,
+%   mid-diastole).
+%   Timing sentence moved before the rotation sentence (user), so the paragraph follows the order of the scan and
+%   ends on "volume", which the next paragraph picks up.
+%   The earlier vrints quote above (Section 3.3.1, Table 8) is now confirmed from the PDF; its CHECK is resolved.
+% 2026-11-29 (user; flow check): heart-rate sentence reason first ("To improve image quality, ..."); claim and
+%   citation unchanged (abbara2016scct p. 439).
 \section{Coronary CT angiography}
 \label{sec:ccta}
+\clarify{Do we have a standard section on CCTA?}
 
-Coronary computed tomography angiography (CCTA) is the non-invasive imaging test recommended as the first-line investigation in patients with suspected chronic coronary syndrome \cite{knuuti2019esc}.
-During acquisition, the patient lies on the table of a computed tomography scanner, and a contrast agent, a solution containing iodine that absorbs X-rays strongly, is injected into a vein in the arm.
-The X-ray tube and its detector rotate around the patient, recording a projection of the chest at each angle, and the projections are reconstructed into a three-dimensional volume \cite{abbara2016scct}.
-The acquisition is timed to the passage of the contrast agent through the coronary arteries, resulting in a volume in which the lumen appears bright against the surrounding tissue \cite{abbara2016scct}.
+Coronary computed tomography angiography (CCTA) is the preferred test for ruling out obstructive CAD in patients with a low or moderate pre-test likelihood \cite{vrints2024esc}.
+To acquire a CCTA scan, the patient lies on the table of a computed tomography scanner, and a contrast agent containing iodine, which absorbs X-rays strongly, is injected into a vein \cite{abbara2016scct}.
+The scan starts when the contrast agent fills the coronary arteries, so the lumen appears bright against the surrounding tissue \cite{abbara2016scct}.
+The X-ray tube and its detector rotate around the patient, and the projections recorded at each angle are reconstructed into a three-dimensional volume.
 
-As the coronary arteries move with the heart muscle throughout the cardiac cycle, acquisition is synchronized to the electrocardiogram, and the volume is reconstructed from the phase of least motion, conventionally mid-diastole \cite{abbara2016scct}.
-The heart rate is lowered with medication before the scan, lengthening this window \cite{abbara2016scct}.The reconstructed volume is a grid of voxels, the three-dimensional equivalent of pixels, and no structure smaller than a voxel can be resolved.
+The coronary arteries move with the heartbeat, so the heart rate is lowered with medication before the scan, and the volume is reconstructed from the phase of least motion, usually mid-diastole, using the electrocardiogram (ECG) \cite{abbara2016scct}.
+The reconstructed volume is a grid of voxels, the three-dimensional equivalent of pixels, with slices as thin as 0.5 to 0.6\,mm \cite{abbara2016scct}, so a coronary artery a few millimetres across (Section~\ref{sec:dominance}) spans only a few voxels.

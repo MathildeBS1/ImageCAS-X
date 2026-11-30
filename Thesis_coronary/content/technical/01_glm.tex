@@ -1,6 +1,6 @@
 % Technical Background: generalised linear model, written 2026-11-18 around the illustrations
-% content/technical/figures/02_illus_link_function.pdf, 03_illus_proportional_hazard.pdf and
-% 04_illus_hazard_area.pdf (scripts beside them). 01_illus_distribution_residual.pdf was dropped.
+% content/technical/figures/02_illus_link_function.pdf and 03_illus_hazard.pdf (scripts beside them;
+% 03_illus_hazard.pdf merges the proportional-hazard and hazard-area figures, 2026-11-25). 01_illus_distribution_residual.pdf was dropped.
 % Written fresh on request, without 01_mixed_model.tex. A second version, not input from
 % content/background.tex; choose between the two before either is committed.
 % Labels use the prefix tech-glmi, since 01_mixed_model.tex already holds fig:tech-glm-*.
@@ -56,6 +56,55 @@
 % 2026-11-18 (user agreed): subsection Likelihood Ratio Test (sec:tech-lr, eq:tech-lr) moved here from
 %   02_glmm.tex, since the bifurcation GLM uses it too; the GLMM section keeps only the averaged
 %   likelihood and the dependence assumption.
+% 2026-11-25 (review points 2-6, minimal wording changes on request): one sentence each for
+%   independence given the features (02_glmm.tex opens on it), the pointer to app:link, the weaker
+%   reading without PH (ratio of cumulative hazards at T, from the header note below), and the
+%   exposure assumption H_0(t) ~ t^gamma (gamma = 1: constant baseline hazard); in the LR subsection
+%   the Bernoulli log-likelihood inline, the null as "coefficients all zero", "approximately ... in
+%   large samples", and the 95% CI exp(beta +- 1.96 SE), which is what progression_who_pooled.py does
+%   (wald_se). New uncited claims, CHECK against Dobson: independence (Ch. 3), Bernoulli
+%   log-likelihood (Ch. 7), asymptotic chi^2 (Ch. 5), Wald interval (Ch. 5). Uncited reasoning:
+%   H_i(E_i) = H_0(E_i) exp(sum) with H_0(t) = c t^gamma gives log H_i = log c + gamma log E_i + sum.
+%   Reworded the same day for flow: independence moved to the log-likelihood (the sum is what assumes
+%   it); CI as its own paragraph; "referred to as" kept only for linear predictor, cumulative hazard,
+%   hazard ratio.
+% 2026-11-26 (user): the derivation of the cloglog cut from four displayed equations to two
+%   (P(no event) inline, the two H_i(T) lines joined into one chain, "integrating eq:tech-ph" in
+%   place of the "same factor" sentence: uncited reasoning, see the note below on the area of c*h(t)).
+%   Caption follows the new bottom row of 03_illus_hazard.pdf (only H_0, reaching A at T).
+%   Later the same day the H_0 row was dropped for a smaller figure that fits on the chapter's second
+%   page (user); caption and the two figure pointers updated (no "bottom"/"top and middle" rows left).
+% 2026-11-26 (user): made-up continuous observations scattered around the line of 02_illus_link_function.pdf
+%   (left), formulas above the panels removed, figure height 3.0 -> 1.45 in (so the line after eq:tech-link also fits on the chapter page), float [!b] and moved to just after its first reference, so it sits on the chapter's first page (book class
+%   allows no top float there); caption says "with made-up observations scattered around it".
+% 2026-11-26 (user): fig:tech-glmi-hazard moved to just after eq:tech-cumhaz, float [!b], figure height
+%   2.65 in, so it sits on the same page as the equation; % after \end{equation} and \end{figure} keep the
+%   paragraph unbroken.
+% 2026-11-26 (user): the shaded area A taken out of fig:tech-glmi-hazard, which now follows the hazard
+%   ratio paragraph; new fig:tech-glmi-risk (04_illus_cumulative_risk.pdf, illus_cumulative_risk.py:
+%   h_i -> H_i -> 1 - exp(-H_i) reaching p_i at T) after the cloglog paragraph; the sentence "In Figure ...,
+%   H_0(T) is the shaded area A" dropped with the A.
+% 2026-11-26 (user): the derivation of eq:tech-cloglog now states that all units have the same
+%   follow-up time T, so that beta_0 = log H_0(T) is one constant; the exposure paragraph relaxes it and now opens
+%   "Units with different follow-up times differ in their exposure E_i" (E_i as in Methods 04).
+% 2026-11-26 (user): fig:tech-glmi-risk in the three thesis colours (h_i purple, H_i pink, the area under h_i grey,
+%   risk yellow), arrows labelled int_0^t h_i and 1 - exp(-H); pointer to its right panel added
+%   at "The risk of an event by T is one minus the probability of no event".
+% 2026-11-26 (user): two drafts of sec:tech-lr merged (mathilde-writer): log-likelihood displayed again,
+%   impersonal "is fitted", independence tied to the sum, CI on the coefficient scale then exponentiated,
+%   CI paragraph opens on its purpose (size and precision), Dobson 5.4 Eq. 5.8 now cited for the
+%   approximate normality of beta-hat it states. Cites unchanged.
+% 2026-11-26 (code review, minimal changes on request): the PH sentence after eq:tech-cloglog put back
+%   (discussion.tex cites sec:tech-glmi-hazard for it); the exposure paragraph now gives H_0(t) = c t^gamma
+%   and beta_0 = log c, since beta_0 = log H_0(T) holds only for a common T (uncited reasoning, see the
+%   2026-11-25 note). Dobson 10.2.3 writes Weibull H = phi*y^lambda: our c is phi.
+% 2026-11-28 (user, after the supervisor's notes in statistical_guide.md; plan hidden-cooking-mango):
+%   - sec:tech-lr: the 95% CI sentence added, which Methods 04 (sec:method-test) points to. Dobson 5.4,
+%     Eq. 5.8 read this session: "b ~ N(beta, I^-1)", asymptotic (Wald). The 1.96 form for an
+%     exponentiated coefficient is in Dobson 8.3 for odds ratios (other setting, not cited). Matches
+%     progression_who_pooled.wald_se.
+%   - A subsection sec:tech-prediction was added here the same day and then moved, on request, to its own
+%     section, 03_prediction.tex (it applies to both models). Its source notes moved with it.
 % Scope: GLM, link, hazard and the cloglog link only. No random intercept, likelihood ratio test or
 %   cluster risk (no figure covers them). No cohort, no settings.
 %
@@ -65,7 +114,24 @@
 %   c*H(t); cloglog(p) = log H(T), so without proportional hazards exp(beta_k) is still the ratio of
 %   the cumulative hazards at T.
 %
-% CHECK (no \cite yet; dobson2002glm is not in papers/, so it was not opened):
+% 2026-11-25: Dobson cites added from the 2nd-edition PDF in the repo root
+% 2026-11-25: everyday opening sentence added on request ("Research questions often ask ..."), and
+%   "Linear regression is the simplest model for such a question" split off (uncited, general).
+%   (An Introduction to Generalized Linear Models_26_11_14_15_44_02.pdf), each passage re-read:
+%   3.4 + 3.5.1 (GLM: exponential family + monotone link g(mu) = x'beta; normal linear model the
+%   "best known special case"); 7.3 (probit, logit, cloglog as links for binomial data, dose-response
+%   setting; Dobson does not rank them, "most commonly" is ours); 10.2 (hazard, Eq. 10.2; S = exp(-H),
+%   Eq. 10.4); 10.2.2 (Eq. 10.7 hazard ratio per one-unit change, Eq. 10.8 proportional hazards and
+%   baseline hazard); 10.2.1 + 10.2.3 (exponential H = theta*y, constant hazard; Weibull H = phi*y^lambda,
+%   Eq. 10.13 log H = log phi + lambda log y; our gamma is Dobson's lambda, the exposure step is ours);
+%   9.2 Eq. 9.3 ("offset", Poisson log link, not cloglog: cited for the term only); 7.1 Eq. 7.1
+%   (Bernoulli joint probability of independent Z_j); 5.4 Eq. 5.8 (b ~ N(beta, I^-1) asymptotically);
+%   6.1 Eq. 6.1 + 6.3 (opening sentence: E(Y_i) = x_i'beta with Y_i ~ N; multiple linear regression has
+%   an intercept column and the explanatory variables; Dobson models the mean of a Normal outcome and
+%   does not say "weighted sum" or "features").
+%   Not cited: "linear predictor" (Dobson says "linear component", Sec. 2.4 / 3.4); the derivation of
+%   the cloglog from PH (Dobson 7.3 derives it from an extreme value tolerance distribution).
+% Older CHECK list (most items now covered above; the two prentice1978grouped items remain open):
 %   - GLM extends linear regression to other distributions; linear predictor; link g with
 %     g(mu) = eta (Dobson Ch. 3, likely Sec. 3.3 to 3.4). The term "linear predictor" came from the
 %     causact chapter (not cited); check that Dobson uses this exact term and not e.g. "linear
@@ -84,126 +150,134 @@
 \section{Generalised Linear Models}
 \label{sec:tech-glmi}
 
-Linear regression models a continuous outcome as a weighted sum of the features, but it is unsuitable for Bernoulli outcomes, which are 1 if an event occurs and 0 if it does not.
-The expected value of a Bernoulli outcome is the probability of the event, referred to as the risk $p$, which lies between 0 and 1, whereas the weighted sum of the features,
+Research questions often ask how an outcome depends on other variables.
+Linear regression is one of the simplest models for such a question.
+It describes the mean of a continuous outcome as a weighted sum of the covariates \cite[Sections~6.1 and~6.3]{dobson2002glm},
 \begin{equation}
-  \eta_i = \beta_0 + \sum_k \beta_k x_{ik},
+  \eta_i = \beta_0 + \sum_k \beta_k x_{ik}.
   \label{eq:tech-lp}
 \end{equation}
-can take any value from minus to plus infinity (Figure~\ref{fig:tech-glmi-link}, left).
-Here $x_{ik}$ is feature $k$ of unit $i$, $\beta_0$ is the intercept and $\beta_k$ is the coefficient of feature $k$.
-The weighted sum $\eta_i$ is referred to as the linear predictor, and $\beta_k$ gives its change when $x_{ik}$ increases by one.
+Here $x_{ik}$ is covariate $k$ of unit $i$, $\beta_0$ is the intercept and $\beta_k$ is the coefficient of covariate $k$.
+The weighted sum $\eta_i$ is referred to as the linear predictor, and $\beta_k$ is how much $\eta_i$ changes when $x_{ik}$ increases by one.
+The linear predictor can take any value from minus to plus infinity (Figure~\ref{fig:tech-glmi-link}, left).
+\begin{figure}[!b]
+  \centering
+  \includegraphics[width=\textwidth]{content/technical/figures/02_illus_link_function.pdf}
+  \caption{Illustration of the inverse link function, showing how a value $\eta_i$ of the unbounded
+  linear predictor (left, with made-up observations scattered around it) is mapped by the inverse link $g^{-1}$ to a risk $p_i$ between 0
+  and 1 (right).}
+  \label{fig:tech-glmi-link}
+\end{figure}
 
-The generalised linear model (GLM) solves this problem while keeping the model linear in the features. The GLM maps the linear predicotr onto the interval from 0 to 1
-with an inverse link function $g^{-1}$ (Figure~\ref{fig:tech-glmi-link}, right),
+Many types of outcome cannot be described by an unbounded predictor.
+One example is a Bernoulli outcome, which is 1 if an event occurs and 0 if it does not.
+Its mean is the probability of the event, called the risk $p$, and lies between 0 and 1.
+The generalised linear model (GLM) extends linear regression to such outcomes \cite[Sections~3.4 and~3.5.1]{dobson2002glm}.
+It keeps the linear predictor and adds an inverse link function $g^{-1}$, which maps it to a risk between 0 and 1 (Figure~\ref{fig:tech-glmi-link}, right),
 \begin{equation}
   p_i = g^{-1}(\eta_i).
   \label{eq:tech-link}
 \end{equation}
 The link function $g$ maps the other way, from the risk back to the linear predictor.
 
-\begin{figure}[tbp]
-  \centering
-  \includegraphics[width=\textwidth]{content/technical/figures/02_illus_link_function.pdf}
-  \caption{Illustration of the inverse link function, showing how a value $\eta_i$ of the unbounded
-  linear predictor (left) is mapped by the cloglog inverse link $g^{-1}$ to a risk $p_i$ between 0
-  and 1 (right).}
-  \label{fig:tech-glmi-link}
-\end{figure}
-
-There are several link functions to choose from, most commonly the logit, the probit and the
-complementary log-log (cloglog) link for Bernoulli outcomes. 
-
 \subsection{Hazard and the Complementary Log-Log Link}
 \label{sec:tech-glmi-hazard}
 \label{sec:tech-segment-glmm}
 
-The cloglog link is often used for grouped survival data. In this kind of data the time of an event is not
-observed exactly when it happens, only the interval in which it happened. The simplest case is a Bernoulli outcome that
-only shows whether the event has happened by the end of follow-up at time $T$, which is a single
-interval. The hazard
-$h(t)$ is the rate at which the event happens at time $t$ among units that are still free of it.
+The cloglog link is often used for grouped survival data. In this kind of data the exact time of an event is not observed, only the interval in which it happened. The hazard
+$h(t)$ is the rate at which the event happens at time $t$ among units that are still free of it \cite[Section~10.2]{dobson2002glm}.
 
-For an event observed only once, at the end of follow-up, the shape of the hazard over time is
-unknown. It could rise, fall or fluctuate, as in the three panels of Figure~\ref{fig:tech-glmi-ph}
-(top). What the model instead assumes is that, whatever the shape, the hazards of all units follow it
-and differ only by a fixed factor. This called the proportional hazards assumption. The ratio between the hazards of two units $A$ and $B$ is
-therefore constant at every time (bottom). The features set this factor,
+For an event observed only at the end of follow-up, the data cannot show the shape of the hazard over time, and the model leaves it unspecified.
+It only assumes that the hazards of different units are proportional (Figure~\ref{fig:tech-glmi-hazard}),
 \begin{equation}
   h_i(t) = h_0(t) \exp\Bigl(\sum_k \beta_k x_{ik}\Bigr),
   \label{eq:tech-ph}
 \end{equation}
-where the baseline hazard $h_0(t)$ gives the shared shape, which is the hazard of a unit with all
-features equal to zero. When two units differ by one in $x_k$ and are otherwise identical, the ratio
-of their hazards is $\exp(\beta_k)$, referred to as the hazard ratio. 
+where the baseline hazard $h_0(t)$ is the hazard of a unit with all covariates equal to zero. When
+two units differ by one in $x_k$ and the others are held fixed, the ratio of their hazards is
+$\exp(\beta_k)$, referred to as the hazard ratio \cite[Section~10.2.2, Eqs.~10.7--10.8]{dobson2002glm}.
 
-\begin{figure}[tbp]
+\begin{figure}[!htb]
   \centering
-  \includegraphics[width=\textwidth]{content/technical/figures/03_illus_proportional_hazard.pdf}
-  \caption{Proportional hazards for three baseline hazards $h_0$ (dashed), on made-up curves. The
-  hazards $h_A$ and $h_B$ of two units follow the shape of $h_0$ (top), while their ratio stays the
-  same over time (bottom).}
-  \label{fig:tech-glmi-ph}
+  \includegraphics[width=\textwidth]{content/technical/figures/03_illus_hazard.pdf}
+  \caption{Three illustrative baseline hazards $h_0$ (dashed) of different shape, with the hazards
+  $h_A$ and $h_B$ of two units (top). The ratio $h_A/h_B$ is constant over time (bottom).}
+  \label{fig:tech-glmi-hazard}
 \end{figure}
 
-The outcome, however, is observed only at $T$. What the hazard means for the outcome is given by the
-area under the hazard up to time $t$, referred to as the cumulative hazard,
+The risk of an event by follow-up, $T$, depends on the hazard only through the area under it, the
+cumulative hazard (Figure~\ref{fig:tech-glmi-risk}, left and middle),
 \begin{equation}
   H(t) = \int_0^t h(s)\,\mathrm{d}s.
   \label{eq:tech-cumhaz}
 \end{equation}
-The larger this area, the less likely a unit is to stay free of the event. The probability of no
-event by $T$ is $\exp\{-H(T)\}$, so the risk at the end of follow-up is
+The probability of no event by $T$ is $\exp\{-H(T)\}$ \cite[Section~10.2, Eq.~10.4]{dobson2002glm}.
+When all units have the same follow-up time $T$ and their covariates are constant over time,
+integrating Equation~\eqref{eq:tech-ph} up to $T$ gives
 \begin{equation}
-  p = 1 - \exp\{-H(T)\}.
-  \label{eq:tech-glmi-risk}
+  H_i(T) = H_0(T) \exp\Bigl(\sum_k \beta_k x_{ik}\Bigr)
+         = \exp\Bigl(\beta_0 + \sum_k \beta_k x_{ik}\Bigr) = \exp(\eta_i),
 \end{equation}
-
-With only one observation at $T$, the shape of the hazard cannot be estimated. The three hazards in
-Figure~\ref{fig:tech-glmi-area} differ in shape but have the same area $A$ up to $T$ (top). Their
-cumulative hazards therefore end at the same value (bottom), and all three give the same risk
-$1 - \exp(-A)$. 
-
-\begin{figure}[tbp]
-  \centering
-  \includegraphics[width=\textwidth]{content/technical/figures/04_illus_hazard_area.pdf}
-  \caption{Three hazards $h(t)$ with different shapes but the same area $A$ up to $T$ (top), on
-  made-up curves. Their cumulative hazards $H(t)$ end at the same value $A$ (bottom), so all three give
-  the same risk.}
-  \label{fig:tech-glmi-area}
-\end{figure}
-
-Scaling a hazard by a fixed factor scales its area by the same factor. Under proportional hazards,
-the cumulative hazard is therefore $H_i(T) = H_0(T)\exp(\sum_k \beta_k x_{ik}) = \exp(\eta_i)$, where
-the intercept $\beta_0 = \log H_0(T)$ is the log of the area under the baseline hazard. Inserting this in
-Equation~\eqref{eq:tech-glmi-risk} gives the cloglog inverse link,
+where $\beta_0 = \log H_0(T)$ is the intercept of the linear predictor in
+Equation~\eqref{eq:tech-lp}.
+The risk of an event by $T$ is one minus the probability of no event
+(Figure~\ref{fig:tech-glmi-risk}, right),
 \begin{equation}
   p_i = 1 - \exp\{-\exp(\eta_i)\},
+  \qquad\text{or equivalently}\qquad
+  \log\{-\log(1 - p_i)\} = \eta_i,
   \label{eq:tech-cloglog}
 \end{equation}
-so the cloglog link follows from proportional hazards, and its coefficients are log hazard ratios. This interpretation holds only if the hazard ratio stays constant during follow-up, which one observation per
-unit cannot check.
+which is the complementary log-log (cloglog) link. The coefficients $\beta_k$, $k \geq 1$, are
+therefore log hazard ratios. This interpretation holds only if the hazard ratio stays constant
+during follow-up, which one observation per unit cannot check.
 
-The size of a hazard ratio depends on the unit in which its feature is measured, such as degrees or
-millimetres. To compare features measured in different units, each hazard ratio can be given per
-standard deviation of its feature.
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\textwidth]{content/technical/figures/04_illus_cumulative_risk.pdf}
+  \caption{Illustration of how the risk follows from the hazard, showing the hazard $h_i(t)$ of one
+  unit with the area up to $T$ shaded (left), the cumulative hazard $H_i(t)$ (middle) and the risk
+  $1 - \exp\{-H_i(t)\}$, which reaches $p_i$ at $T$ (right).}
+  \label{fig:tech-glmi-risk}
+\end{figure}
 
-Units can also differ in how long they are at risk, referred to as their exposure $E_i$. The exposure
+A hazard ratio depends on the unit of its covariate, such as degrees or millimetres. Expressing it
+per standard deviation $s_k$ of the covariate, as $\exp(\beta_k s_k)$, makes the hazard ratios of
+different covariates comparable.
+
+Units with different follow-up times differ in their exposure $E_i$, the time each is at risk. It
 enters the linear predictor as $\gamma \log E_i$, so it multiplies the cumulative hazard by
-$E_i^{\gamma}$. When $\gamma$ is fixed at 1, the cumulative hazard grows in proportion to the exposure
-and the term is referred to as an offset. When $\gamma$ is estimated, the data decide how strongly the
+$E_i^{\gamma}$. This
+corresponds to a baseline cumulative hazard $H_0(t) = c\,t^{\gamma}$, with $\beta_0 = \log c$ \cite[Sections~10.2.1 and~10.2.3]{dobson2002glm}. When $\gamma$ is fixed at 1, the
+hazard is constant and the cumulative hazard grows in proportion to the exposure. The term is then an
+offset \cite[Section~9.2, Eq.~9.3]{dobson2002glm}. When $\gamma$ is estimated, the data decide how strongly the
 cumulative hazard grows with the exposure.
 
-\subsection{Likelihood Ratio Test}
+\subsection{Maximum Likelihood and the Likelihood Ratio Test}
 \label{sec:tech-lr}
 
-The coefficients of a GLM are estimated by maximum likelihood. The joint contribution of a set of $q$
-features is assessed with a likelihood ratio test. The model is fitted with and without the set on the
-same units, and the two fits are compared through \cite[Section~5.7]{dobson2002glm}
+The coefficients of a GLM are estimated by maximum likelihood. A unit with risk $p_i$ has the
+observed outcome $y_i \in \{0, 1\}$ with probability $p_i^{y_i}(1 - p_i)^{1 - y_i}$. When the
+outcomes of different units are independent given their covariates, the probability of the observed outcomes together
+is the product of these terms, and its logarithm is the log-likelihood
+\begin{equation}
+  \ell = \sum_i \bigl\{y_i \log p_i + (1 - y_i) \log(1 - p_i)\bigr\}
+  \label{eq:tech-loglik}
+\end{equation}
+\cite[Section~7.1, Eq.~7.1]{dobson2002glm}. The coefficients are the values that maximise it.
+
+Whether a set of $q$ covariates adds to the model is tested with a likelihood ratio test (LR test). The model
+is fitted with and without the set on the same units, and the two fits are compared through the
+likelihood ratio statistic \cite[Section~5.7]{dobson2002glm},
 \begin{equation}
   \mathrm{LR} = 2\left(\ell_1 - \ell_0\right) \;\overset{H_0}{\sim}\; \chi^2_q ,
   \label{eq:tech-lr}
 \end{equation}
-where $\ell_1$ and $\ell_0$ are the maximised log-likelihoods with and without the set. Under the null
-hypothesis that the set adds no information, LR follows a $\chi^2$ distribution with $q$ degrees of
-freedom, so large values are evidence against it.
+where $\ell_1$ and $\ell_0$ are the maximised log-likelihoods with and without the set. Under the
+null hypothesis $H_0$, the $q$ added covariates have no effect (their coefficients are zero). LR
+then approximately follows a $\chi^2_q$ distribution in large samples. A large LR (small $p$-value)
+therefore indicates that the covariates improve the model beyond what chance would explain.
+
+The LR test answers whether the set as a whole adds to the model. The hazard ratio answers how strongly each covariate is associated with the outcome, and its
+95\% confidence interval describes how precisely this is estimated.
+In large samples, the estimate $\hat\beta_k$ is approximately normally distributed around $\beta_k$ \cite[Section~5.4, Eq.~5.8]{dobson2002glm}, so the interval is $\exp(\hat\beta_k \pm 1.96\,\mathrm{SE}_k)$, where $\mathrm{SE}_k$ is the standard error of $\hat\beta_k$.

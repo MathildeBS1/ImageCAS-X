@@ -1,0 +1,125 @@
+% Technical Background, LOGIT VERSION (side copy, 2026-11-28; plan hidden-cooking-mango). Not input from
+% main.tex; compiled alone by Thesis_coronary/technical_logit.tex, for comparison with the cloglog chapter
+% (content/technical/). Same labels as the cloglog chapter, so a swap needs no Methods changes; figure labels
+% fig:techlg-*. Figures from content/technical_logit/figures/*.py (made-up numbers).
+% Kept from technical/01_glm.tex unchanged: the opening (linear regression, Bernoulli outcome, GLM, link), the
+%   per-SD paragraph and the likelihood ratio subsection (hazard ratio -> odds ratio), with their Dobson cites.
+% New, with sources read 2026-11-28 in the Dobson PDF of the repo root:
+%   - Dobson 7.3: the logistic or logit model, pi = exp(b1 + b2 x) / {1 + exp(b1 + b2 x)}; 7.4: "logit pi =
+%     log[pi / (1 - pi)] = x'beta ... This model is very widely used for analyzing data involving binary or
+%     binomial responses". "Most widely used" in the text rests on that sentence.
+%   - Dobson 8.3: "OR_j = exp(beta_1j)", estimated by exp(b_1j), with 95% limits exp[b ± 1.96 s.e.(b)].
+%     Stated for nominal logistic regression with a binary exposure; for binary logistic regression the same
+%     follows directly from the logit (difference of log odds = beta). Cited for the term and the form.
+% Uncited reasoning (from the equations): the odds ratio is the same at every value of the other covariates; the
+%   risk-scale numbers of Figure 02 (OR 1.5: 0.05 -> 0.0731, risk ratio 1.46; 0.40 -> 0.50, risk ratio 1.25);
+%   the exposure paragraph (log E and log L as covariates, parallel lines against log E, no interaction).
+%   Nothing here claims that the logit model is a hazard model.
+% 2026-11-28 (user): figures fig:techlg-odds (02_odds_ratio.pdf) and fig:techlg-exposure (03_exposure.pdf) removed
+%   from the text and their pointers cut; the PDFs and scripts stay in figures/.
+% Not in this version: hazard, cumulative hazard, proportional hazards, frailty (cloglog only).
+% 2026-11-28 (user: "does not sound as natural ... more human"; mathilde-writer + thesis-style): the logit
+%   subsection and the exposure paragraph rewritten. Odds explained before named, with a worked example (risk
+%   0.2 -> odds 0.25, one with the event for every four without; uncited arithmetic); the log motivated by the
+%   range of the odds against the linear predictor; the odds ratio told as a step on the log-odds scale, then
+%   named; the risk-scale paragraph opens on the figure ("the picture changes") and gives the numbers of
+%   Figure 02 in the text; the exposure paragraph starts from the opportunity for the event, uses one "what the
+%   model assumes" sentence, and ends on the honest limit (one observation per unit). Claims and cites unchanged.
+%   Then (user: "prefer one line over 2 always"): 15 -> 10 sentences. CUT: the risk 0.2 -> odds 0.25 example,
+%   "It works with the odds rather than ...", "The coefficients are read on the scale of the log odds", "On the
+%   risk scale the picture changes", "almost by the factor 1.5". MERGED: odds defined in one sentence with
+%   "referred to as"; the log motivated in the same sentence as the link; the odds ratio named inside the
+%   sentence that derives it; the exposure paragraph from seven sentences to four. No appositions added.
+%   Then (user: "should this not tell that story"): the link sentences now follow the chain risk (0 to 1, opening)
+%   -> odds (0 upwards) -> log odds (minus to plus infinity, as eta), so the reason for the log is stated.
+%   Then (user: "I have a linear predictor how do I get to the ratio which then takes me to the risk"): told in
+%   that direction instead: eta -> exp(eta) = odds (positive) -> odds/(1 + odds) = risk; the equation now leads
+%   with p = exp(eta)/{1 + exp(eta)}, the form of Dobson 7.3; then "the odds are therefore p/(1 - p)".
+% 2026-11-28 (user: cuts without losing meaning): LR subsection, "with and without the set" said once (the fit
+%   comparison folded into the test sentence); H_0 and the chi^2_q sentence merged. Claims and cites unchanged.
+
+\section{Generalised Linear Models}
+\label{sec:tech-glmi}
+
+Research questions often ask how an outcome depends on other variables.
+Linear regression is one of the simplest models for such a question.
+It describes the mean of a continuous outcome as a weighted sum of the covariates \cite[Sections~6.1 and~6.3]{dobson2002glm},
+\begin{equation}
+  \eta_i = \beta_0 + \sum_k \beta_k x_{ik}.
+  \label{eq:tech-lp}
+\end{equation}
+Here $x_{ik}$ is covariate $k$ of unit $i$, $\beta_0$ is the intercept and $\beta_k$ is the coefficient of covariate $k$.
+The weighted sum $\eta_i$ is referred to as the linear predictor, and $\beta_k$ is how much $\eta_i$ changes when $x_{ik}$ increases by one.
+The linear predictor can take any value from minus to plus infinity (Figure~\ref{fig:techlg-link}, left).
+\begin{figure}[!b]
+  \centering
+  \includegraphics[width=\textwidth]{content/technical_logit/figures/01_logit_link.pdf}
+  \caption{Illustration of the inverse link function, showing how a value $\eta_i$ of the unbounded
+  linear predictor (left, with made-up observations scattered around it) is mapped by the inverse logit $g^{-1}$ to a risk $p_i$ between 0
+  and 1 (right).}
+  \label{fig:techlg-link}
+\end{figure}
+
+Many types of outcome cannot be described by an unbounded predictor.
+One example is a Bernoulli outcome, which is 1 if an event occurs and 0 if it does not.
+Its mean is the probability of the event, called the risk $p$, and lies between 0 and 1.
+The generalised linear model (GLM) extends linear regression to such outcomes \cite[Sections~3.4 and~3.5.1]{dobson2002glm}.
+It keeps the linear predictor and adds an inverse link function $g^{-1}$, which maps it to a risk between 0 and 1 (Figure~\ref{fig:techlg-link}, right),
+\begin{equation}
+  p_i = g^{-1}(\eta_i).
+  \label{eq:tech-link}
+\end{equation}
+The link function $g$ maps the other way, from the risk back to the linear predictor.
+
+\subsection{The Logit Link and the Odds Ratio}
+\label{sec:tech-glmi-odds}
+\label{sec:tech-segment-glmm}
+
+The most widely used link for a Bernoulli outcome is the logit link \cite[Section~7.4]{dobson2002glm}.
+The exponential first turns the linear predictor into a positive number $\exp(\eta_i)$, referred to as the odds.
+Dividing the odds by one plus the odds then gives a risk between 0 and 1,
+\begin{equation}
+  p_i = \frac{\exp(\eta_i)}{1 + \exp(\eta_i)},
+  \qquad\text{or equivalently}\qquad
+  \log\frac{p_i}{1 - p_i} = \eta_i
+  \label{eq:tech-logit}
+\end{equation}
+\cite[Sections~7.3 and~7.4]{dobson2002glm}.
+The odds are therefore the risk of the event divided by the risk of no event, and the linear predictor is the logarithm of the odds.
+
+When $x_k$ increases by one and the other covariates stay the same, the log odds increase by $\beta_k$, so the odds are multiplied by the odds ratio $\exp(\beta_k)$ \cite[Section~8.3]{dobson2002glm}.
+The odds ratio is the same at every value of the other covariates, while its effect on the risk depends on how common the event is.
+
+An odds ratio depends on the unit of its covariate, such as degrees or millimetres. Expressing it
+per standard deviation $s_k$ of the covariate, as $\exp(\beta_k s_k)$, makes the odds ratios of
+different covariates comparable.
+
+Units also differ in how long they are followed and how much of them is at risk, such as the follow-up time $E_i$ and the length $L_i$ of a vessel segment, and both raise the risk.
+Each enters the linear predictor as its logarithm with an estimated coefficient, $\gamma_E \log E_i + \gamma_L \log L_i$, which shifts the log odds without changing the odds ratios of the other covariates, so units of different length lie on parallel lines against $\log E_i$.
+
+\subsection{Maximum Likelihood and the Likelihood Ratio Test}
+\label{sec:tech-lr}
+
+The coefficients of a GLM are estimated by maximum likelihood. A unit with risk $p_i$ has the
+observed outcome $y_i \in \{0, 1\}$ with probability $p_i^{y_i}(1 - p_i)^{1 - y_i}$. When the
+outcomes of different units are independent given their covariates, the probability of the observed outcomes together
+is the product of these terms, and its logarithm is the log-likelihood
+\begin{equation}
+  \ell = \sum_i \bigl\{y_i \log p_i + (1 - y_i) \log(1 - p_i)\bigr\}
+  \label{eq:tech-loglik}
+\end{equation}
+\cite[Section~7.1, Eq.~7.1]{dobson2002glm}. The coefficients are the values that maximise it.
+
+Whether a set of $q$ covariates adds to the model is tested with a likelihood ratio test (LR test), which
+compares the fits with and without the set on the same units \cite[Section~5.7]{dobson2002glm},
+\begin{equation}
+  \mathrm{LR} = 2\left(\ell_1 - \ell_0\right) \;\overset{H_0}{\sim}\; \chi^2_q ,
+  \label{eq:tech-lr}
+\end{equation}
+where $\ell_1$ and $\ell_0$ are the two maximised log-likelihoods. Under the null hypothesis $H_0$ that
+the $q$ coefficients are zero, LR approximately follows a $\chi^2_q$ distribution in large samples. A large LR (small $p$-value)
+therefore indicates that the covariates improve the model beyond what chance would explain.
+
+The LR test answers whether the set as a whole adds to the model. The odds ratio answers how strongly each covariate is associated with the outcome, and its
+95\% confidence interval describes how precisely this is estimated.
+In large samples, the estimate $\hat\beta_k$ is approximately normally distributed around $\beta_k$ \cite[Section~5.4, Eq.~5.8]{dobson2002glm}, so the interval is $\exp(\hat\beta_k \pm 1.96\,\mathrm{SE}_k)$, where $\mathrm{SE}_k$ is the standard error of $\hat\beta_k$.

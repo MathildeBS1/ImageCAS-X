@@ -25,6 +25,14 @@ SCRIPTS = (
     "content/technical/figures/fpca_figures.py",
     "content/technical/figures/mixed_model_figures.py",
     "content/technical/figures/mixed_model_illustrations.py",
+    "content/technical/figures/illus_distribution_residual.py",
+    "content/technical/figures/illus_link_function.py",
+    "content/technical/figures/illus_hazard.py",
+    "content/technical/figures/illus_random_intercept.py",
+    "content/technical/figures/illus_random_intercept_integration.py",
+    "content/technical/figures/illus_likelihood_averaging.py",
+    "content/technical/figures/illus_variance_estimation.py",
+    "content/technical/figures/illus_random_intercept_pair.py",
     "content/appendix/figures/link_ratios.py",
 )
 

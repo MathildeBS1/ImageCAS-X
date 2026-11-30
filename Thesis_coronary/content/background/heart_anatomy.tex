@@ -3,38 +3,53 @@
 % Opening (coronary circulation) restored verbatim by the author; second paragraph shortened at their request (2026-10-05).
 % Cut as unused later: aortic sinuses, septum and septal perforators, acute marginal and nodal branches, the R-/L-PDA and R-/L-PLA prefixes, the 85% dominance figure
 % from wu2024dominance (uncertain per its own source), and the matching variables of
-% ihdayhid2021ethnic. Glosses rewritten with "referred to as", as in sections 2 to 5.
+% ihdayhid2021ethnic.
 % Kept for later use: diastole and systole (sections 2 and 5), ostium, proximal and distal, the
-% grooves (needed for the crux), PDA and PLA (dominance).
+% grooves (needed for the crux), PDA (dominance).
 % Side branches cut to one sentence 2026-10-05: the thesis works on the main vessels; D1/D2, OM1/OM2 numbering and the ramus dropped.
 % The two figures share one float to save space; each keeps its own caption and label.
-% Dominance cut 2026-10-05 (Aida pattern: one paragraph of structure, one ending on the consequence): ImageCAS-X counts
-% (729/41/30, 91.1/5.1/3.8%) dropped, they belong in the dataset section. Kept: ihdayhid (percentages only; CCTA now expanded in 04_ccta)
-% and dodge diameters (04_ccta cites sec:dominance for 3 to 4 mm).
-% FORWARD REFERENCE dropped: "(Section~\ref{sec:dataset-dominance})" after the stratification
-% sentence. Restore once the dataset chapter has that label.
+% Dominance: one paragraph of structure, one ending on artery size. Methods 03 (known groups) points back here
+% for "PDA from the LCx in left-dominant hearts" and the LCx sizes (dodge1992diameter).
+%
+% Citation check 2026-11-29 (sources read in full; O'Brien from ~/Downloads, the others in papers/):
+% - devos2024coronary: p. 177 (origin just above the aortic valve, branches over the epicardium and into the
+%   myocardium; "these two arteries branch"), p. 178 (supplies the myocardium; "the ostia ... just above the aortic
+%   valve"), p. 179 (LM bifurcates into LAD and LCx after 1-2 cm), p. 180 (LAD anteriorly down the septum to the
+%   apex, diagonals to the LV free wall, septal perforators to the anterior two-thirds of the septum; LCx along the
+%   left AV groove; RCA along the AV groove and in most individuals becomes the inferior interventricular artery,
+%   running toward the apex), p. 183 ("juncture of the interventricular and coronary grooves (also known as the
+%   crux cordis area)").
+% - obrien2007anatomy: p. 1572 (LAD in the anterior interventricular groove, supplies the majority of the LV;
+%   septal branches the septum; LCx in the left AV groove, obtuse marginal branches, supplies the LV free wall;
+%   RCA in the right AV groove toward the crux), p. 1574 (posterolateral branch).
+% - ihdayhid2021ethnic: Methods (right/left/co-dominant defined by the origin of the PDA: RCA, LCX, both);
+%   Table 1 gives left and co-dominant counts per 100 (SA 9/4, Caucasian 10/3, EA 2/2), so right dominance
+%   87/87/96% is derived (100 - left - co). Symptomatic patients referred for CCTA, Melbourne, 100 per group.
+% - dodge1992diameter: Table 2, normal men, catheter angiography, mean +- SD: R1 middle 3.9 (RCA dominant) vs
+%   2.8 (LCA dominant); C1 middle 3.4 vs 4.2. Abstract: branch artery caliber unaffected by dominance.
+% - Dropped 2026-11-29: shah2009heart (common knowledge), allwork1987applied (covered by the sources above).
+%   Codominance is now Ihdayhid's definition (PDA from both), not "PDA from the RCA, PLA from the LCx", which
+%   none of the read sources states. The closing "every population statistic is stratified by dominance" is cut
+%   (dominance is no stratifier; Dodge finds branch caliber unaffected).
+% CHECK weinhaus2024anatomy (chambers, two pumps in series, aorta): PDF not in papers/, not yet read.
 
 \section{The coronary circulation}
 \label{sec:circulation}
 
 The heart drives the circulation that delivers oxygen to every tissue and carries away metabolic
-waste \cite{shah2009heart}.
-It has four chambers, shown in Figure~\ref{fig:heart-chambers}: the right atrium (RA) and left atrium (LA) which receive
+waste.
+It has four chambers, shown in Figure~\ref{fig:heart-chambers}: the right atrium (RA) and left atrium (LA), which receive
 blood arriving at the heart, and the right ventricle (RV) and left ventricle (LV),
 whose thicker muscular walls pump it back out \cite{weinhaus2024anatomy}. The right and left sides work as two pumps in series. Deoxygenated blood passes from the RA to the RV, which drives it
 through the lungs to take up oxygen, and returns through the LA to the LV, which ejects it into
 the aorta, the largest artery in the body \cite{weinhaus2024anatomy}.
 
-The blood passing through these chambers does not perfuse the heart muscle itself.
-The muscular layer responsible for contraction, the myocardium, is
-supplied by the coronary arteries \cite{devos2024coronary}.
+The heart muscle (myocardium) is supplied not by the blood in the chambers but by the coronary arteries \cite{devos2024coronary}.
 These arise from the aorta immediately above the aortic valve and run across the outer surface of
-the heart sending small branches down into the muscle
+the heart, sending small branches down into the muscle
 \cite{devos2024coronary}.
-The opening through which an artery leaves the aorta is referred to as its ostium, and each
-ostium is the root of a separate tree \cite{devos2024coronary}.
-As a result, position along a vessel is described relative to its ostium: proximal segments lie
-close to it and distal segments lie farther from it.
+The coronary arteries leave the aorta through two openings, called ostia, and branch into two separate trees \cite{devos2024coronary}.
+Position along an artery is described relative to its ostium: proximal parts lie close to it and distal parts farther from it.
 
 
 \begin{figure}[h]
@@ -48,7 +63,7 @@ close to it and distal segments lie farther from it.
   \begin{minipage}[t]{0.54\textwidth}
     \centering
     \includegraphics[width=\linewidth]{content/background/figures/coronary_arteries.pdf}
-    \caption{The named arteries of both systems, on the surface of the heart, viewed anteriorly.  Figure by Patrick J. Lynch, medical illustrator, via Wikimedia Commons.}
+    \caption{The named arteries of both trees, on the surface of the heart, viewed anteriorly. Figure by Patrick J. Lynch, medical illustrator, via Wikimedia Commons.}
     \label{fig:coronary-arteries}
   \end{minipage}
 \end{figure}
@@ -56,20 +71,17 @@ close to it and distal segments lie farther from it.
 \subsection{The coronary arterial tree}
 \label{sec:tree}
 
-The left tree begins with the left main artery (LM), leaving the aorta and quickly bifurcating into the left anterior descending artery (LAD) and the left circumflex artery (LCX) (Figure~\ref{fig:coronary-arteries}).
-The LAD runs down the front of the heart in the anterior interventricular groove, supplying the front wall of both ventricles \cite{devos2024coronary,obrien2007anatomy}.
-The LCX turns the other way along the left atrioventricular groove, supplying the side wall of the left ventricle \cite{obrien2007anatomy,allwork1987applied}.
-The LAD sends diagonal branches across the front wall, and the LCX sends obtuse marginal branches over the side wall \cite{devos2024coronary,obrien2007anatomy}.
+The left tree begins with the left main artery (LM), which leaves the aorta and bifurcates after 1--2\,cm into the left anterior descending artery (LAD) and the left circumflex artery (LCx) (Figure~\ref{fig:coronary-arteries}) \cite{devos2024coronary}.
+The LAD runs down the front of the heart in the anterior interventricular groove, supplying most of the left ventricle and the interventricular septum \cite{devos2024coronary,obrien2007anatomy}.
+The LCx runs around the left side of the heart in the left atrioventricular groove, supplying the side wall of the left ventricle \cite{devos2024coronary,obrien2007anatomy}.
+The LAD sends diagonal branches across the front wall, and the LCx sends obtuse marginal branches over the side wall \cite{devos2024coronary,obrien2007anatomy}.
 
-The right tree begins with the right coronary artery (RCA), which follows the right atrioventricular groove around the other side of the heart \cite{devos2024coronary,obrien2007anatomy}.
-On the underside of the heart the RCA usually divides into the posterior descending artery (PDA), which runs forward in the posterior interventricular groove, and the posterior lateral arteries (PLA), which supply the underside of the left ventricle \cite{devos2024coronary,obrien2007anatomy}.
+The right tree begins with the right coronary artery (RCA), which follows the right atrioventricular groove around the right side of the heart \cite{devos2024coronary,obrien2007anatomy}.
+On the underside of the heart the RCA usually divides into the posterior descending artery (PDA), which runs in the posterior interventricular groove toward the lower tip of the heart (the apex), and posterolateral branches, which supply the underside of the left ventricle \cite{devos2024coronary,obrien2007anatomy}.
 
 \subsection{Coronary dominance}
 \label{sec:dominance}
 
-The point on the underside of the heart where the atrioventricular and interventricular grooves meet is referred to as the crux \cite{allwork1987applied}.
-Dominance names the artery that reaches it: a heart is right-dominant when the PDA comes from the RCA, left-dominant when it comes from the LCX, and codominant when the PDA comes from the RCA but the PLA from the LCX \cite{devos2024coronary,allwork1987applied}.
-Right dominance is the usual pattern, at 87\% to 96\% across ancestry groups \cite{ihdayhid2021ethnic}.
-
-Dominance changes the size of the arteries as well as which branches they carry: the proximal RCA measures 3.9\,mm in right-dominant and 2.8\,mm in left-dominant hearts, and the LCX 3.4\,mm and 4.2\,mm \cite{dodge1992diameter}.
-Branch counts and vessel sizes are therefore comparable only within a dominance group, so every population statistic in this thesis is stratified by dominance.
+The point on the underside of the heart where the atrioventricular and interventricular grooves meet is referred to as the crux \cite{devos2024coronary}.
+Dominance is decided by the artery that reaches it and branches into the PDA: a heart is right-dominant when the PDA comes from the RCA, left-dominant when it comes from the LCx, and codominant when it comes from both. Most people are right-dominant \cite{ihdayhid2021ethnic}. 
+Artery size also differs with dominance: in an average man the proximal RCA measures 3.9\,mm in right-dominant and 2.8\,mm in left-dominant hearts, and the proximal LCx 3.4\,mm and 4.2\,mm, respectively \cite{dodge1992diameter}.

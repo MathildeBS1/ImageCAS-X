@@ -319,7 +319,7 @@ ax.set_xlim(0, XMAX); ax.set_ylim(0, YMAX)
 ax.fill_between(pos, 0, kappa, color=tint(MAIN, 0.14), lw=0, zorder=0)
 ax.plot(pos, kappa, color=tint(MAIN, 0.75), lw=1.0, zorder=2)
 ax.plot([pos[0], pos[0], pos[-1], pos[-1]], [0, T, T, 0], color=INK, lw=0.8, ls=DASH, zorder=3)
-ax.text(pos[-1] + 1.0, T, r"$T$", ha="left", va="center", fontsize=9)
+ax.text(pos[-1] + 1.0, T, r"$\bar\kappa$", ha="left", va="center", fontsize=9)
 wide = pos < 22  # the first, broad bend: the arrow from the label ends in its shaded area
 xi = pos[wide][np.argmax(kappa[wide])]
 ax.annotate(r"$\int \kappa(s)\,\mathrm{d}s$", xy=(xi, 0.35 * kappa[wide].max()), xytext=(xi + 8, 0.78 * YMAX),

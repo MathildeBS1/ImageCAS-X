@@ -1,13 +1,18 @@
 """Illustration: three possible baseline hazards h_0(t) (increasing, decreasing,
 non-monotonic). In each, h_A = h_0 exp(beta x_A) and h_B = h_0 exp(beta x_B), so the
 ratio h_A/h_B is the same constant. Made-up curves.
-Colours from figure_colours.py (scheme "caroline")."""
+Colours from figure_colours.py (the active scheme)."""
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.colors import to_rgb
 from matplotlib.patches import FancyBboxPatch
-from figure_colours import CAROLINE as C
+import sys
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent
+sys.path.insert(0, str(OUT.parents[2] / "setup"))
+from figure_colours import ROLES as C  # noqa: E402
 
 mpl.rcParams.update({
     "font.family": "serif", "font.serif": ["cmr10"],
@@ -85,5 +90,4 @@ for k, h0 in enumerate(worlds):
     if k == 0:
         ax.text(0.04, 1.0, r"$h_A/h_B$", transform=ax.transAxes, ha="left", va="center")
 
-fig.savefig("illus_proportional_hazard.pdf")
-fig.savefig("illus_proportional_hazard.png", dpi=200)
+fig.savefig(OUT / "03_illus_proportional_hazard.pdf")

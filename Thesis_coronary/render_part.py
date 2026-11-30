@@ -22,6 +22,8 @@ BUILD = ROOT / "build"
 PARTS = {
     "introduction": (1, ["content/introduction"]),
     "literature": (2, ["content/litterature_review"]),
+    # Clinical and Technical Background together, as content/background.tex inputs them.
+    "background": (3, ["content/background"]),
     "clinical": (3, [
         "content/background/chapter_intro",
         "content/background/heart_anatomy",
@@ -29,11 +31,13 @@ PARTS = {
         "content/background/wall_shear_stress",
         "content/background/ccta",
     ]),
+    # The logit version (content/technical_logit/) replaced the cloglog chapter on 2026-11-29.
     "technical": (4, [
         "content/technical/00_chapter_intro",
-        "content/technical/01_glm",
-        "content/technical/02_glmm",
-        "content/technical/03_fpca",
+        "content/technical_logit/01_glm",
+        "content/technical_logit/02_glmm",
+        "content/technical_logit/03_prediction",
+        "content/technical_logit/04_fpca",
     ]),
     "data": (5, ["content/data"]),
     "methodology": (6, ["content/methods"]),
@@ -47,6 +51,9 @@ PARTS = {
         "content/appendix/score2_recalibration",
     ]),
 }
+
+# Parts without a chapter-opening file get their \chapter line here.
+HEADINGS = {}
 
 
 def preamble() -> str:
@@ -76,6 +83,8 @@ def main() -> None:
         body.append(r"\appendix")
     elif chapter is not None:
         body.append(rf"\setcounter{{chapter}}{{{chapter - 1}}}")
+    if name in HEADINGS:
+        body.append(HEADINGS[name])
     body += [rf"\input{{{f}}}" for f in files]
 
     head = preamble()

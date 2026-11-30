@@ -1,13 +1,18 @@
 """Illustration: the variance of the random intercept is estimated in the training data,
 where segments cluster within people. For a new person b is never observed, so the
 person risk is averaged over b ~ N(0, sigma_b^2). Made-up data.
-Colours from figure_colours.py (scheme "caroline")."""
+Colours from figure_colours.py (the active scheme)."""
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.colors import to_rgb
 from matplotlib.patches import FancyBboxPatch
-from figure_colours import CAROLINE as C
+import sys
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent
+sys.path.insert(0, str(OUT.parents[2] / "setup"))
+from figure_colours import ROLES as C  # noqa: E402
 
 mpl.rcParams.update({
     "font.family": "serif", "font.serif": ["cmr10"],
@@ -122,5 +127,4 @@ forms = [r"$y_{ij} \in \{0, 1\}$",
 for k, f in enumerate(forms):
     fig.text(L + k * (pw + GAP) + pw / 2, FY, f, ha="center", va="center", fontsize=9.5)
 
-fig.savefig("illus_random_intercept_integration.pdf")
-fig.savefig("illus_random_intercept_integration.png", dpi=200)
+fig.savefig(OUT / "06_illus_random_intercept_integration.pdf")

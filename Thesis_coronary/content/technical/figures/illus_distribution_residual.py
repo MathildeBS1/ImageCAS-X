@@ -1,12 +1,17 @@
 """Illustration: normal vs binary outcome around the same mean line.
-Made-up data. Colours from figure_colours.py (scheme "caroline")."""
+Made-up data. Colours from figure_colours.py (the active scheme)."""
 import os
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.colors import to_rgb
 from matplotlib.patches import FancyBboxPatch, Rectangle
-from figure_colours import CAROLINE as C
+import sys
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent
+sys.path.insert(0, str(OUT.parents[2] / "setup"))
+from figure_colours import ROLES as C  # noqa: E402
 
 # ---------- typography: Computer Modern ----------
 FONTDIR = os.path.join(os.path.dirname(mpl.__file__), "mpl-data/fonts/ttf")
@@ -119,5 +124,4 @@ ax.text(-0.04, 0, r"$0$", ha="right", va="center")
 ax.text(-0.04, 1, r"$1$", ha="right", va="center")
 arrow_axes(ax, r"$x$", r"$y$")
 
-fig.savefig("illus_distribution_residual.pdf")
-fig.savefig("illus_distribution_residual.png", dpi=200)
+fig.savefig(OUT / "01_illus_distribution_residual.pdf")

@@ -1,3 +1,4 @@
+% 2026-12-01 (user: specifications to an appendix, few changes in Methods): "arterie" fixed; one sentence: profile on the whole artery, then divided (curvature_feature.artery_curvature).
 % RENUMBERED 2026-11-16 (user: "rename the files also"): methodology files follow the reading order.
 %   Old -> new: 05 features -> 03 (05a/05b/05c -> 03a/03b/03c), 06 feature validity -> 04,
 %   03 statistical model (before that 03_prediction_model) -> 05, 04 model size -> 06; 07 unchanged.
@@ -24,8 +25,10 @@
 %   (sec:lit-wss, sec:method-selection); what Tello Ayala et al. found (sec:lit-measure).
 % CAREFUL: kashyap2022tortuosity is a simulation study of the LM bifurcation in CAD-free
 %   individuals and the relation was weak; keep "although weakly", never "predicts plaque".
-% CHECK: "No further smoothing" assumes the tracer centerlines arrive smoothed. The question to Kit
-%   is not in 01_inhouse_tracker.tex yet (content map); add it there.
+% Smoothing resolved 2026-11-27 (user, from Kit): the tracer does not smooth its centerlines. Sentence added
+%   after the 5 mm scale sentence: the 5 mm distance sets the scale, so no separate smoothing was applied
+%   (curvature_feature.py: no smoothing of the points). "Chord" (user's word) written as "distance between
+%   the points", since the text no longer defines chords.
 % CHECK: CGPS_data/thesis_final/README.md pointer to this file fixed 2026-11-09.
 % Spelling British (normalised, neighbouring, millimetre), as in the Literature Review; Methods 02b
 %   still writes "millimeters".
@@ -500,11 +503,28 @@
 %   Zandwijk et al." added to the opener (Menger at 5 mm on coronary CCTA, p. 483, read 2026-11-20). "Adapted",
 %   not "following": their segment value is an unweighted mean of points every 5 mm, the thesis takes a
 %   sliding 5 mm window at every tracer point and an arc-length mean.
+% 2026-11-25: menger1930metrik added to refs.bib so the citation resolves. CHECK: the paper has not been
+%   read (only its record); the cite rests on secondary sources until the PDF is in papers/.
+% 2026-11-30 (user): the average curvature is written \bar\kappa instead of T (T was left from the old turning measure;
+%   kappa is the curvature symbol of eq:method-profile). Eq. method-tl, its lead-in, the caption and the right panel of
+%   curvature_steps_figure.py changed; in the models (04) the standardised value is \tilde\kappa_{ij}.
+% needspace: start on a new page when the wrap figure would not fit beside the opening text.
+\needspace{0.6\textheight}
 \subsection{Curvature}
 \label{sec:method-curvature}
 
+% Figures from figures/curvature_steps_figure.py (made-up artery, no patient data, real thesis code).
+% 2026-11-25 (user): the radius figure sits beside the text, on the right, narrow and tall,
+%   from the start of the section so that sec:method-curvature-other runs across the full width.
+\begin{wrapfigure}{r}{0.4\textwidth}
+  \centering
+  \vspace{-\baselineskip}
+  \includegraphics[width=0.38\textwidth]{content/methodology/figures/curvature_radius_figure.pdf}
+  \caption{Curvature along a made-up centerline, computed with the thesis code. At each bend, $\kappa_i$ is the inverse radius of the circle through $B_i$, $P_i$ and $F_i$.}
+  \label{fig:method-curvature-radius}
+\end{wrapfigure}
 
-The third feature describes how much each segment of an arterie bends, quantified as the average curvature. The method was closely adapted from van Zandwijk et al.\ \cite{vanzandwijk2019curvature}.
+The third feature describes how much each segment of an artery bends, quantified as the average curvature. The method was closely adapted from van Zandwijk et al.\ \cite{vanzandwijk2019curvature}.
 First the curvature at each centerline point was found with Menger's formula \cite{menger1930metrik}. Two points $B_i$ and $F_i$ were placed on the centerline 5\,mm behind and 5\,mm ahead of every centerline point $P_i$ in a straight line (Figure~\ref{fig:method-curvature}).
 Exactly one circle passes through the three points, and the more sharply the artery bends at $P_i$, the smaller this circle is (Figure~\ref{fig:method-curvature-radius}).
 The curvature $\kappa_i$ can then be calculated as the inverse of the radius:
@@ -515,29 +535,23 @@ The curvature $\kappa_i$ can then be calculated as the inverse of the radius:
 where $A_i$ is the area of the triangle with corners $B_i$, $P_i$ and $F_i$, and $\lVert \cdot \rVert$ is the distance between two points, so $\kappa_i$ is in mm$^{-1}$.
 
 The 5\,mm scale was taken from van Zandwijk et al.\ \cite{vanzandwijk2019curvature} and keeps the false curvature from small point errors low, at the cost of missing bends shorter than 5\,mm.
+The 5\,mm distance between the points thereby sets the scale of the curvature, so no separate smoothing was applied to the centerlines.
 
-% Figures from figures/curvature_steps_figure.py (made-up artery, no patient data, real thesis code).
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{content/methodology/figures/curvature_radius_figure.pdf}
-  \caption{Curvature along a made-up centerline, computed with the thesis code. At a point $P_i$ on each bend, the points $B_i$ and $F_i$ lie 5\,mm in a straight line behind and ahead of it, and $\kappa_i$ is the inverse of the radius of the circle through the three points. The tighter the bend, the smaller the circle and the larger $\kappa$, while on a straight stretch the three points lie on a line and $\kappa = 0$.}
-  \label{fig:method-curvature-radius}
-\end{figure}
-
-Finally, the average curvature $T$ was calculated (Figure~\ref{fig:method-curvature}):
+Finally, the average curvature $\bar\kappa$ was calculated (Figure~\ref{fig:method-curvature}):
 \begin{equation}
-  T = \frac{1}{s_{\mathrm{last}} - s_{\mathrm{first}}} \int_{s_{\mathrm{first}}}^{s_{\mathrm{last}}} \kappa(s)\,\mathrm{d}s ,
+  \bar\kappa = \frac{1}{s_{\mathrm{last}} - s_{\mathrm{first}}} \int_{s_{\mathrm{first}}}^{s_{\mathrm{last}}} \kappa(s)\,\mathrm{d}s ,
   \label{eq:method-tl}
 \end{equation}
 where $s_{\mathrm{first}}$ and $s_{\mathrm{last}}$ are the distances along the centerline to the segment's first and last profile point.
 The integral runs over the distance along the centerline, independent of the amount of centerline points.
+The profile was computed on the whole artery and then divided at the segment boundaries (Section~\ref{sec:method-split}).
 Segments with fewer than two profile points were recorded as missing.
 The shape of the whole curvature profile was analysed in Section~\ref{sec:method-fpca}.
 
-\begin{figure}[htbp]
+\begin{figure}[tb]
   \centering
   \includegraphics[width=\textwidth]{content/methodology/figures/curvature_steps_figure.pdf}
-  \caption{From three centerline points to the average curvature, on a made-up artery computed with the thesis code. At $P_i$, the points $B_i$ and $F_i$ lie 5\,mm in a straight line behind and ahead of it, and $\kappa_i$ follows from the area $A_i$ of their triangle and the lengths of its three sides, each shown in the colour of its term in the formula (left). Repeated at every centerline point, this gives the curvature profile, which has no value within about 5\,mm of either end of the artery (grey) (middle). The average curvature $T$ is the area under the profile divided by the length it covers, so a rectangle of height $T$ over the same stretch has the same area (right).}
+  \caption{From three centerline points to the average curvature, on a made-up artery computed with the thesis code. At $P_i$, the points $B_i$ and $F_i$ lie 5\,mm in a straight line behind and ahead of it, and $\kappa_i$ follows from the area $A_i$ of their triangle and the lengths of its three sides, each shown in the colour of its term in the formula (left). Repeated at every centerline point, this gives the curvature profile, which has no value within about 5\,mm of either end of the artery (grey) (middle). The average curvature $\bar\kappa$ is the area under the profile divided by the length it covers, so a rectangle of height $\bar\kappa$ over the same stretch has the same area (right).}
   \label{fig:method-curvature}
 \end{figure}
 

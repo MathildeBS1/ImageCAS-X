@@ -1,0 +1,52 @@
+% Technical Background, LOGIT VERSION (side copy, 2026-11-28), continuation of 01_glm.tex. Follows
+% technical/02_glmm.tex sentence by sentence, with the logit link: eq:tech-glmm uses the inverse logit;
+% exp(b_i) multiplies the odds of all units of a cluster (the cloglog "frailty" multiplies hazards, so the word and
+% its cite austin2017mhr Sec. 2.2 are dropped here); odds ratios compare units with the same random intercept.
+% The median hazard ratio has no sentence in this section (as in the cloglog version, where it sits in Appendix C).
+% A median odds ratio would need its own source opened (Austin 2017 is not in papers/).
+% Cites as in technical/02_glmm.tex: dobson2002glm Sec. 3.4, 11.1, 11.5, 11.7 (CHECK there: PDF sections 11.x
+%   not re-read for this copy). Appendix C (app:glmm) prints as ?? in the standalone build.
+% 2026-11-28 (user: "redraw it"): the middle panel of fig:techlg-random now shows the odds against x (each curve
+%   exp(b_i) times the one at b = 0) instead of the risk curve, so it shows what l. 27 points it to; caption updated.
+%   Then (user: odds_i = e^{b_i} x odds at b = 0 misleading with b = -0.95, +0.95): the grey curve labelled b_i = 0 and
+%   a second x e^{b_i} arrow drawn down to the low cluster, so one rule reads for both signs. Formula unchanged.
+
+\section{Generalised Linear Mixed Models}
+\label{sec:tech-glmm}
+\label{sec:tech-model}
+\label{sec:tech-random-intercept}
+
+The GLM assumes that the outcomes are independent given their covariates \cite[Section~3.4]{dobson2002glm}.
+This does not hold when units are grouped into clusters, such as several observations of the same person.
+Confidence intervals and tests from a model that ignores the clustering are not valid \cite[Section~11.1]{dobson2002glm}.
+The generalised linear mixed model (GLMM) solves this by adding a random intercept $b_i$ for each cluster to the linear predictor \cite[Section~11.5]{dobson2002glm}.
+With $i$ indexing the cluster and $j$ its units, the risk of Equation~\eqref{eq:tech-logit} then becomes
+\begin{equation}
+  p_{ij}(b_i) = \frac{1}{1 + \exp\{-(\eta_{ij} + b_i)\}},
+  \qquad
+  b_i \sim \mathcal{N}(0, \sigma_b^2),
+  \label{eq:tech-glmm}
+\end{equation}
+where $\eta_{ij} = \beta_0 + \sum_k \beta_k x_{ijk}$ holds the fixed effects from the GLM.
+All units of a cluster share the factor $\exp(b_i)$, which multiplies their odds (Figure~\ref{fig:techlg-random}, left and middle).
+A cluster with a positive $b_i$ is therefore more prone to the event than its covariates predict. The larger the variance $\sigma_b^2$, the more the risk varies between clusters with the same covariates, and with $\sigma_b^2 = 0$ the model is the GLM.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\textwidth]{content/technical_logit/figures/04_random_intercept.pdf}
+  \caption{Illustration of the random intercept for three clusters with the same covariates, showing how
+  $b_i$ shifts the linear predictor (left) and multiplies the odds against a covariate $x$ (middle), and the risk as
+  a curve over $b$, on which the three clusters lie (right). Weighted by the fitted normal distribution
+  (grey), the curve averages to the predicted risk of a cluster whose $b$ is unknown (purple). The
+  numbers are made up.}
+  \label{fig:techlg-random}
+\end{figure}
+
+\label{sec:tech-glmm-likelihood}%
+The coefficients and $\sigma_b^2$ are estimated together by maximum likelihood (Section~\ref{sec:tech-lr}).
+The odds ratios $\exp(\beta_k)$ compare units with the same random intercept.
+The random intercepts are not observed, so the likelihood of a cluster is the probability of its outcomes averaged over the values of $b$, each weighted by the normal distribution (Appendix~\ref{app:glmm}).
+A new cluster has no observed outcomes, so its risk given $b$ is averaged over the fitted distribution $\mathcal{N}(0, \hat\sigma_b^2)$ into one predicted risk (Figure~\ref{fig:techlg-random}, right).
+As in the GLM, whether a set of covariates adds to the model is tested with the LR test
+(Section~\ref{sec:tech-lr}), assuming that the random intercept captures all dependence within clusters
+\cite[Section~11.7]{dobson2002glm}.

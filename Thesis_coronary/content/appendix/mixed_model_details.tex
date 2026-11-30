@@ -17,42 +17,74 @@
 % Sentence added as a join, uncited: "Eq. tech-lr with q = 1" for the test of a variance.
 % 2026-11-16 (user: "make it more concise ... if further details are needed put in the appendix"): MHR formula
 %   (eq:tech-mhr, Austin 2017, full text read) moved here from the frailty paragraph of sec:tech-random-intercept.
+% 2026-11-25: sigma -> sigma_b to match 02_glmm.tex and its figures; "cluster effects" -> "random
+%   intercepts"; "An MHR of 1 means that the clusters do not differ" moved to sec:tech-random-intercept.
+% 2026-11-26: fig:tech-glmm-spread (12_illus_spread.pdf) moved here from sec:tech-glmm-likelihood with four
+%   sentences on how sigma_b^2 is estimated (area one; narrow vs wide; coefficients fixed in the figure). Uncited
+%   reading of the figure.
+% 2026-11-26: the MHR is now introduced in sec:tech-glmm-likelihood (after sigma_b^2), so the pointer above moved there.
+% 2026-11-26 (user: technical parts of the GLMM draft to the appendix): app:glmm-fitting opens with the explicit
+%   likelihood eq:tech-glmm-lik (f, not phi, as in app:glmm-risk) and holds the fig:tech-glmm-fit float again
+%   (11_illus_fits.pdf; it had lost its float). app:glmm-variance: the halved p-value now stated for sigma_b^2 = 0,
+%   and the omega^2 test points to it. app:glmm-risk: averaged hazard ratio closer to 1, uncited (CITATION WANTED).
+%   CHECK: self1987boundary, stram1994variance PDFs not in papers/. Methods uses plain Gauss-Hermite (hermgauss,
+%   04_statistical_model.tex header), while this section says adaptive.
+% 2026-11-30 (user: "remove link choice and all cloglog"; logit link since 2026-11-30): CUT the MHR paragraph and
+%   eq:tech-mhr (median hazard ratio, cloglog; austin2017mhr), the whole section app:glmm-risk (marginal cluster
+%   risk exp(-e^b H_i), eq:tech-agg-marginal; the pooled person risk is dropped) with its averaged-hazard-ratio
+%   paragraph, and statacorp2025mecloglog from the Laplace sentence (joe2008laplace kept). None was referenced from
+%   running text. Not replaced by a median odds ratio: no source read for it.
 \chapter{Details of the Mixed Model}
 \label{app:glmm}
 
 \section{Fitting by Quadrature}
 \label{app:glmm-fitting}
 
-The cluster effects $b_i$ of Eq.~\eqref{eq:tech-glmm} are not observed, so the likelihood averages over them.
-This average is an integral without a closed form, which adaptive Gauss--Hermite quadrature approximates by a weighted sum over a few values of $b_i$ around its most likely value \cite{liu1994gausshermite, pinheiro1995approximations}.
-With a single value this reduces to the Laplace approximation, which is biased for binary outcomes in small clusters \cite{joe2008laplace, statacorp2025mecloglog}.
+The random intercepts $b_i$ of Eq.~\eqref{eq:tech-glmm} are not observed, so the likelihood of cluster $i$ averages the probability of its outcomes over them,
+\begin{equation}
+  L_i = \int \prod_j p_{ij}(b)^{y_{ij}}\{1 - p_{ij}(b)\}^{1 - y_{ij}}\, f(b;\sigma_b^2)\,\mathrm{d}b ,
+  \label{eq:tech-glmm-lik}
+\end{equation}
+where $f(b;\sigma_b^2)$ is the normal density of $b$.
+Figure~\ref{fig:tech-glmm-fit} shows the two parts of this integral for three clusters, the weight $f$ (top) and the probability of the outcomes given $b$ (bottom).
+The integral has no closed form, and adaptive Gauss--Hermite quadrature approximates it by a weighted sum over a few values of $b_i$ around its most likely value \cite{liu1994gausshermite, pinheiro1995approximations}.
+With a single value this reduces to the Laplace approximation, which is biased for binary outcomes in small clusters \cite{joe2008laplace}.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{content/technical/figures/11_illus_fits.pdf}
+  \caption{Illustration of three clusters in the fitted data, with events in 0, 1 and 6 of nine units
+  (columns), showing the weight of each value of $b$, the normal distribution $\mathcal{N}(0, \sigma_b^2)$,
+  which is the same for every cluster (top), and the probability of the observed outcomes of the cluster
+  given $b$, scaled to its peak (bottom). The numbers are made up.}
+  \label{fig:tech-glmm-fit}
+\end{figure}
+
+Figure~\ref{fig:tech-glmm-spread} illustrates how $\sigma_b^2$ is estimated from the clusters of Figure~\ref{fig:tech-glmm-fit}.
+Each candidate distribution has area one, so a narrow one leaves out the clusters whose outcomes point far from zero, while a wide one spreads its weight over values that no cluster needs.
+The product of the likelihoods is therefore largest in between, at $\hat\sigma_b$.
+The figure holds the coefficients fixed, whereas the fit estimates them together with $\sigma_b^2$.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{content/technical/figures/12_illus_spread.pdf}
+  \caption{Illustration of how $\sigma_b$ is estimated, showing the curves of
+  Figure~\ref{fig:tech-glmm-fit} under a narrow, the fitted and a wide normal distribution of $b$ (grey,
+  each with area one), and how well each distribution covers all clusters, the product of their
+  likelihoods, for every $\sigma_b$ (bottom). The intercept is held fixed, and the numbers are made up.}
+  \label{fig:tech-glmm-spread}
+\end{figure}
+
 
 \section{The Variance of the Random Intercept}
 \label{app:glmm-variance}
 
-The median hazard ratio of Section~\ref{sec:tech-random-intercept} follows from the variance of the random intercept \cite{austin2017mhr},
-\begin{equation}
-  \mathrm{MHR} = \exp\!\left\{\sqrt{2\sigma^2}\,\Phi^{-1}(0.75)\right\} \approx \exp(0.954\,\sigma),
-  \label{eq:tech-mhr}
-\end{equation}
-where $\Phi^{-1}$ is the quantile function of the standard normal distribution.
-An MHR of 1 means that the clusters do not differ, and the MHR can be compared directly with the hazard ratios of the covariates.
+Most information on $\sigma_b^2$ comes from clusters with more than one event, so it is estimated poorly when clusters are small and events are rare \cite{moineddin2007multilevel, austin2010clusters}.
 
-Most information on $\sigma^2$ comes from clusters with more than one event, so it is estimated poorly when clusters are small and events are rare \cite{moineddin2007multilevel, austin2010clusters}.
+Whether the random intercept is needed is tested by $\sigma_b^2 = 0$, a likelihood ratio test with $q = 1$ (Eq.~\eqref{eq:tech-lr}).
+A variance cannot be negative, so the null hypothesis lies on the boundary of the parameter space.
+The $\chi^2_1$ reference is then conservative, and the p-value is halved \cite{self1987boundary, stram1994variance}.
 
 \label{sec:tech-nested}%
-When some units of a cluster share more than the cluster as a whole, a second random effect $c_{ig(j)} \sim \mathcal{N}(0, \omega^2)$ can be added for the subgroup $g(j)$ of unit $j$, although $\omega^2$ is even harder to estimate than $\sigma^2$.
-For a likelihood ratio test of $\omega^2 = 0$, which is Eq.~\eqref{eq:tech-lr} with $q = 1$, the p-value is halved, as a variance cannot be negative \cite{self1987boundary, stram1994variance}.
-
-\section{The Marginal Cluster Risk}
-\label{app:glmm-risk}
-
-Given $b_i$, the probability that no unit of cluster $i$ has the event is $\exp(-e^{b_i} H_i)$ (Eq.~\eqref{eq:method-agg-conditional}).
-For a new cluster $b_i$ is unknown, so the risk is averaged over its distribution,
-\begin{equation}
-  P_i = P(A_i = 1) = 1 - \int \exp\!\left(-e^{b} H_i\right) f(b;\sigma^2)\,\mathrm{d}b ,
-  \label{eq:tech-agg-marginal}
-\end{equation}
-where $f(b;\sigma^2)$ is the normal density of $b_i$.
-Setting $b_i = 0$ instead gives the risk of the median cluster, which ranks the clusters identically but is miscalibrated \cite{pavlou2015marginal, skrondal2009prediction}.
-The cluster risk also depends on $\sigma^2$ and on the normal shape of $b_i$, which the fit at the unit level cannot check, so it is judged by calibration at the cluster level.
+When some units of a cluster share more than the cluster as a whole, a second random effect $c_{ig(j)} \sim \mathcal{N}(0, \omega^2)$ can be added for the subgroup $g(j)$ of unit $j$, although $\omega^2$ is even harder to estimate than $\sigma_b^2$.
+Its test, $\omega^2 = 0$, has its p-value halved in the same way.

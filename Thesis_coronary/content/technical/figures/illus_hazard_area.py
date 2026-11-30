@@ -1,13 +1,18 @@
 """Illustration: three hazard shapes with the same area A on [0, T].
 The shape of h(t) (and the path of H(t)) is not identified from the data;
 only the area H(T) = A is, which gives P(T_event <= T) = 1 - exp(-A).
-Made-up curves. Colours from figure_colours.py (scheme "caroline")."""
+Made-up curves. Colours from figure_colours.py (the active scheme)."""
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.colors import to_rgb
 from matplotlib.patches import FancyBboxPatch
-from figure_colours import CAROLINE as C
+import sys
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent
+sys.path.insert(0, str(OUT.parents[2] / "setup"))
+from figure_colours import ROLES as C  # noqa: E402
 
 mpl.rcParams.update({
     "font.family": "serif", "font.serif": ["cmr10"],
@@ -117,5 +122,4 @@ for k, (h, (col, fill, pc)) in enumerate(zip(hz, worlds)):
     bg.plot([xT, xT], [BOT[0], TOP[0] + TOP[1] * 0.93], transform=fig.transFigure,
             ls=DASH, lw=0.6, color=C["text2"], zorder=1)
 
-fig.savefig("illus_hazard_area.pdf")
-fig.savefig("illus_hazard_area.png", dpi=200)
+fig.savefig(OUT / "04_illus_hazard_area.pdf")

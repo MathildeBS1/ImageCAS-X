@@ -1,0 +1,41 @@
+% Technical Background, section 3 of the chapter: predictive performance. Written 2026-11-28 after the
+% supervisor's notes (Thesis_coronary/statistical_guide.md: association and prediction are two questions;
+% prediction is judged out of sample). First a subsection at the end of 01_glm.tex, moved here the same
+% day (user) since it applies to the risks of both the GLM and the GLMM (02_glmm.tex ends on the risk of
+% a new cluster). Pointed back to by Methods sec:method-added-value. General method only, no settings
+% (10 folds, split by person, 50 repeats are in the Methods).
+% Source: steyerberg2010performance (papers/Steyerberg.pdf, NIH author manuscript, read 2026-11-28).
+%   Sec. 3 "Overall performance measures": predictive performance "requires either new data or
+%   cross-validation"; Sec. 6: "Any performance measure should be estimated with correction for
+%   optimism, as can e.g. be achieved with cross-validation or bootstrap resampling".
+%   Sec. 3 "Discrimination" + Table 1: c is a "rank order statistic", "Interpretation for a pair of
+%   patients with and without the outcome". The probability wording is the standard reading of that
+%   pair interpretation, not a quote.
+%   Sec. 3 "Calibration": intercept a = "predictions are systematically too low or too high
+%   ('calibration-in-the-large')", slope b "should be 1", "b smaller than 1, reflecting overfitting".
+%   Table 1: slope = "Regression slope of linear predictor"; Steyerberg works with logistic models,
+%   where the linear predictor is the logit of the risk. "Logistic regression on the logit of the
+%   predicted risk" is from the code (progression_who_pooled.metrics, cal_intercept: intercept with
+%   logit(p) as offset), uncited. "Too extreme" is our reading of a slope below 1, uncited.
+%   Sec. 3: Brier = (Y - p)^2, "quadratic scoring rule"; log score Y log p + (1 - Y) log(1 - p);
+%   "overall performance measures compose of ... discrimination and calibration", Table 1 "Captures
+%   calibration and discrimination aspects".
+% NOT IN STEYERBERG: the term "proper scoring rule" (the supervisor's term). Left out of the text;
+%   CITATION WANTED if it is added (e.g. Gneiting and Raftery 2007; the Harrell blog in the repo root
+%   names Brier and log score "proper accuracy scores" but is a blog).
+% Notation: eq:tech-loglik from 01_glm.tex. No K (taken by FPCA for the number of components).
+
+\section{Predictive Performance}
+\label{sec:tech-prediction}
+
+The LR test and the hazard ratios show whether covariates are associated with the outcome.
+Whether they improve the predicted risks is a separate question, answered by comparing the risks with the observed outcomes.
+A model fits the units it was estimated on more closely than new units, so the comparison is made on units left out of the fit \cite[Sections~3 and~6]{steyerberg2010performance}.
+In cross-validation, the units are divided into folds, and each fold is predicted by the model fitted on the remaining folds.
+
+The C-statistic is the probability that a unit with the event has a higher predicted risk than a unit without it \cite[Section~3, Table~1]{steyerberg2010performance}.
+Calibration describes whether the predicted risks match the observed outcomes.
+It is summarised by a logistic regression of the outcome on the logit of the predicted risk.
+The calibration intercept shows whether the risks are systematically too low or too high, and the calibration slope shows whether they are too extreme, with 0 and 1 for well-calibrated risks and a slope below 1 for an overfitted model \cite[Section~3]{steyerberg2010performance}.
+The Brier score is the mean squared difference between the predicted risk and the outcome, and the log loss is the log-likelihood of Equation~\eqref{eq:tech-loglik} with its sign reversed and divided by the number of units.
+Both measure how far the risks lie from the outcomes, and so reflect calibration and discrimination together \cite[Section~3, Table~1]{steyerberg2010performance}.

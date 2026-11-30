@@ -1,3 +1,5 @@
+% 2026-12-01 (user: specifications to an appendix, few changes in Methods): heading -> LAD/LCx Asymmetry; missing rule added (daughter_ratio.daughter_asymmetry, strict rule;
+%   tree_asymmetry gives nan wherever angle_with_reason does); what a clean cut is -> app:cross-sections.
 % RENUMBERED 2026-11-16 (user: "rename the files also"): methodology files follow the reading order.
 %   Old -> new: 05 features -> 03 (05a/05b/05c -> 03a/03b/03c), 06 feature validity -> 04,
 %   03 statistical model (before that 03_prediction_model) -> 05, 04 model size -> 06; 07 unchanged.
@@ -201,7 +203,7 @@
 %   set in simulated trees) and why a measurement method was needed (CCTA scans). Reinstates the "developed for
 %   this thesis" sentence cut on 2026-11-20, now as "combining different published approaches". Garcha checked
 %   (papers/s41598-025-85781-x (1).pdf): R_D = D_LAD/D_LCx set in synthetic models, Design of computational experiments.
-\subsection{Daughter Asymmetry}
+\subsection{LAD/LCx Asymmetry}
 \label{sec:method-ratio}
 
 The second feature describes the asymmetry between the lumen diameters of the LAD and the LCx just after the left main bifurcation (Figure~\ref{fig:method-ratio}). It is zero when the two lumens have the same diameter and moves further from zero the larger the difference between them. The feature follows Garcha and Grande Guti\'errez \cite{garcha2025sensitivity}, who chose the diameters freely in simulated coronary trees. To measure it in CCTA scans, the following method was developed for this thesis by combining different published approaches.
@@ -218,16 +220,17 @@ The area-equivalent diameter was calculated:
 To make the diameter less sensitive to a single cross-section, the artery was cut at the same eleven points as the bifurcation angle (Section~\ref{sec:method-angle}).
 The median of the 11 diameters was used as the final estimate to keep one value from dominating.
 
-Finally, the daughter asymmetry could be computed from the two diameters:
+Finally, the LAD/LCx asymmetry was computed from the two diameters:
 \begin{equation}
   a = \ln \frac{D_{\mathrm{LCx}}}{D_{\mathrm{LAD}}} .
   \label{eq:method-asymmetry}
 \end{equation}
+$a$ was recorded as missing whenever the angle was, or when any of the eleven cuts of the LAD or the LCx gave no diameter (Appendix~\ref{app:cross-sections}).
 %{Remember the logarithm places the two directions at equal distances from zero, so the absolute value $|a|$ gives the size of the asymmetry whichever daughter is the narrower. Low WSS formed in the narrower of the two daughters (Section~\ref{sec:lit-wss}), so the logarithm and $|a|$ entered the model, which relates it to plaque in the proximal segment of either daughter (Section~\ref{sec:method-models}). A cut gave no diameter when no closed contour enclosed the centerline point, or when the contour also enclosed the other daughter, as it does where the two vessels still share one lumen. $a$ was recorded as missing whenever the angle was, or when any of the eleven cuts of the LAD or the LCx gave no diameter.}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{content/methodology/figures/surface_cut_figure.pdf}
-  \caption{Area-equivalent diameter of one cross-section, computed with the thesis code on a made-up lumen surface. The plane perpendicular to the centerline crosses two edges of each mesh triangle it cuts, and the crossing points $p_i$, $p_{i+1}$ form the contour of the cross-section. The area $A$ is the sum of the triangles from the centroid $c$ to each pair of neighbouring contour points, and $D$ is the diameter of the circle with the same area.}
+  \caption{Area-equivalent diameter of one cross-section, computed with the thesis code on a made-up lumen surface. The plane perpendicular to the centerline cuts the mesh in the contour points $p_i$, and $D$ is the diameter of the circle with the area $A$ of the contour.}
   \label{fig:method-ratio}
 \end{figure}

@@ -177,35 +177,71 @@
 %   SETTING (all three sentences): CFD in idealised rigid synthetic left coronary trees; the outcome is
 %   the area with TAWSS < 0.5 Pa, not plaque. "Dominance" in the paper means the wider daughter, not
 %   coronary dominance; the text says "narrower"/"wider" and never "dominance" for it.
-\section{Geometric Determinants of Low Wall Shear Stress}
+% 2026-11-29 (user; review of the chapter, plan ~/.claude/plans/cozy-puzzling-ember.md): minimal edits.
+%   Opener no longer says "predict incident coronary plaque" (prognostic-factor framing; the outcome is
+%   defined only in Methods). Kashyap "best predicted" -> "correlated best with"; "It was weak" ->
+%   "The correlation was weak". Zhang: the curvature result is a direct comparison of stenosis-free and
+%   stenosed trees, not a simulation result. Garcha: sign flip of the angle added, PDF p. 7 re-read
+%   ("A larger bifurcation angle decreased ALWSS in LAD dominant models (R = -0.73 ...), while it
+%   increased ALWSS in LCx dominant models (R = 0.86 ...)"). Closing: "daughter asymmetry" -> "LAD/LCx
+%   asymmetry" (user 2026-11-25); the angle is no longer claimed as one of the closest features, since
+%   Zhang found no angle difference and Garcha ties the angle to asymmetry only.
+%   CHECK Kashyap (PDF not in papers/; PMC and nature.com blocked the fetch on 2026-11-29): "people
+%   without CAD", "the most widely used measure" and the definition of the tortuosity index (still
+%   undefined in the chapter; define it here once the text is open).
+%   RESOLVED for the PDF: Kashyap is in the repo, important_papers/s41598-022-04796-w.pdf; the three
+%   checks above can now be done against it.
+% 2026-11-29 (user; plan ~/.claude/plans/cryptic-brewing-flute.md): new opener. Established first
+%   (plaque sites), then the open question (shape differences between people), then why it is hard to
+%   test. asakura1990flow re-added (cut 2026-11-13) and replaces chatzizisis2007ess in this section
+%   (Chatzizisis PDF not in the repo; it stays in the Introduction and Clinical sec:wss). Asakura PDF
+%   read (papers/asakura-karino-1990-...pdf), abstract p. 1045: plaques "localized almost exclusively on
+%   the outer wall of one or both daughter vessels at major bifurcations and T-junctions ... and along
+%   the inner wall of curved segments ... where wall shear stress was low". Human coronary arteries, post
+%   mortem, five trees. Outer/inner-wall detail kept short, since the Introduction (para. 2) owns it.
+%   CHECK temov2016bifurcation: PDF not in papers/ (wanted). The sentence rests on the LM angle range
+%   35.5 to 178 degrees in 196 patients recorded in the content map, not yet verified in the full text.
+% 2026-11-29 (user): opening notes written as prose. "Oscillating" left out: Asakura used steady flow and
+%   says only "slow or disturbed" flow and low WSS (p. 1045). "almost only" follows "almost exclusively".
+%   The "If the shape ..." sentence is the hypothesis, uncited. gijsen2019wss read (White Rose eprint, p. 3,
+%   "How do we calculate wall shear stress?"): "Since wall shear stress in coronary arteries cannot be
+%   measured directly, we need to compute ..."; again in the conclusion ("in human coronary arteries").
+% 2026-11-29 (user; flow check, minimal edits): "The greater the asymmetry" -> "The greater this LAD/LCx
+%   asymmetry", so the term of the closing sentence is named where Garcha is described.
+% 2026-11-30 (user): Garcha "strongest association" not used: the paper ranks no features, and bending
+%   reached R2 = 0.95 in LAD-dominant models (p. 7) vs 0.91/0.94 for the ratio (p. 6). "Only ... strong
+%   effect on its own": headings pp. 5-6, angle and position "a mild effect" and tortuosity "a minor
+%   influence" at a neutral ratio; abstract "plays a substantial role".
+%   "and in some trees the bending" cut (user): inserted clause, held in one dominance group only, not
+%   used by the closing.
+\section{Coronary Geometry and Low Wall Shear Stress}
 \label{sec:lit-wss}
 
-The use of coronary geometry to predict incident coronary plaque rests on a simple premise: the shape
-of a vessel affects the wall shear stress (WSS) on its wall, and plaque tends to develop where WSS is
-low \cite{chatzizisis2007ess}.
-Testing this premise in patients is difficult, as WSS cannot be measured directly in the coronary
-arteries \cite{gijsen2019wss}.
-Researchers have instead rebuilt arteries from scans and simulated the blood flow through them,
-asking which geometric features are associated with regions of low WSS.
+Early foundational work by Asakura and Karino (1990) \cite{asakura1990flow} found that plaque formed predominantly at bifurcations and along the inner wall of bends, where wall shear stress (WSS) was low.
+Every coronary tree has bifurcations and bends, but their shape differs between people and may make some people more prone to low WSS and therefore plaque than others.
+The link from shape to low WSS is difficult to study in patients, as WSS cannot be measured directly in the coronary arteries \cite{gijsen2019wss}.
+Researchers have instead rebuilt arteries from scans and simulated the blood flow through them
+to find which geometric features are associated with regions of low WSS.
 Kashyap et al.\ (2022) \cite{kashyap2022tortuosity} simulated the flow through the left main
-bifurcation of people without CAD and tested which measure of tortuosity best predicted how much of the wall had low WSS.
-Average curvature had the strongest correlation with low WSS. It was weak but significant, while the most widely used measure, the tortuosity index, was not related to low WSS.
+bifurcation of people without CAD and tested which measure of tortuosity correlated with how much of the wall had low WSS.
+Average curvature had the strongest correlation with low WSS. The correlation was weak but significant, while the most widely used measure, the tortuosity index, was not related to low WSS.
 
-Zhang et al.\ (2024) \cite{zhang2024curvature} extended the simulation to the whole left coronary
-tree and related the geometry to disease by comparing stenosis-free with stenosed trees.
+Zhang et al.\ (2024) \cite{zhang2024curvature} simulated the flow through the whole left coronary
+tree and compared the geometry of stenosis-free and stenosed trees.
 They looked at several features, including average curvature, the bifurcation angle and the ratio of the parent
 diameter to the summed daughter diameters (Finet's ratio).
 Average curvature was the only one that was significantly higher in the stenosed trees.
 
-Both studies worked with the arteries of patients, and real arteries differ in many features at once.
+Both studies used patients' arteries, which differ in many features at once.
 This can make it hard to tell which feature is behind a given effect.
-Garcha and Grande Guti\'errez (2025) \cite{garcha2025sensitivity} got around this by generating a
+Garcha and Grande Guti\'errez (2025) \cite{garcha2025sensitivity} avoided this by generating a
 large set of artificial left coronary trees where they could change one feature at a time.
 They varied the angle between the two branches, how strongly the vessels bent, and how wide the
-left anterior descending (LAD) artery was compared with the left circumflex (LCx) artery. The greater the asymmetry, the larger the area of low WSS at the bifurcation.
+left anterior descending (LAD) artery was compared with the left circumflex (LCx) artery. Of the three, only the LAD/LCx asymmetry had a strong effect on its own: the greater the asymmetry, the larger the area of low WSS at the bifurcation.
 This low WSS formed in the narrower of the two branches.
-Asymmetry also made the angle matter more, and in some trees the bending.
+Asymmetry also made the angle matter more, but the direction of the angle's effect depended on which branch was wider.
 
-Taken together, these studies point to three features as the ones most closely tied to low WSS:
-average curvature, daughter asymmetry and the bifurcation angle
+Taken together, these studies point to average curvature and the LAD/LCx asymmetry as the features
+most closely tied to low WSS, and to the bifurcation angle mainly where the two branches differ in
+width
 \cite{kashyap2022tortuosity,zhang2024curvature,garcha2025sensitivity}.

@@ -1,3 +1,6 @@
+% 2026-11-30 (user: "remove link choice and all cloglog"): logit link since 2026-11-30, so hazard ratio -> odds
+%   ratio (and cloglog -> logit) in the text of this file.
+% 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
 % Appendix to sec:method-medis-agreement (content/methodology/03a_medis_reference.tex): the ICC(3,1) of the
 %   tracer against Medis, how it is computed and how it is read.
 % Written 2026-11-21 (user: "Refer to appendix for a deeper explanation of the intraclass correlation"), from the
@@ -17,7 +20,7 @@
 \chapter{Intraclass Correlation Coefficient}
 \label{app:icc}
 
-The agreement of each feature between the tracer and Medis was summarised by ICC(3,1), the two-way mixed-effects, consistency, single-measurement intraclass correlation coefficient \cite{koo2016icc}.
+The agreement of each feature between CoronaryExplorer and Medis was summarised by ICC(3,1), the two-way mixed-effects, consistency, single-measurement intraclass correlation coefficient \cite{koo2016icc}.
 Each of the $n$ pairs is one artery or one participant measured twice, once by each method.
 The values were arranged in a table with the pairs as rows and the $k = 2$ methods as columns, and a two-way analysis of variance split their variation into the part between rows, the part between columns and the remainder.
 
@@ -45,8 +48,8 @@ It is 1 when the two methods give the same value for every pair, 0.5 when the di
 \label{app:icc-form}
 
 The consistency form asks whether one method's value equals the other's plus a constant, while the absolute-agreement form asks whether the two values are equal \cite{koo2016icc}.
-A constant shift of a feature does not change its hazard ratio per SD, so the consistency form was used, and the shift is reported as the bias (Section~\ref{sec:method-medis-agreement}).
-The single-measurement form was used, since the cohort gets one value per feature, from the tracer alone.
+A constant shift of a feature does not change its odds ratio per SD, so the consistency form was used, and the shift is reported as the bias (Section~\ref{sec:method-medis-agreement}).
+The single-measurement form was used, since the cohort gets one value per feature, from CoronaryExplorer alone.
 
 \section{Reading the Value}
 \label{app:icc-reading}

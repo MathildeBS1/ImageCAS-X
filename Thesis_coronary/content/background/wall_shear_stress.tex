@@ -1,87 +1,128 @@
 % Clinical Background v2, section 3. Source: clinical_background/04_hemodynamics.tex, WSS part only.
-% FFR is dropped: the thesis does not predict or use it, and "FFR-UNet" must never be described as
-% an FFR estimator (models/ffr_unet.py).
-% Tightened to Aida's clinical register (style_guide_clinical_aida.md): mechanism only, citations as
-% brackets, no per-study n. The studies themselves live in the literature review
-% (asakura1990flow, vandergiessen2009bifurcation, han2022plaque); samady2011wss and yamamoto2017ess
-% are n = 20 patients each and partly circular (the plaque deforms the lumen the shear is computed
-% from), so they back the mechanism here and nothing more.
-% Figure: the two WSS surface maps from Shen 2026 Fig. 6 panels a-b (figures/external/shen2026_fig6.png,
-% CC BY 4.0), cropped with trim (in bp = pixels, the PNG has no DPI); streamlines and the secondary-flow inset dropped. No color bar in the original.
-% 2026-10-05: bend/bifurcation paragraph rewritten per reports/Low WSS at bends and bifurcations.md.
-% chatzizisis2007ess (full text) names both sites but gives no mechanism, so it now backs only the
-% opening sentence. zarins1983carotid is carotid: mechanism only. iwami, nakazawa, qiu and zarins
-% read at abstract level; quote no numbers from them. Style pass (style_guide_clinical_aida.md): split
-% into a bend and a bifurcation paragraph (one structure per paragraph, "In contrast"), flow divider
-% and lateral wall named in their own sentence / trailing clause, plaque cites capped at four
-% (kimura1996atheroma dropped; its refs.bib entry is kept).
-% 2026-10-05: second pass against style_guide_clinical_aida.md (equation block with units, gloss as
-% trailing clause, relevance closure). Cut as already covered in 02_disease.tex: the fibrous cap,
-% fatty core and rupture mechanism; plaque, endothelium and lumen are used, not redefined.
-% Cut as unused later: the 1.5 Pa / 0.4 Pa thresholds (malek1999shear) and the units, since the thesis
-% never computes WSS in Pa. Kept: the R^3 dependence, used by the daughter-ratio and Huo-Kassab features.
-% 2026-10-05: added subsection sec:wss-mechanism (how low and oscillatory WSS makes the wall
-% plaque-prone) on request. Its endothelial claims come from chiu2011disturbed, full text read
-% (PMC3844671): cell shape and alignment, turnover and leaky junctions, LDL permeability at branch
-% points, eNOS/NO loss, ROS -> NF-kB -> adhesion molecules -> monocyte adhesion, near-wall residence
-% time. davies2009shear is abstract-level and backs only the mechanotransduction sentence. Molecule
-% names (NF-kB, VCAM-1, ICAM-1, KLF2) kept out as unused later. The oscillatory definition moved up
-% from the sites paragraph so the term is defined before its first use.
-% 2026-10-05: restructured for flow against style_guide_clinical_aida.md, claims and cite keys unchanged.
-% The velocity-gradient sentence moved up to the definition; "branches and bends" now explained only
-% in sec:wss-sites; the repeated "fastest blood toward the outer wall" sentence cut; undefined "skew"
-% replaced; fragment sentences merged; mechanism subsection cut from five paragraphs to three.
-% 2026-10-05: mechanism subsection condensed to two paragraphs on request; cut LDL, reactive
-% oxygen species, the monocyte name and the near-wall residence-time point (all still in chiu2011disturbed).
-% 2026-10-05: subsections sec:wss-mechanism and sec:wss-sites removed, section renamed "Wall shear
-% stress and plaque formation"; restatements of the opening and of 02_disease.tex cut. iwami1998curvature
-% and malek1999shear no longer cited.
-% 2026-10-05: on request, low-WSS threshold (0.4 Pa / 1.5 Pa, malek1999shear abstract; 0.4 Pa as used by
-% kashyap2022tortuosity) and units restored; bend paragraph now explains the circumferential split (symmetric
-% profile in a straight tube, inertia skews it in a bend, ku1997blood p.407 + dean1927curved). qiu2000compliant
-% number is from its abstract (model, no patients).
-% 2026-10-05: reordered for flow: definition, low/oscillatory, where (straight vs disturbed, bend,
-% bifurcation), why (endothelium), then the risk closure.
-
-% 2026-10-07: on request, cut the Poiseuille equation and the velocity-gradient lines; the methodology
-% (07_daughter_ratio.tex) no longer leans on the R^3 law. New order: definition, low WSS -> plaque, why
-% (endothelium), where (bend, bifurcation), geometry predicts low WSS (kashyap2022tortuosity: CAD-free
-% CTCA; garcha2025sensitivity: synthetic), geometry-derived WSS predicts as well as CFD (griffo2026wss).
-% 2026-10-07: endothelium paragraph cut from five sentences to four; "mechanotransduction" and
-% "endothelial dysfunction" dropped as used nowhere else, cell turnover/junction detail dropped.
-% CAREFUL on griffo: endpoint is future-culprit vs non-culprit lesions within MI patients, AUC 0.63 for
-% both arms, angiography not CCTA. Do not upgrade it to "predicts plaque" or "predicts risk".
-% 2026-11-07 (reports/Geometry and oscillatory shear.md): "low or oscillatory" softened. Plaque is now
-% tied to low WSS only; oscillation is described as often co-located, and its added effect as not
-% established (peiffer2013wss, full text: systematic review of 27 CFD studies, every point-by-point
-% WSS vs wall-thickness comparison negative, "less robust than commonly assumed"). Human serial OSI
-% evidence is one 20-patient cohort (Timmins 2017, Kok 2019), where low-and-oscillatory sectors
-% regressed. CAREFUL: do not add OSI as a second pathway for any geometric feature.
-% CHECK: chatzizisis2007ess wording on oscillatory sites not re-read; samady2011wss was not retrieved.
-% Endothelium paragraph still says "low or oscillatory" (chiu2011disturbed, mechanism only); kept.
+% Mechanism only: definition, low WSS and plaque, the endothelium, the bend, the bifurcation. No thresholds in
+% Pa, no Poiseuille/R^3 law, no FFR. The WSS abbreviation is defined in sec:lit-wss; the term is glossed here.
+% CAREFUL: plaque is tied to low WSS; oscillation is only co-located near branches (2026-11-07). Do not add
+% OSI as a second pathway for any geometric feature.
+%
+% Citations cut to four, 2026-11-29 (all read in full; Chatzizisis is a jacc.org web copy without journal
+% page numbers, so its passages are named by section):
+% - chatzizisis2007ess: abstract ("lesions form at specific arterial regions, where low and oscillatory
+%   endothelial shear stress (ESS) occur"); Table 1 (undisturbed flow in "relatively straight arterial
+%   segments", concentric layers; disturbed flow = reversed flow at curvatures, branches, bifurcations);
+%   ESS patterns ("Oscillatory ESS occurs primarily ... at the lateral walls of bifurcations, and in the
+%   vicinity of branch points"); mechanoreceptors "capable of detecting and responding to ESS stimuli";
+%   "Physiologic pulsatile ESS constitutes the most potent stimulus for continuous NO production", low ESS
+%   "reduces the bioavailability of NO"; Table 2 (LDL permeability increased, monocyte accumulation,
+%   inflammation); "high ESS, which occurs at the neck of highly stenotic plaques, might be responsible for
+%   the local endothelial erosion and induction of acute coronary thrombosis". The source says ESS, not WSS.
+% - peiffer2013wss (PMC3695746): "Several studies, including all of those making systematic point-by-point
+%   comparisons of shear and disease, failed to find the expected relation"; "less robust than commonly
+%   assumed". It tests the combined low/oscillatory theory, so the sentence hedges both.
+% - ku1997blood: p. 407 (velocity "skews toward the outer wall of the bend"; Dean number combines Reynolds
+%   number and radius ratio; "With higher Dean numbers, flow can separate along the inner curve"); p. 414
+%   (left coronary bifurcation: profiles "strongly skewed at the flow divider"; "low momentum of fluid at the
+%   outer walls of the bifurcation causes fluid to oscillate in direction"). Also p. 414, for the Discussion,
+%   not here: "variations in the left coronary branch angle do not alter the overall flow field regimes in a
+%   dramatic way".
+% - asakura1990flow: p. 1045 (plaque "almost exclusively on the outer wall of one or both daughter vessels at
+%   major bifurcations ... which left the flow-divider free of lesions, and along the inner wall of curved
+%   segments", where "wall shear stress was low"); p. 1055 ("wall shear stresses were higher along the inner
+%   walls than the outer walls of the trifurcation"). Five post-mortem trees, flow visualisation. Asakura says
+%   "outer wall"/"hips"; "lateral walls" is Chatzizisis' term.
+% 2026-11-29 (user): old wording restored where these four sources support it; low/oscillatory merged into one
+%   sentence; Peiffer "inconsistent results" ("mutually incompatible", "lack of unanimity"); high WSS in plain
+%   words ("neck of highly stenotic plaques" -> "narrows the vessel severely"; erosion/thrombosis -> "wear away
+%   the endothelium and cause a clot", as sec:disease says "clot"). CHECK: Chatzizisis could not be reopened
+%   (jacc.org 403); these rewordings rest on the quotes above, not a fresh read.
+% 2026-11-29 (user): chiu2011disturbed re-added for the endothelium paragraph. Read (PMC3844671, author
+%   manuscript): Sec. II.B "Vascular ECs subjected to laminar flow with high shear stress constantly release NO";
+%   Sec. IV.D NO "considered anti-atherogenic"; Sec. II.B disturbed flow, low shear, "impairment of NO
+%   production"; Sec. IV.C increased permeability to LDL where flow is disturbed; Sec. IV.D-E NF-kB, ICAM-1,
+%   monocyte adhesion. Chiu says "reciprocating" for oscillatory. Mostly animal and in vitro evidence.
+% 2026-11-29 (user): section made shorter: cholesterol sentence cut (sec:disease owns it); straight-artery
+%   sentence keeps only "the same all around the wall"; bend velocity-gradient sentence merged into the
+%   outer/inner sentence; flow-divider and lateral-wall sentences merged.
+% Dropped 2026-11-29: samady2011wss, yamamoto2017ess, bajraktari2021highwss, davies2009shear,
+% chiu2011disturbed, dean1927curved, qiu2000compliant (its inner/outer number was abstract-level; sentence
+% cut), zarins1983carotid, antoniadis2015bifurcation (flow-share sentence cut: the asymmetry rationale is
+% Garcha in sec:lit-wss), vandergiessen2009bifurcation, nakazawa2010pathological.
+% FIGURE fig:wss-sites (2026-11-29, user: use the exact illustrations, three panels side by side):
+% Asakura and Karino 1990, Fig. 4 (p. 1052) split into (a) figures/asakura1990_fig4_bifurcation.png and
+% (b) figures/asakura1990_fig4_bends.png, and Fig. 7A (p. 1056, 18-year-old, minimal wall thickening; caption:
+% "Wall shear stress was low along the hips"; S = separation points) as (c) figures/asakura1990_fig7a.png,
+% panel letter "A" removed, and Fig. 12A (p. 1060, mid-to-distal RCA with several bends and no side branch,
+% 61-year-old; caption: thickening "closely related to the region of recirculation flow where both the fluid
+% velocity and wall shear stress are low"; text: recirculation "along the upper (pericardial side) inner wall just
+% distal to the apex of the sharp bend") as (d) figures/asakura1990_fig12a.png, cut away from panel B (stray
+% pieces of B's wall removed) and the letter "A" removed. Fig. 11 was tried and dropped: its aortic-sinus entrance
+% and sinoatrial branch read as a bifurcation. All flow studies are steady flow, so no panel shows oscillation;
+% the caption says "turns back", never "oscillating". Layout 2 x 2: schematics on top, flow below, bifurcation
+% left, bend right. Cropped from the PDF pages at 400 dpi without captions; figures/asakura1990_fig4.png is the uncut
+% Fig. 4 (unused).
+% PERMISSION NEEDED: (c) 1990 American Heart Association; request reuse in a thesis via RightsLink before
+% submission, then change the credit to "Reprinted with permission". Its labels differ from the text
+% (bifurcation "outer wall (hip)" = lateral walls; "inner wall" = flow-divider side), so the caption maps them.
+% 2026-11-29 (user): bend and bifurcation paragraphs condensed (7 sentences -> 6); claims and citations unchanged.
+% 2026-11-29 (user: limit the citations): three sources, one cite per claim group. chiu2011disturbed dropped
+%   again (re-added without a check; PDF not in papers/); the nitric oxide sentences rest on the Chatzizisis
+%   quotes above (NO stimulus, reduced NO bioavailability, Table 2 permeability and inflammation), cited once at
+%   the end of the paragraph. Bend: one ku1997blood cite at the end (p. 407 skew and inner-wall separation,
+%   Dean number). Bifurcation: high WSS ku1997blood p. 414; low/oscillatory lateral wall chatzizisis2007ess
+%   (its term); plaque sites asakura1990flow. Opening sentence reworded per the CAREFUL note above: plaque tied
+%   to low WSS, oscillation co-located near branches. peiffer2013wss no longer cited.
+% 2026-11-29 (user; flow check): "oscillating" -> "oscillatory", the word of the endothelium paragraph.
 \section{Wall shear stress and plaque formation}
 \label{sec:wss}
 
-Blood flowing along an artery exerts a frictional force on the vessel wall, referred to as the wall shear stress (WSS).
-Plaque forms and grows preferentially where the WSS is low \cite{chatzizisis2007ess,samady2011wss,yamamoto2017ess}.
-At these sites the WSS is often also oscillatory, meaning that it reverses direction over the cardiac cycle \cite{chatzizisis2007ess}.
-Studies that compared the location of plaque with the WSS have given inconsistent results, so whether the oscillation adds to the effect of low WSS has not been established \cite{peiffer2013wss}.
-High WSS, in contrast, is harmful only to plaque that already narrows the vessel, where it increases the risk of rupture \cite{bajraktari2021highwss,samady2011wss}.
+Blood flowing along an artery exerts a frictional force per unit area on the vessel wall, referred to as the wall shear stress.
+The endothelial cells that line the vessel sense the WSS and respond to it.
+Where the WSS is high and unidirectional, they release nitric oxide, which protects the wall.
+Where it is low or oscillatory (changing direction over the cardiac cycle), nitric oxide production is reduced, and the endothelium becomes permeable and inflamed, which promotes plaque formation (Section~\ref{sec:disease}) \cite{chatzizisis2007ess}.
 
-The link between WSS and plaque runs through the endothelial cells that line the vessel, which sense the WSS and respond to it \cite{davies2009shear}.
-Where the WSS is high and unidirectional, these cells release nitric oxide, which protects the wall \cite{chiu2011disturbed}.
-Where it is low or oscillatory, they release less, so the endothelium becomes leaky and inflamed \cite{chiu2011disturbed}.
-Cholesterol-carrying particles and white blood cells then pass into the wall, and plaque begins to form (Section~\ref{sec:disease}) \cite{chiu2011disturbed}.
+\begin{figure}[!t]
+  \centering
+  \begin{subfigure}[b]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{content/background/figures/asakura1990_fig4_bifurcation.png}
+    \caption{}
+    \label{fig:wss-sites-bifurcation}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.62\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{content/background/figures/asakura1990_fig4_bends.png}
+    \caption{}
+    \label{fig:wss-sites-bends}
+  \end{subfigure}
 
-In a straight segment, the blood flows forward throughout the cardiac cycle and the velocity profile is symmetric about the center, so the WSS is high, unidirectional and the same all around the wall \cite{chiu2011disturbed}.
-In a bend, this symmetry is lost: the blood tends to keep moving in a straight line, so the fastest-moving blood is carried toward the outer wall \cite{ku1997blood,dean1927curved}.
-The velocity therefore rises steeply from the outer wall and gently from the inner wall, so the same cross-section has high WSS on its outer side and low WSS on its inner side (Figure~\ref{fig:wss-sites}) \cite{ku1997blood,qiu2000compliant}.
-In a model of a coronary bend, the mean WSS on the inner wall was about half that on the outer wall, and it oscillated more over the cardiac cycle \cite{qiu2000compliant}.
-This slow, reversing flow along the inner wall is referred to as disturbed flow, and it grows stronger the tighter the bend and the higher the flow rate \cite{chiu2011disturbed,ku1997blood}.
+  \medskip
+  \begin{subfigure}[b]{0.33\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{content/background/figures/asakura1990_fig7a.png}
+    \caption{}
+    \label{fig:wss-sites-flow-bifurcation}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.63\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{content/background/figures/asakura1990_fig12a.png}
+    \caption{}
+    \label{fig:wss-sites-flow-bend}
+  \end{subfigure}
+  \caption{Sites of low WSS in post-mortem human coronary arteries. (a, b) The walls of a bifurcation and of
+    bends; the outer walls (hips) of the bifurcation are its lateral walls. (c, d) Particle paths in steady flow
+    through (c) the left main bifurcation of an 18-year-old and (d) bends of the RCA of a 61-year-old. At the hips
+    in (c) and the inner wall of the bend in (d), the flow separates from the wall (S) and turns back, and the WSS
+    was low. From Asakura and Karino \cite{asakura1990flow}, Figs.~4, 7A and 12A, \copyright~1990 American Heart
+    Association.}
+  \label{fig:wss-sites}
+\end{figure}
 
-At a bifurcation, the parent vessel splits at a ridge, referred to as the flow divider.
-The fastest-moving blood continues onto the flow divider, where the WSS is high \cite{zarins1983carotid,antoniadis2015bifurcation}.
-In contrast, the flow is disturbed along the lateral walls, the walls of the daughter branches that face away from the flow divider \cite{asakura1990flow,antoniadis2015bifurcation}.
-The extent of this region depends mainly on the share of the parent flow that enters the side branch \cite{antoniadis2015bifurcation}.
-The flow divider is largely spared from plaque \cite{asakura1990flow,vandergiessen2009bifurcation,nakazawa2010pathological}.
+In a straight artery, the WSS is the same all around the wall \cite{chatzizisis2007ess}.
+In a bending artery, the fastest blood is carried outward, which raises the WSS on the outer wall and lowers it on the inner wall.
+This slower flow is prone to recirculation, especially in tighter bends and at higher flow rates \cite{ku1997blood}.
+The inner wall of bends are therefore more plaque prone \cite{asakura1990flow}.
 
+At a bifurcation, the fastest blood continues onto the wall between the two daughter branches \cite{ku1997blood}.
+Along the outer wall of each branch (the lateral wall), the flow slows and recirculates, making the WSS low and oscillatory \cite{chatzizisis2007ess}.
+Plaque therefore forms mainly on the lateral walls \cite{asakura1990flow}.
+
+Figure~\ref{fig:wss-sites} shows the recirculating flow at both sites in post-mortem human coronary arteries.

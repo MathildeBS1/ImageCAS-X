@@ -1,13 +1,24 @@
 % Visual analysis at baseline and follow-up: what was read. The cohort criteria and outcome are in
-% methodology/05a_population_outcome.tex (sec:method-population); where incident plaque developed is in
-% results/00_cohort.tex (sec:results-cohort), moved there 2026-10-31.
-\section{Visual Analysis and Patient Characteristics}
+% methodology/04_statistical_model.tex (sec:method-population); where incident plaque developed is in
+% results/01_cohort.tex (sec:results-location).
+% 2026-11-26 (user: "the visual analysis only need one sis or the other, we dont care about plaque type"): cut the
+%   plaque type, the high-risk features, the SSS and the non-HDL clause, none of which any analysis uses. SIS alone
+%   defines the cohort (sec:method-population). The "unread segments filled with none / read flag" sentence replaced
+%   by the fact it served: every baseline scan was read, so SIS 0 is a read plaque-free scan. Added the whole-scan
+%   evaluability flag (FU ct_cag_uneval or ct_cag_incomplete, cohort_tables.FU_QUALITY), which the follow-up
+%   image-quality exclusion uses. Risk factors: the six SCORE2 factors at baseline, the covariates of both models.
+% 2026-11-29 (user): the scans were analysed by six physicians at Rigshospitalet, each scan by one of them.
+% 2026-11-29: checked against the BL/FU header lists. Both have ct_cag_<segment>_stenosis for the same 17 segments
+%   (BL 1,801 filled, FU 1,798). Evaluability: BL ct_cag_<segment>_eval (17); FU has none per segment, only per
+%   artery (ct_cag_{lm,lad,cx,rca}_uneval) and per scan (ct_cag_uneval). CHECK: the three without FU grades
+%   (state in sec:results-flow).
+% 2026-11-29 (user): cut "All 1,801 baseline scans were read, so a SIS of zero marks a scan read as free of plaque."
+%   Reason it was there: Kit's BL file fills unread segments with "none" (ct_cag_na_to_none_n), so SIS 0 alone could
+%   mean unread; ct_cag_visual_read shows all 1,801 BL scans were read, so SIS 0 is a read plaque-free scan.
+\subsection{Visual Analysis and Patient Characteristics}
 \label{sec:data-plaque-location}
 
-Every baseline and follow-up CCTA was analysed visually.
-\clarify{how and by whom the visual analysis was made.}
-For each of the 17 coronary segments, the reader recorded the stenosis grade (none, minimal, mild, moderate, severe, or occlusion), the plaque type (calcified, mostly calcified, mostly non-calcified, or non-calcified), high-risk plaque features, and evaluability.
-The reads were summarised per participant in the segment involvement score (SIS) and the segment stenosis score (SSS), counting the segments with plaque and summing the stenosis grades, respectively.
-In the delivered baseline table, segments without a grade are filled with none, and whether a scan was read is recorded in a separate flag; all 1,801 baseline scans were read.
-
-All SCORE2 risk factors \cite{score2_2021} were also recorded at both visits: age, sex, current smoking, systolic blood pressure, and total and high-density lipoprotein (HDL) cholesterol, from which non-HDL cholesterol is derived.
+Every baseline and follow-up CCTA was analysed visually by one of six \clarify{Cardiologists or radiologists} at Rigshospitalet, Copenhagen.
+For each of the 17 coronary segments, the reader recorded the stenosis grade (none, minimal, mild, moderate, severe, or occlusion).
+Whether the scan could be evaluated was recorded per segment at baseline, and per artery and for the whole scan at follow-up.
+The six SCORE2 risk factors \cite{score2_2021} were recorded at the baseline visit: age, sex, current smoking, systolic blood pressure, total cholesterol and high-density lipoprotein (HDL) cholesterol.

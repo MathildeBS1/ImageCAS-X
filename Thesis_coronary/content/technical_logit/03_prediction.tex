@@ -1,0 +1,72 @@
+% LOGIT VERSION (side copy, 2026-11-28): copy of content/technical/03_prediction.tex with "hazard ratios" ->
+% "odds ratios"; otherwise unchanged (the measures do not depend on the link). Header of the original below.
+% Technical Background, section 3 of the chapter: predictive performance. Written 2026-11-28 after the
+% supervisor's notes (Thesis_coronary/statistical_guide.md: association and prediction are two questions;
+% prediction is judged out of sample). First a subsection at the end of 01_glm.tex, moved here the same
+% day (user) since it applies to the risks of both the GLM and the GLMM (02_glmm.tex ends on the risk of
+% a new cluster). Pointed back to by Methods sec:method-added-value. General method only, no settings
+% (10 folds, split by person, 50 repeats are in the Methods).
+% Source: steyerberg2010performance (papers/Steyerberg.pdf, NIH author manuscript, read 2026-11-28).
+%   Sec. 3 "Overall performance measures": predictive performance "requires either new data or
+%   cross-validation"; Sec. 6: "Any performance measure should be estimated with correction for
+%   optimism, as can e.g. be achieved with cross-validation or bootstrap resampling".
+%   Sec. 3 "Discrimination" + Table 1: c is a "rank order statistic", "Interpretation for a pair of
+%   patients with and without the outcome". The probability wording is the standard reading of that
+%   pair interpretation, not a quote.
+%   Sec. 3 "Calibration": intercept a = "predictions are systematically too low or too high
+%   ('calibration-in-the-large')", slope b "should be 1", "b smaller than 1, reflecting overfitting".
+%   Table 1: slope = "Regression slope of linear predictor"; Steyerberg works with logistic models,
+%   where the linear predictor is the logit of the risk. "Logistic regression on the logit of the
+%   predicted risk" is from the code (progression_who_pooled.metrics, cal_intercept: intercept with
+%   logit(p) as offset), uncited. "Too extreme" is our reading of a slope below 1, uncited.
+%   Sec. 3: Brier = (Y - p)^2, "quadratic scoring rule"; log score Y log p + (1 - Y) log(1 - p);
+%   "overall performance measures compose of ... discrimination and calibration", Table 1 "Captures
+%   calibration and discrimination aspects".
+% NOT IN STEYERBERG: the term "proper scoring rule" (the supervisor's term). Left out of the text;
+%   CITATION WANTED if it is added (e.g. Gneiting and Raftery 2007; the Harrell blog in the repo root
+%   names Brier and log score "proper accuracy scores" but is a blog).
+% Notation: eq:tech-loglik from 01_glm.tex. No K (taken by FPCA for the number of components).
+% 2026-11-28 (user: "slightly more academic", plan jolly-watching-wozniak): Steyerberg's own terms used, checked in
+%   papers/Steyerberg.pdf: optimism (Sec. 6), discrimination, calibration as agreement, calibration-in-the-large,
+%   quadratic and logarithmic scoring rule (Sec. 3). Ordered discrimination, calibration, overall (Steyerberg's
+%   three groups). "Randomly chosen" added to the C-statistic (standard reading, uncited). Claims and source unchanged.
+%   Then (user: /article-flow, "prefer one sentence over two"): 11 -> 9 sentences. Second sentence opens on "This
+%   agreement" (picks up the first); discrimination described, then named; calibration intercept and slope in one
+%   sentence (slope 1 implied by "falls below 1 when too extreme"); the scoring-rule names folded into the Brier /
+%   log loss sentence. Claims and cites unchanged.
+% 2026-11-28 (user: everyday words, not "concerns"): "predictive performance concerns how well" -> "is how well", then "describes how well" (user did not like "is").
+% 2026-11-28 (user: not "optimistic"): "is optimistic on" -> "is overestimated on" (Steyerberg Sec. 6 calls it optimism); "estimated by cross-validation" -> "assessed by" to avoid overestimated/estimated.
+% 2026-11-28 (user: the overestimation on fitted units is obvious): reason cut; the sentence states only that the
+%   agreement is assessed by cross-validation (Steyerberg Sec. 3: "requires either new data or cross-validation").
+% 2026-11-28 (user): inserted purpose clause ", to avoid overestimating it," (Steyerberg Sec. 6, optimism).
+% 2026-11-28 (user): C = area under the ROC curve added. Steyerberg Sec. 3: "For a binary outcome, c is identical to the
+%   area under the Receiver Operating Characteristic (ROC) curve" (stated for generalized linear regression models).
+% 2026-11-28 (user): calibration defined as agreement (Steyerberg Sec. 3, p. 4: "agreement between observed outcomes
+%   and predictions"); the intercept/slope sentence moved to the presentation notes (entry 3), its cite kept here.
+% 2026-11-28 (user: Brier / log loss sentence unclear): split in three, formulas added (Brier (Y - p)^2 and the log
+%   score are in Steyerberg Sec. 3); "lower for better risks" is the standard reading of both, uncited.
+%   Then (user: concise, "overall performance is ..."): three sentences -> two, then one (user: "overall performance is measured by the Brier score").
+%   Then (user: more human ending, easy on first read): ending split off as its own sentence.
+%   Then (user: keep both scores, add a short reason): log loss = the log-likelihood the fit maximises (01_glm.tex,
+%   after eq:tech-loglik). For the GLMM the fit maximises the marginal likelihood, so this holds exactly for the GLM.
+%   Then (user): log loss dropped, Brier only, with how squaring penalises a confidently wrong risk (worked numbers
+%   are arithmetic, uncited). Methods 04 line 324, results/03_models.tex and progression_who_pooled.py still list
+%   the log loss: align them.
+%   Then (user: one line): penalty and discrimination/calibration in one sentence; worked numbers dropped.
+% 2026-11-28 (user: cut by 30%): 277 -> 197 words. Optimism reason folded into the cross-validation
+%   sentence, discrimination named through the C-statistic, the agreement wording of calibration dropped (the
+%   opener says it), scoring-rule names dropped. Claims and cites unchanged.
+
+\section{Predictive Performance}
+\label{sec:tech-prediction}
+
+The LR test and the odds ratios show whether the covariates are associated with the outcome, while predictive performance describes how well the predicted risks agree with the observed outcomes.
+This agreement is overestimated on the units the model was fitted to, so it is assessed by cross-validation, which predicts the risks of each fold from the model fitted to the other folds \cite[Sections~3 and~6]{steyerberg2010performance}. 
+
+Discrimination describes how well the predicted risks separate units with and without the event, and is summarised by the C-statistic.
+The C-statistic equals the area under the receiver operating characteristic (ROC) curve and is the probability that a randomly chosen unit with the event has a higher predicted risk than one without it \cite[Section~3, Table~1]{steyerberg2010performance}.
+
+Calibration describes how well the predicted risks agree with the observed event rates, and is summarised by a logistic regression of the outcome on the logit of the predicted risk \cite[Section~3]{steyerberg2010performance}.
+
+Overall performance is measured by the Brier score, which is the mean squared difference between the outcome and the predicted risk, $\frac{1}{n}\sum_i (y_i - p_i)^2$.
+Squaring the differences penalises confidently wrong risks the most, and the score reflects discrimination and calibration together \cite[Section~3, Table~1]{steyerberg2010performance}.

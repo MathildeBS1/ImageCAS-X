@@ -1,0 +1,117 @@
+% 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
+% Results 02: reliability of the geometric features (outline 2026-11-25, user). Mirrors sec:method-validity
+% (Methods 03_measurement_quality): the counts, bias, limits and ICCs that Methods leaves to Results.
+% The Medis comparison lies outside the plaque-free cohort; the first sentence of the subsection says so.
+\section{Reliability of the Geometric Features}
+\label{sec:results-validity}
+
+\subsection{Comparison with Medis}
+\label{sec:results-medis}
+% Tables added 2026-11-25 (user: one table per feature, so they are easier to understand). Numbers from
+%   CGPS_data/thesis_final/medis_compare.md as in the working tree on 2026-11-25 (main rows: full Medis artery, same-vessel
+%   check passed; angle and asymmetry on aligned participants), rounded to the shown digits. Curvature in 10^-3 mm^-1.
+%   2026-11-25 (user: way fewer columns): cut the tracer and Medis means (SD) and the limits of agreement; the
+%   columns are the three measures Methods names (bias, SD of the differences, ICC) and the pairs.
+% 2026-11-25 (user: make the swap): the SD of the differences replaced by the limits of agreement (bias +- 1.96 SD),
+%   now defined in sec:method-medis-pairs. CHECK: Bland and Altman 1986, no PDF in papers/ and no bib entry.
+% CAREFUL: Methods (sec:method-medis-pairs) names the bias, the SD of the differences and the ICC only. Not yet in
+%   Methods: the bootstrap CI, the
+%   full-artery rule, the same-vessel check and the shared stretch (shared_curvature). Add them there or cut here.
+% 2026-11-25 (user): curvature reported only over the shared stretch; the whole-artery rows cut (they stay in
+%   medis_compare.md). The shared-stretch numbers are unchanged; check them against the next server run.
+% Left out: the same-vessel sensitivity rows, the distance between the two O, the LAD and LCx diameters (their
+%   ICCs in the .md are on 267 and 55 pairs, not the 39 asymmetry pairs), ICC(A,1) (user, 2026-11-21).
+% 2026-11-25 (user: concise, like the known-groups section): prose written, result only. Bland-Altman plots from
+%   medis_compare.py and the examples from medis_figures.py (*_view.py --examples: the largest difference and the
+%   closest agreement), all in figures/reliability/. "The differences were larger in the more curved arteries" is
+%   read off the curvature plot, not tested.
+% 2026-11-26 (user): the three agreement tables combined into one (tab:results-medis), units in the caption.
+% 2026-11-26 (user): no confidence intervals for the bias and the ICC, in the tables or the text (the bootstrap
+%   CIs stay in medis_compare.md).
+% 2026-11-26 (user): the Bland-Altman figure moved to Appendix app:medis-ba (appendix/hypertension_arteries.tex);
+%   the text points to it once, and to the curvature panel for the sentence read off it.
+
+The curvature could be compared in 424 LADs, 346 LCx arteries and 414 RCAs (Table~\ref{tab:results-medis}).
+CoronaryExplorer gave a higher curvature than Medis in all three arteries, by $5.3 \times 10^{-3}$\,mm$^{-1}$ on average and most in the LAD.
+The differences were larger in the more curved arteries (Figure~\ref{fig:results-ba-curvature}).
+The ICC was 0.94 in the LAD, 0.96 in the LCx and 0.95 in the RCA.
+
+The bifurcation angle could be compared in 344 participants (Table~\ref{tab:results-medis}).
+The bias was 1.1\textdegree{}, but single pairs differed by up to about 20\textdegree{} in either direction, and the ICC was 0.92.
+
+The LAD/LCx asymmetry could be compared in only 39 participants, all with plaque at the LM bifurcation (Table~\ref{tab:results-medis}).
+The bias of $|a|$ was 0.021, and the ICC was 0.65, lower than for the other two features.
+For the signed asymmetry $a$, the ICC was 0.83.
+
+The Bland--Altman plots of the three features are in Appendix~\ref{app:medis-ba}.
+For each feature, the pair with the largest difference and the pair with the closest agreement are shown in Appendix~\ref{app:medis-examples}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Agreement of the geometric features between CoronaryExplorer and Medis. Differences are CoronaryExplorer minus Medis. Limits of agreement as defined in Section~\ref{sec:method-medis-pairs}. Curvature is averaged over the part of the artery that both centerlines cover, less 5\,mm at each end, in $10^{-3}$\,mm$^{-1}$; the angle is in degrees. The model uses $|a|$; $a = \ln(D_{\mathrm{LCx}}/D_{\mathrm{LAD}})$ is shown for comparison. All 39 participants with the asymmetry have plaque at the LM bifurcation.}
+  \label{tab:results-medis}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrccc@{}}
+    \toprule
+    & Pairs & Bias & Limits of agreement & ICC(3,1) \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{Curvature}} \\
+    \quad LAD & 424 & 7.1 & $-4.8$ to 19.0 & 0.94 \\
+    \quad LCx & 346 & 4.9 & $-6.9$ to 16.7 & 0.96 \\
+    \quad RCA & 414 & 3.7 & $-4.9$ to 12.3 & 0.95 \\
+    \quad All arteries & 1,184 & 5.3 & $-5.9$ to 16.4 & 0.95 \\
+    \addlinespace
+    Bifurcation angle & 344 & 1.1 & $-18.7$ to 20.8 & 0.92 \\
+    \addlinespace
+    \multicolumn{5}{@{}l}{\emph{LAD/LCx asymmetry}} \\
+    \quad $|a|$ & 39 & 0.021 & $-0.167$ to 0.209 & 0.65 \\
+    \quad $a$ & 39 & 0.009 & $-0.213$ to 0.231 & 0.83 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Known Groups}
+\label{sec:results-known-groups}
+% Written 2026-11-25 (user: Aida results style, result only, no discussion or conclusion, concise). Numbers from
+%   CGPS_data/thesis_final/dominance_check.md and hypertension_curvature.md, both copied from the server 2026-11-25
+%   14:19 and checked against the plots in figures/ (n and p agree). Plots one dot per participant, allowed off the
+%   server (user, 2026-11-25).
+% Left out: the AUC (Methods does not describe it), |a| by dominance (no expected direction, dominance_check.md),
+%   the people left out of the hypertension groups (581 status changed, 19 borderline, 12 missing; belongs with the
+%   flow if anywhere), the per-artery ORs (estimates only; the panels are in the appendix).
+% 2026-11-25 (user: less detailed): cut the group means and SDs of a (the figure shows medians), the medians of the
+%   three-artery average in SD units, and the per-artery medians (now one pointer to the appendix).
+% CAREFUL: Methods (sec:method-validity-groups) gives the expected directions but not the statistics: the bootstrap
+%   CI and one-sided permutation test of left - right, the z-scored average of the three arteries, and the logistic
+%   regression adjusted for age, sex and BSA. They are named here in the result sentences; move them to Methods.
+\providecommand{\clarify}[1]{\textcolor{red}{\textbf{Clarification needed:} #1}}
+
+The LAD/LCx asymmetry feature could be calculated for 730 right-dominant, 74 co-dominant and 76 left-dominant participants (Figure~\ref{fig:results-dominance}).
+The mean asymmetry is 0.179 higher in left- than in right-dominant hearts (95\% CI 0.137 to 0.220), with a one-sided permutation $p$-value of $5.0 \times 10^{-4}$, and co-dominant hearts lie between the two.
+This difference lies in the LCx.
+The LCx diameter is 0.59\,mm larger in left-dominant hearts (95\% CI 0.44 to 0.74\,mm), while the LAD diameter differs by 0.04\,mm (95\% CI $-0.10$ to 0.18\,mm).
+
+\begin{figure}[!ht]
+  \centering
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{content/results/figures/reliability/dominance_scatter_clean.png}
+    \caption{LAD/LCx asymmetry by dominance.}
+    \label{fig:results-dominance}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{content/results/figures/reliability/hypertension_curvature_combined.png}
+    \caption{Curvature by hypertension.}
+    \label{fig:results-hypertension}
+  \end{subfigure}
+  \caption{Known-groups comparisons in the plaque-free cohort, one dot per participant, with the median and interquartile range of each group in black. (a) LAD/LCx asymmetry $a$ by coronary dominance, with the dashed line at $a = 0$. The $p$-value is from a one-sided permutation test of left- against right-dominant hearts. (b) Mean curvature in normotensive participants and participants with long-standing hypertension. The curvature of each artery was converted to SD units over the participants in the comparison and averaged over the LAD, LCx and RCA. The $p$-value is one-sided and comes from the odds ratio per SD in a logistic regression adjusted for age, sex and body surface area.}
+  \label{fig:results-known-groups}
+\end{figure}
+\FloatBarrier
+
+The curvature feature could be calculated for 91 normotensive participants and 312 participants with long-standing hypertension (Figure~\ref{fig:results-hypertension}).
+Adjusted for age, sex and body surface area, the odds ratio of long-standing hypertension per SD of the curvature averaged over the three arteries is 2.34 (95\% CI 1.67 to 3.27), with a one-sided $p$-value of $3.9 \times 10^{-7}$.
+The curvature of each artery is also higher with long-standing hypertension (Appendix~\ref{app:hypertension-arteries}).

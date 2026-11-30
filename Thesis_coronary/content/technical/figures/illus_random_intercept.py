@@ -2,13 +2,21 @@
  Three people with the same covariates differ only in
 their random intercept b_i ~ N(0, sigma_b^2). The intercept shifts eta, multiplies the
 hazard by exp(b_i), and so changes how fast the cumulative risk F(t) = 1 - exp(-H(t))
-rises. Made-up curves. Colours from figure_colours.py (scheme "caroline")."""
+rises. 2026-11-26: the third panel (risk over time) replaced by the risk by T as a curve over b, on which the
+three people lie, with the fitted bell N(0, sigma_b_hat^2) behind it; when b is unknown, as for a new
+cluster, their product (shaded) integrates to the predicted risk (merged with the former 13_illus_new_cluster).
+Made-up curves. Colours from figure_colours.py (the active scheme)."""
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.colors import to_rgb
 from matplotlib.patches import FancyBboxPatch
-from figure_colours import CAROLINE as C
+import sys
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent
+sys.path.insert(0, str(OUT.parents[2] / "setup"))
+from figure_colours import ROLES as C  # noqa: E402
 
 mpl.rcParams.update({
     "font.family": "serif", "font.serif": ["cmr10"],
@@ -27,7 +35,7 @@ def darken(hex_, a=0.3):
     return tuple((1 - a) * c + a * np.array(to_rgb(C["text"])))
 
 
-W, H = 6.3, 2.5
+W, H = 6.3, 2.6
 fig = plt.figure(figsize=(W, H))
 L, R, GAP = 0.015, 0.985, 0.02
 pw = (R - L - 2 * GAP) / 3
@@ -45,7 +53,8 @@ def panel(k):
     bg.add_patch(FancyBboxPatch((x0, PB), pw, PT - PB, transform=fig.transFigure,
                  boxstyle="round,pad=0,rounding_size=0.025", fc=tint(C["neutral"], 0.08),
                  ec=tint(C["neutral"], 0.30), lw=0.8, mutation_aspect=W / H))
-    return fig.add_axes([x0 + 0.04, 0.12, pw - 0.04 - 0.045, 0.64])
+    h = PT - PB
+    return fig.add_axes([x0 + 0.04, PB + 0.12 * h, pw - 0.04 - 0.045, 0.64 * h])
 
 
 def bare(ax, yaxis=True):
@@ -104,34 +113,41 @@ for b, col in people:
 ax.text(0.035, 1.0, r"$h(t)$", transform=ax.transAxes, ha="left", va="center")
 ax.text(1.0, -0.05, r"$t$", transform=ax.transAxes, ha="center", va="top")
 
-# ---------- 3: cumulative risk F(t) = 1 - exp(-H(t)) ----------
+# ---------- 3: the risk by T over b, and its average over the fitted bell ----------
 ax = panel(2)
 bare(ax)
-ax.set_xlim(0, 1.22 * T); ax.set_ylim(0, 1.18)
-H0 = 0.35 * t + 0.9 * t ** 2.6 / 2.6
-H0 *= 0.7 / np.interp(T, t, H0)                # reference: H(T) = 0.7, F(T) about 0.5
-guide(ax, [0, 1.18 * T], [1, 1])
-guide(ax, [T, T], [0, 1.08])
-for b, col in people:
-    F = 1 - np.exp(-np.exp(b) * H0)
-    ax.plot(t, F, color=col, lw=1.5, zorder=3)
-    ax.plot([T], [np.interp(T, t, F)], "o", ms=5, color=col, mec="white", mew=0.9, zorder=5)
-ax.text(-0.03 * 1.22 * T, 1, r"$1$", ha="right", va="center")
-ax.text(T, -0.05 * 1.18, r"$T$", ha="center", va="top")
-yhi = 1 - np.exp(-np.exp(bd) * np.interp(T, t, H0))       # the high person's value at T
-guide(ax, [0, T], [yhi, yhi])
-ax.text(-0.03 * 1.22 * T, yhi, r"$p_i$", ha="right", va="center")
-
-ax.text(1.0, -0.05, r"$t$", transform=ax.transAxes, ha="center", va="top")
+ax.set_xlim(-2.6, 2.6); ax.set_ylim(0, 1.18)
+HT = 0.13                                      # cumulative hazard by T at b = 0: risk 0.12 (made up)
+bb = np.linspace(-2.4, 2.4, 400)
+risk_b = 1 - np.exp(-np.exp(bb) * HT)          # risk by T for each b
+bell = np.exp(-bb ** 2 / (2 * sb ** 2))        # the fitted bell N(0, sigma_b_hat^2), drawn to height 1
+w = bell / np.trapezoid(bell, bb)
+pred = float(np.trapezoid(risk_b * w, bb))
+ax.fill_between(bb, 0, bell * 0.6, color=tint(C["neutral"], 0.45), lw=0)
+ax.plot(bb, bell * 0.6, color=darken(C["neutral"], 0.3), lw=1.0)
+prod = bell * risk_b
+ax.fill_between(bb, 0, prod / prod.max() * 0.35, color=tint(C["main"], 0.55), lw=0)  # bell x risk, rescaled
+ax.plot(bb, risk_b, color=C["text"], lw=1.4, zorder=3)
+for b, col in people:                          # the three people of the first two panels, marked as on the left
+    yb = 1 - np.exp(-np.exp(b) * HT)
+    guide(ax, [b, b], [0, yb])
+    ax.plot([b], [yb], "o", ms=5, color=col, mec="white", mew=0.9, zorder=5)
+guide(ax, [-2.6, 2.5], [1, 1])
+ax.text(-2.75, 1, r"$1$", ha="right", va="center")
+ax.text(2.6, -0.06, r"$b$", ha="center", va="top")
+ax.text(0, -0.10, r"$0$", ha="center", va="top")
+ax.text(-2.5, 0.66, r"fitted $\mathcal{N}(0, \hat\sigma_b^2)$", ha="left", va="bottom", fontsize=8,
+        color=darken(C["neutral"], 0.3))
+ax.text(1.0, 0.86, rf"predicted risk: {pred:.2f}", ha="center", va="center", fontsize=8.5,
+        color=darken(C["main"], 0.4))
 
 # formulas in a band above the axes
 FY = PT - 0.085
 forms = [r"$\eta_i = \beta_0 + {\sum}_k\, \beta_k x_{ik} + b_i$",
          r"$h_i(t) = h_0(t)\,\exp(\eta_i)$",
-         r"$p_i = 1-\exp\{-H_i(T)\}$"]
+         r"$p_i(b) = 1-\exp\{-e^{b} H_i(T)\}$"]
 for k, f in enumerate(forms):
     fig.text(L + k * (pw + GAP) + pw / 2, FY, f, ha="center", va="center",
              fontsize=9.5, linespacing=1.5)
 
-fig.savefig("illus_random_intercept.pdf")
-fig.savefig("illus_random_intercept.png", dpi=200)
+fig.savefig(OUT / "05_illus_random_intercept.pdf")

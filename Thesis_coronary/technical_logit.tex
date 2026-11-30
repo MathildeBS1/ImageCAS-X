@@ -1,0 +1,22 @@
+% Standalone build of the LOGIT VERSION of the Technical Background (2026-11-28; plan hidden-cooking-mango),
+% for comparison with the cloglog chapter in main.tex. Not part of the submission.
+% Build: pdflatex technical_logit && biber technical_logit && pdflatex technical_logit (x2).
+% Pointers to the appendices (app:glmm) print as ?? here, since the appendices are not input.
+\documentclass[10pt,twoside,openright]{book}
+\input{setup/project}
+\input{setup/preamble}
+\usepackage[paperwidth=176mm,paperheight=250mm,inner=25.75mm,outer=20.1mm,top=35mm,bottom=31mm,headheight=12pt,headsep=20pt]{geometry}
+\input{setup/dtustyle}
+\draftnotesfalse
+\begin{document}
+\mainmatter
+\pagestyle{fancy}
+\setcounter{chapter}{3}% numbered as in main.tex (Chapter 4)
+\chapter{Technical Background}
+\label{ch:technical}
+\input{content/technical_logit/01_glm}
+\input{content/technical_logit/02_glmm}
+\input{content/technical_logit/03_prediction}
+\input{content/technical_logit/04_fpca}
+\printbibliography[heading=bibintoc]
+\end{document}

@@ -1,0 +1,28 @@
+% 2026-11-30 (user: "remove link choice and all cloglog"): logit link since 2026-11-30, so hazard ratio -> odds
+%   ratio (and cloglog -> logit) in the text of this file.
+% Results 03: association with incident coronary plaque (outline 2026-11-25, user). Mirrors sec:method-models.
+% Main result first (the two LR tests and the HRs), the secondary added predictive value after.
+% The bifurcation GLM is not in the code yet (root CLAUDE.md, Open).
+% 2026-11-26 (user): the hazard-ratio table states the size of 1 SD of each feature in its own unit, so the per-SD
+%   hazard ratios can be read where they are reported (moved from sec:results-features). CHECK: the SD the code
+%   standardises with (over the participants of each model) against the SDs of tab:results-features (over the 966).
+% OPEN: the within-person C and the segment intercepts (root CLAUDE.md, the "where" read of the curvature
+%   model) are not described in Methods 04; add them there or leave them out here.
+\section{Association with Incident Coronary Plaque}
+\label{sec:results-models}
+
+\subsection{Bifurcation Model}
+\label{sec:results-bifurcation}
+\todonote{Participants and events; likelihood ratio test (2 df); odds ratios per SD of the angle and $|a|$ with 95\% CI, each with the size of 1 SD in its own unit (e.g.\ 1 SD = \mock{28.9}\textdegree). Source: not written yet.}
+
+\subsection{Curvature Model}
+\label{sec:results-curvature}
+\todonote{Participants, segments and events; likelihood ratio test (1 df); odds ratio per SD of curvature with 95\% CI, with the size of 1 SD (SD within segment, so one value per segment, or a pointer to Table~\ref{tab:results-features}). Table of the risk-factor odds ratios of both models, base and extended. Source: \texttt{progression\_who\_pooled.py}.}
+
+\subsection{Added Predictive Value}
+\label{sec:results-added-value}
+\todonote{Difference in C-statistic, calibration slope and intercept, Brier score and log loss (mean, 2.5th and 97.5th percentiles over 50 repeats); back-to-back histograms of the cross-validated risks.}
+
+\subsection{Secondary and Sensitivity Analyses}
+\label{sec:results-sensitivity}
+\todonote{Curvature $\times$ artery: three odds ratios per SD with 95\% CI. Both models refitted with the outcome restricted to mild or worse plaque.}
