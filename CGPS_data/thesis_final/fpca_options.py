@@ -35,6 +35,17 @@ Measures of each set-up:
   roughness   of components 1 to 3: the mean sum of squared second differences of the unit-length eigenfunction
               (0 for a straight line; grows with wiggles), to tell broad shapes from noise.
 
+Pooling check (2026-12-04, user: "we should have all the main arteries like the curvature model", then "yes" to a
+check before pooling): could one FPCA serve all nine segments of the curvature GLMM? For each segment, the curves
+(segment ends aligned, each minus its own mean) minus the segment's mean shape, so the shape a segment has by design is
+removed and only how participants deviate from it remains. Three FPCAs of these deviations: the segment's own, one
+pooled over all nine segments, one pooled over the three segments of its artery. Per segment: captured, the variance
+the pooled first K components hold in that segment as a % of what its own first K hold (100: pooling loses nothing),
+and for each own component its length inside the span of the pooled first K (1: fully described by them). Stability of
+the pooled FPCAs as above, but resampling participants, so all segments of a participant enter a sample together.
+Run for every smoothing level; the figure (fpca_pooling, --pool-smooth) overlays per artery and component the nine
+own components (proximal yellow, mid pink, distal purple, the colours of the thesis) on the pooled ones.
+
 How to choose (also printed in the report): smoothing always raises the FVE, since it removes variation no component
 can hold, so the FVE alone favours the most smoothing. Prefer the simplest set-up whose first components are
 stable and broad, and smooth only as much as needed for that; a smoothing SD at or below the 5 mm chord changes the
@@ -91,7 +102,7 @@ def curves(profiles, unit, align, sd, tau=None):
     """Grid matrix of one set-up over the profiles [(pos, kappa, pm, md), ...] of one artery, and the n left out.
     unit: 'artery' or a part index 0/1/2; tau: the landmark t of the two boundaries (cohort means)."""
     rows, left = [], 0
-    for pos, kappa, pm, md in profiles:
+    for pos, kappa, pm, md, *_ in profiles:
         k = smooth(pos, kappa, sd)
         if unit == "artery":
             if not usable(pos):
@@ -116,7 +127,7 @@ def curves(profiles, unit, align, sd, tau=None):
 
 def landmark_tau(profiles):
     """Cohort mean of the uniform t of the two boundaries over the usable profiles."""
-    t = [((pm - p[0]) / (p[-1] - p[0]), (md - p[0]) / (p[-1] - p[0])) for p, _, pm, md in profiles
+    t = [((pm - p[0]) / (p[-1] - p[0]), (md - p[0]) / (p[-1] - p[0])) for p, _, pm, md, *_ in profiles
          if usable(p) and p[0] < pm < md < p[-1]]
     return tuple(np.mean(t, axis=0))
 
@@ -164,6 +175,92 @@ def evaluate(profiles, boot):
     return out, tau
 
 
+# ---------------------------------------------------------------- pooling check (pure, tested by --check)
+
+SEGMENTS = [(a, part) for a in ct.ARTERIES for part in range(3)]
+
+
+def seg_grids(P, sd):
+    """{(artery, part): (grid matrix, participant ids)} of the segment curves (ends aligned) at smoothing sd."""
+    out = {}
+    for a, part in SEGMENTS:
+        rows, ids = [], []
+        for i, prof in enumerate(P[a]):
+            X, _ = curves([prof], part, "ends", sd)
+            if len(X):
+                rows.append(X[0])
+                ids.append(prof[4] if len(prof) > 4 else f"{a}{i}")
+        out[(a, part)] = (np.array(rows).reshape(-1, cc.GRID_N), np.array(ids, dtype=object))
+    return out
+
+
+def deviations(X):
+    """Each curve minus its own mean, then minus the mean of these curves (the segment's mean shape)."""
+    C = X - X.mean(axis=1, keepdims=True)
+    return C - C.mean(axis=0)
+
+
+def top(D, k):
+    """(first k eigenvectors as rows, all eigenvalues) of the covariance of the rows of D (already centred)."""
+    lam, V = np.linalg.eigh(D.T @ D / max(len(D) - 1, 1))
+    o = np.argsort(lam)[::-1]
+    V = V[:, o].T[:k]
+    return V * np.where(V[:, :1] < 0, -1.0, 1.0), np.clip(lam[o], 0, None)
+
+
+def pooled_stability(grids, keys, boot, seed=0):
+    """Median largest |cos| of each of the first KMAX pooled components over bootstrap samples of participants
+    (all segments of a sampled participant enter together; mean shapes re-estimated per sample), and K stable."""
+    V = top(np.vstack([deviations(grids[s][0]) for s in keys]), KMAX)[0]
+    ids = np.unique(np.concatenate([grids[s][1] for s in keys]))
+    rng = np.random.default_rng(seed)
+    cos = np.empty((boot, KMAX))
+    for b in range(boot):
+        n_of = dict(zip(*np.unique(rng.choice(ids, len(ids)), return_counts=True)))
+        D = []
+        for s in keys:
+            X, sid = grids[s]
+            rep = np.array([n_of.get(i, 0) for i in sid], dtype=int)
+            if rep.sum() > 1:
+                D.append(deviations(np.repeat(X, rep, axis=0)))
+        Vb = top(np.vstack(D), 2 * KMAX)[0]
+        cos[b] = np.abs(V @ Vb.T).max(axis=1)
+    med = np.median(cos, axis=0)
+    return med, int(np.argmin(np.r_[med >= STABLE, False]))
+
+
+def pooling(grids, boot, k=None):
+    """Pooled over all segments and per artery: components, FVE, stability; per segment: own FVE, the % of its own
+    first k components' variance captured by each pooled set, and the length of each own component in their span."""
+    k = k or cc.K
+    ok = [s for s in SEGMENTS if len(grids[s][0]) >= 2 * cc.GRID_N]
+    D = {s: deviations(grids[s][0]) for s in ok}
+    sets = {"all": ok, **{a: [s for s in ok if s[0] == a] for a in ct.ARTERIES}}
+    pooled = {}
+    for name, keys in sets.items():
+        if not keys:
+            continue
+        V, lam = top(np.vstack([D[s] for s in keys]), k)
+        med, ks = pooled_stability(grids, keys, boot)
+        pooled[name] = {"V": V, "fve": lam[:k] / lam.sum(), "cos": med, "k_stable": ks, "segments": len(keys)}
+    seg = {}
+    for s in SEGMENTS:
+        if s not in D:
+            seg[s] = {"n": len(grids[s][0])}
+            continue
+        Vo, lam = top(D[s], k)
+        S = D[s].T @ D[s] / (len(D[s]) - 1)
+        own = lam[:k].sum()
+        m = {"n": len(D[s]), "V": Vo, "fve": lam[:k] / lam.sum()}
+        for name in ("all", s[0]):
+            if name in pooled:
+                Vp = pooled[name]["V"]
+                m[f"captured {name}"] = 100 * np.trace(Vp @ S @ Vp.T) / own
+                m[f"span {name}"] = np.linalg.norm(Vo @ Vp.T, axis=1)
+        seg[s] = m
+    return {"pooled": pooled, "segments": seg}
+
+
 # ---------------------------------------------------------------- server
 
 def artery_profiles(pid):
@@ -200,13 +297,13 @@ def collect(ids, workers=1):
 
 
 def by_artery(prof, meta):
-    """{artery: [(pos, kappa, pm, md), ...]} in participant order."""
+    """{artery: [(pos, kappa, pm, md, id), ...]} in participant order."""
     out = {a: [] for a in ct.ARTERIES}
     groups = dict(tuple(prof.groupby(["id", "artery"], sort=False)))
     for r in meta.itertuples(index=False):
         g = groups.get((r.id, r.artery))
         if g is not None:
-            out[r.artery].append((g["pos"].to_numpy(float), g["kappa"].to_numpy(float), r.pm, r.md))
+            out[r.artery].append((g["pos"].to_numpy(float), g["kappa"].to_numpy(float), r.pm, r.md, r.id))
     return out
 
 
@@ -242,6 +339,80 @@ def report(results, boot):
                      + ", ".join(f"{c:.2f}" for c in m["cos"]) + f" | {m['k_stable']} | {m['rough']:.3f} |")
         L.append("")
     return "\n".join(L)
+
+
+def pooling_report(pools, boot):
+    from cgps_stats import count
+    L = ["## Pooling check: one FPCA for all nine segments?\n",
+         ("Deviations from each segment's mean shape (the shape a segment has by design removed). Captured: variance "
+          "the pooled first 3 components hold in the segment, as a % of what its own first 3 hold. Span: length of "
+          "each own component inside the span of the pooled first 3 (1 = fully described by them). Pooled stability: "
+          f"{boot} bootstrap samples of participants. Segments with fewer than {2 * cc.GRID_N} curves are not used.\n"),
+         ("Reading: captured near 100% and span near 1 in every segment supports one pooled FPCA (K slopes in the "
+          "curvature model); high only against the artery's own pooled FPCA supports pooling per artery (3 K slopes); "
+          "low against both means the shapes are segment-specific.\n")]
+    for sd, P in pools.items():
+        L += [f"### Smoothing: {'none' if sd == 0 else f'{sd:g} mm'}\n",
+              "| pooled over | segments | FVE 1, 2, 3 (%) | median abs(cos) 1-5 | K stable |", "|---|---|---|---|---|"]
+        for name, m in P["pooled"].items():
+            L.append(f"| {'all nine segments' if name == 'all' else ct.ARTERY_LABEL[name]} | {m['segments']} | "
+                     + ", ".join(f"{100 * f:.1f}" for f in m["fve"]) + " | "
+                     + ", ".join(f"{c:.2f}" for c in m["cos"]) + f" | {m['k_stable']} |")
+        L += ["", "| segment | curves | own FVE 1, 2, 3 (%) | captured, all (%) | span 1, 2, 3, all | "
+                  "captured, artery (%) | span 1, 2, 3, artery |", "|---|---|---|---|---|---|---|"]
+        for a, part in SEGMENTS:
+            m = P["segments"][(a, part)]
+            name = f"{PART_NAMES[part]} {ct.ARTERY_LABEL[a]}"
+            if "V" not in m:
+                L.append(f"| {name} | {count(m['n'])} | too few curves | | | | |")
+                continue
+            L.append(f"| {name} | {count(m['n'])} | " + ", ".join(f"{100 * f:.1f}" for f in m["fve"])
+                     + f" | {m['captured all']:.0f} | " + ", ".join(f"{v:.2f}" for v in m["span all"])
+                     + f" | {m[f'captured {a}']:.0f} | " + ", ".join(f"{v:.2f}" for v in m[f"span {a}"]) + " |")
+        L.append("")
+    return "\n".join(L)
+
+
+def pooling_plot(P, folder, sd):
+    """Rows = arteries, columns = components: the own components of the three segments (proximal yellow, mid pink,
+    distal purple; sign turned to agree with the pooled one) over the pooled one (black) and the artery-pooled one
+    (grey dashed)."""
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    cc.setup_mpl()
+    t = np.linspace(0, 1, cc.GRID_N)
+    fig, axes = plt.subplots(len(ct.ARTERIES), cc.K, figsize=(6.3, 6.0), sharex=True, sharey=True)
+    for r, a in enumerate(ct.ARTERIES):
+        for k in range(cc.K):
+            ax = axes[r, k]
+            ax.axhline(0, color=MUTED, lw=0.5)
+            ref = P["pooled"]["all"]["V"][k] if "all" in P["pooled"] else None
+            for part in range(3):
+                m = P["segments"][(a, part)]
+                if "V" in m:
+                    v = m["V"][k] * (np.sign(m["V"][k] @ ref) or 1.0 if ref is not None else 1.0)
+                    ax.plot(t, v, color=cc.darken(SERIES[part], 0.1), lw=1.0)
+            if a in P["pooled"]:
+                v = P["pooled"][a]["V"][k]
+                ax.plot(t, v * (np.sign(v @ ref) or 1.0 if ref is not None else 1.0), color=INK2, lw=1.0,
+                        ls=(0, (3, 2)))
+            if ref is not None:
+                ax.plot(t, ref, color=INK, lw=1.4)
+            cc.style(ax)
+            if r == 0:
+                ax.annotate(f"Component {k + 1}", xy=(0, 1), xycoords="axes fraction", xytext=(0, 4),
+                            textcoords="offset points", ha="left", va="bottom", fontsize=9, color=INK)
+            if r == len(ct.ARTERIES) - 1:
+                ax.set_xlabel("Position along the segment, $t$", fontsize=8.5, color=INK2)
+        axes[r, 0].set_ylabel(ct.ARTERY_LABEL[a], fontsize=9, color=INK2)
+    h = [Line2D([], [], color=cc.darken(SERIES[i], 0.1), lw=1.0) for i in range(3)] + \
+        [Line2D([], [], color=INK, lw=1.4), Line2D([], [], color=INK2, lw=1.0, ls=(0, (3, 2)))]
+    fig.legend(h, ["proximal", "mid", "distal", "pooled, all nine", "pooled, this artery"], loc="lower center",
+               ncol=5, fontsize=7.5, frameon=False, bbox_to_anchor=(0.5, 0.0))
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    files = cc.save(fig, folder, "fpca_pooling")
+    plt.close(fig)
+    return files
 
 
 def plot(results, folder):
@@ -327,13 +498,40 @@ def check():
     flat = np.tile(np.linspace(0, 1, cc.GRID_N), (2, 1))
     assert roughness(flat) < 1e-12 and roughness(np.sin(20 * flat)) > roughness(np.sin(2 * flat))
 
+    rng = np.random.default_rng(7)  # same deviation modes in every segment, different mean shapes; then one odd artery
+    tt = np.linspace(0, 1, cc.GRID_N)
+    f1, f2 = np.sin(np.pi * tt) - np.sin(np.pi * tt).mean(), tt - 0.5
+    f2 = f2 - (f2 @ f1) / (f1 @ f1) * f1
+    odd = np.cos(4 * np.pi * tt) - np.cos(4 * np.pi * tt).mean()
+    f1, f2, odd = (v / np.linalg.norm(v) for v in (f1, f2, odd))  # unit shapes: the amplitudes set the variances
+    grids = {}
+    for i, (a, part) in enumerate(SEGMENTS):
+        n = 300
+        shape = np.cos((i + 1) * tt)  # mean shape by design, different per segment
+        mode, amp = (odd, 0.6) if a == "RCA" else (f1, 1.0)  # the odd RCA mode too weak to enter the pooled top 2
+        X = shape + rng.normal(0, amp, (n, 1)) * mode + rng.normal(0, 0.5, (n, 1)) * f2 + rng.normal(0, 0.05, (n, cc.GRID_N))
+        grids[(a, part)] = (X, np.array([f"p{j}" for j in range(n)], dtype=object))
+    pr = pooling(grids, 10, k=2)
+    lad, rca = pr["segments"][("LAD", 0)], pr["segments"][("RCA", 0)]
+    assert lad["captured LAD"] > 98 and rca["captured RCA"] > 98, (lad["captured LAD"], rca["captured RCA"])
+    assert rca["captured all"] < lad["captured all"], "the odd artery is described worse by the pooled FPCA"
+    assert all(abs(np.linalg.norm(v) - 1) < 1e-9 for v in pr["pooled"]["all"]["V"]), "unit eigenvectors"
+    assert pr["pooled"]["LAD"]["cos"][0] > STABLE
+    same = {s: (grids[s][0][:, :], grids[s][1]) for s in SEGMENTS if s[0] != "RCA"}
+    D = deviations(same[("LAD", 1)][0])
+    assert np.allclose(D.mean(axis=0), 0) and np.allclose(D.mean(axis=1), 0), "mean shape and own level removed"
+
     results = {a: evaluate(synthetic(seed=i), 20) for i, a in enumerate(ct.ARTERIES)}
+    P = {a: synthetic(seed=i, n=150) for i, a in enumerate(ct.ARTERIES)}
+    pools = {sd: pooling(seg_grids(P, sd), 5) for sd in (0.0, 2.0)}
+    ptext = pooling_report(pools, 5)
+    assert "| pooled over |" in ptext and "| proximal LAD |" in ptext, ptext[:400]
     text = report(results, 20)
     for sec in ("## LAD", "## LCx", "## RCA", "| whole LAD | landmark | 2 mm |", "| mid RCA | segment ends | none |"):
         assert sec in text, sec
     with tempfile.TemporaryDirectory() as tmp:
-        files = plot(results, tmp)
-        assert len(files) == 6 and all(f.stat().st_size > 0 for f in files)
+        files = plot(results, tmp) + pooling_plot(pools[2.0], tmp, 2.0)
+        assert len(files) == 8 and all(f.stat().st_size > 0 for f in files)
     print(f"fpca_options: all checks passed (synthetic FVE 1: uniform {fu:.2f}, landmark {fl:.2f}, "
           f"landmark + 2 mm {fs:.2f})")
 
@@ -350,6 +548,7 @@ def main():
     ap.add_argument("--ct-rows", default=None, help="folder of the saved cohort_tables feature rows")
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="parallel participants (1: no pool)")
     ap.add_argument("--from-rows", action="store_true", help="reuse the raw profiles of an earlier run")
+    ap.add_argument("--pool-smooth", type=float, default=0.0, choices=SMOOTH, help="smoothing of the pooling figure")
     args = ap.parse_args()
     if args.check:
         check()
@@ -368,9 +567,10 @@ def main():
         meta.to_csv(rows / "boundaries.csv", index=False)
     P = by_artery(prof, meta)
     results = {a: evaluate(P[a], args.boot) for a in ct.ARTERIES}
-    text = report(results, args.boot)
+    pools = {sd: pooling(seg_grids(P, sd), args.boot) for sd in SMOOTH}
+    text = report(results, args.boot) + "\n" + pooling_report(pools, args.boot)
     Path(args.out).write_text(text, encoding="utf-8")
-    files = plot(results, rows)
+    files = plot(results, rows) + pooling_plot(pools[args.pool_smooth], rows, args.pool_smooth)
     print(text)
     print(f"written to {args.out}; raw profiles and figures in {rows} ({', '.join(f.name for f in files)})")
 
