@@ -1,0 +1,425 @@
+"""3D views of two participants at opposite ends of one FPCA component of one segment's curvature profile, with
+their profiles (server only: the figure shows single participants).
+
+    python CGPS_data/thesis_final/profile_extremes_3d.py [--rows DIR] [--artery LAD] [--segment all]
+                                                         [--component 1] [--smooth 0] [--pick sd|extreme] [--sd 2]
+    python CGPS_data/thesis_final/profile_extremes_3d.py --check   # a made-up artery, needs no data
+
+Written 2026-12-04 (user: "a very well 3d figure of the artery with the most of component 1 in the proximal lad and one
+with the opposite"; then "do it also for the mid and distal": --segment all, the default, runs one FPCA and one
+figure per segment; then "there should be the component underneath in each, so make 3 plots": under each view its
+own panel with that participant's curve, and --component all, the default, one figure per component 1-3). No outcome
+is read.
+
+Curves: the raw profiles that fpca_options.py saved (--rows, profiles.csv and boundaries.csv), cut to the segment and
+put on the grid exactly as fpca_options.curves does for a segment (ends aligned, the --smooth Gaussian SD in mm, each
+curve minus its own mean, segments under 10 mm or five points left out); FPCA by curvature_covariates.fpca (sign:
+positive at t = 0; scores per SD).
+
+Participants: --pick sd (default) takes the participant whose score is closest to +--sd and the one closest to -SD;
+--pick extreme the highest and the lowest score. The default avoids the extremes, which are the curves most likely
+to hold a tracing error, so the two views show the component rather than an outlier. The ids and scores are printed
+to the terminal only; the figure and file names hold no id.
+
+Each view (2026-12-04, user: "do they render like the figure made from image cas in figure 1.1"): the renderer and
+the view of Figure 1.1 (intro_question_figures.render and TREE, 40 degrees left anterior oblique, head up, the whole
+tree drawn, the centerline over its own lumen; --frame segment (default; 2026-12-04, user: "zoom in on the segment
+I am doing fpca on") fills the view with that segment, --frame artery with the artery, --frame tree shows the whole
+tree as Figure 1.1), so the views match the Introduction and face the same way
+in both participants. --renderer pyvista renders with PyVista off screen instead (camera along the artery's smallest
+principal axis); untested, as off-screen OpenGL hangs on the Mac where --check runs. In both: the CoronaryExplorer lumen surface (tracer_io.tracer_lumen), each vertex
+coloured by the nearest centerline point: the chosen artery's proximal, mid and distal segments in the thesis colours
+(yellow, pink, purple; split_trunks.split boundaries, as the cohort), every other branch light grey. --colour curvature
+colours the chosen segment by its curvature profile instead (a light-to-dark map of the segment's colour, shared by
+both views) and the rest of the artery grey. The camera looks along the smallest principal axis of the artery's
+centerline, so the artery lies in the image plane, with its ostium at the top.
+
+Figure profile_extremes_<artery>_<segment>_pc<k> (.pdf, .png) in --rows/profile_extremes, nine by default (three
+segments x three components): the two views side by side and, under each, that participant's curve of the segment on
+the grid (degrees/mm against t, minus its own mean) over the cohort mean and the band mean +- 2 sqrt(lambda_k) phi_k
+of the component. Single participants: check with the data rules before copying it off the server.
+"""
+import argparse
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the shared modules in CGPS_data/
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Thesis_coronary" / "setup"))
+import cohort_tables as ct  # noqa: E402
+import curvature_covariates as cc  # noqa: E402
+import fpca_options as fo  # noqa: E402
+from figure_colours import INK, INK2, MUTED, SERIES  # noqa: E402
+
+PARTS = {"proximal": 0, "mid": 1, "distal": 2}
+OTHER = cc.tint(MUTED, 0.55)  # every branch that is not the chosen artery
+WINDOW = (1400, 1400)  # render size in pixels
+MARGIN = 8.0  # mm around the framed segment or artery in the view
+
+
+# ---------------------------------------------------------------- curves and choice (pure)
+
+def segment_grids(profiles, part, sd):
+    """(ids, grid matrix, raw curves) of one segment, cut and gridded exactly as fpca_options.curves."""
+    ids, rows = [], []
+    for pos, kappa, pm, md, pid in profiles:
+        k = fo.smooth(pos, kappa, sd)
+        lo, hi = ((-np.inf, pm), (pm, md), (md, np.inf))[part]
+        m = (pos >= lo) & (pos < hi)
+        if not fo.usable(pos[m]):
+            continue
+        rows.append(fo.to_grid(pos[m], k[m], (pos[m][0], pos[m][-1]), (0.0, 1.0)))
+        ids.append(pid)
+    return ids, np.array(rows).reshape(-1, cc.GRID_N)
+
+
+def choose(z, pick="sd", sd=2.0):
+    """Row indices (high, low) of the score vector z."""
+    if pick == "extreme":
+        return int(np.argmax(z)), int(np.argmin(z))
+    return int(np.argmin(np.abs(z - sd))), int(np.argmin(np.abs(z + sd)))
+
+
+# ---------------------------------------------------------------- geometry and colours
+
+def segment_of(s, pm, md):
+    """0, 1, 2 (proximal, mid, distal) for each arc length s of the artery."""
+    return np.digitize(s, (pm, md))
+
+
+def vertex_colours(verts, Y, s, pm, md, others, part=None, kappa=None, cmap=None, norm=None):
+    """RGB per lumen vertex from its nearest centerline point: the artery's segment colour, or (part, kappa given) the
+    curvature colour inside that segment and grey elsewhere on the artery; OTHER for the nearest point of any other
+    branch."""
+    from scipy.spatial import cKDTree
+
+    d_art, j = cKDTree(Y).query(verts)
+    d_oth = cKDTree(others).query(verts)[0] if len(others) else np.full(len(verts), np.inf)
+    seg = segment_of(s[j], pm, md)
+    rgb = np.tile(OTHER, (len(verts), 1))
+    on = d_art <= d_oth + 1e-6
+    if kappa is None:
+        for p in range(3):
+            rgb[on & (seg == p)] = cc.darken(SERIES[p], 0.05)
+    else:
+        k = np.interp(s[j], *kappa)
+        inside = on & (seg == part)
+        rgb[on & ~inside] = cc.tint(MUTED, 0.3)
+        rgb[inside] = np.asarray(cmap(norm(k[inside])))[:, :3]
+    return rgb
+
+
+def camera(Y):
+    """(position, focal point, view up) looking along the smallest principal axis of Y, ostium at the top."""
+    c = Y.mean(axis=0)
+    _, _, W = np.linalg.svd(Y - c, full_matrices=False)
+    normal = W[2]
+    up = Y[0] - Y[-1]
+    up = up - (up @ normal) * normal
+    up /= np.linalg.norm(up) or 1.0
+    size = np.ptp(Y, axis=0).max()
+    return tuple(c + normal * 4.0 * size), tuple(c), tuple(up)
+
+
+def render(geo, out, part=None, kappa=None, cmap=None, norm=None):
+    """One off-screen view of a participant's lumen, coloured as vertex_colours, saved as PNG with a white
+    background."""
+    import pyvista as pv
+
+    pv.OFF_SCREEN = True
+    faces = np.hstack([np.full((len(geo["tris"]), 1), 3), geo["tris"]]).ravel()
+    mesh = pv.PolyData(np.asarray(geo["verts"], float), faces).compute_normals(auto_orient_normals=True)
+    mesh["rgb"] = vertex_colours(mesh.points, geo["Y"], geo["s"], geo["pm"], geo["md"], geo["others"], part, kappa,
+                                 cmap, norm)
+    pl = pv.Plotter(off_screen=True, window_size=WINDOW, lighting="three lights")
+    pl.set_background("white")
+    pl.add_mesh(mesh, scalars="rgb", rgb=True, smooth_shading=True, specular=0.25, specular_power=20,
+                ambient=0.15, diffuse=0.8)
+    pl.camera_position = camera(geo["Y"])
+    pl.camera.parallel_projection = True
+    pl.reset_camera(bounds=pv.PolyData(geo["Y"]).bounds)
+    pl.camera.zoom(1.05)
+    pl.enable_anti_aliasing("ssaa")
+    pl.screenshot(str(out))
+    pl.close()
+    return out
+
+
+INTRO = Path(__file__).resolve().parents[2] / "Thesis_coronary" / "content" / "introduction" / "figures"
+
+
+def scan_like(geo):
+    """The geometry in the form intro_question_figures.render draws (its Scan): tree, V, F, outward face normals
+    (pointing away from the nearest centerline point, whatever the mesh's own orientation) and face centroids."""
+    from types import SimpleNamespace
+    from scipy.spatial import cKDTree
+
+    V, F = np.asarray(geo["verts"], float), np.asarray(geo["tris"], int)
+    T = V[F]
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    c = T.mean(axis=1)
+    cl = np.concatenate([P for P, _ in geo["tree"]])
+    out = np.einsum("ij,ij->i", c - cl[cKDTree(cl).query(c)[1]], n)
+    return SimpleNamespace(tree=geo["tree"], V=V, F=F, normal=n * np.where(out < 0, -1.0, 1.0)[:, None], centroid=c)
+
+
+def render_mpl(geo, out, part=None, kappa=None, cmap=None, norm=None, frame="segment", zoom=0):
+    """The view of Figure 1.1 (fig:intro-design): the renderer of intro_question_figures (faces towards the viewer,
+    key light from the upper left with a specular highlight, painted back to front, the centerline over its own
+    lumen) and its view TREE, 40 degrees left anterior oblique with the head up. frame 'segment': segment zoom
+    (0, 1, 2) of the chosen artery plus MARGIN mm fills the view, the rest of the tree around it as context;
+    'artery': the whole chosen artery; 'tree': the whole tree."""
+    import matplotlib.pyplot as plt
+
+    sys.path.insert(0, str(INTRO))
+    import intro_question_figures as iq
+
+    sc = scan_like(geo)
+    vcol = vertex_colours(sc.V, geo["Y"], geo["s"], geo["pm"], geo["md"], geo["others"], part, kappa, cmap, norm)
+    B = iq.basis(*iq.TREE)
+    fig = plt.figure(figsize=(WINDOW[0] / 200, WINDOW[1] / 200), dpi=200)
+    ax = fig.add_axes((0, 0, 1, 1))
+    iq.render(ax, sc, vcol, B, lw=0.4)
+    target = {"tree": sc.V, "artery": geo["Y"],
+              "segment": geo["Y"][segment_of(geo["s"], geo["pm"], geo["md"]) == zoom]}[frame]
+    xy, _ = iq.project(B, target)
+    lo, hi = xy.min(axis=0), xy.max(axis=0)
+    half, mid = 0.5 * (hi - lo).max() + (0.0 if frame == "tree" else MARGIN), (lo + hi) / 2
+    ax.set_xlim(mid[0] - half, mid[0] + half)
+    ax.set_ylim(mid[1] - half, mid[1] + half)
+    ax.set_aspect("equal")
+    ax.set_axis_off()
+    fig.savefig(out, facecolor="white")
+    plt.close(fig)
+    return out
+
+
+def geometry(pid, artery):
+    """Lumen surface, the artery's centerline with arc length and boundaries, and the other branches' points."""
+    import tracer_io
+    from daughter_ratio import surface
+    from split_trunks import graph, split
+
+    tree = tracer_io.tracer_tree(pid)
+    pm, md, _, _, Y, s = split(*graph(tree), roots=tracer_io.tracer_ostia(pid))[artery]
+    verts, tris = surface(tracer_io.tracer_lumen(pid))
+    Yr = np.round(Y, 2)
+    others = np.concatenate([P for P, _ in tree])
+    others = others[~(np.round(others, 2)[:, None, :] == Yr[None, :, :]).all(axis=2).any(axis=1)]
+    return {"verts": verts, "tris": tris, "Y": np.asarray(Y, float), "s": np.asarray(s, float), "pm": pm, "md": md,
+            "others": others, "tree": tree}
+
+
+# ---------------------------------------------------------------- figure
+
+def figure(views, curves, fit, comp, labels, part, artery_label, folder, stem, cbar=None):
+    """views: two PNG paths; curves: two grid curves (own mean included); fit: (mu, V, lam) of the FPCA."""
+    import matplotlib.pyplot as plt
+    from matplotlib.image import imread
+
+    cc.setup_mpl()
+    mu, V, lam = fit
+    t = np.linspace(0, 1, cc.GRID_N)
+    seg = SERIES[part]
+    fig = plt.figure(figsize=(6.3, 5.8))
+    gs = fig.add_gridspec(2, 2, height_ratios=(3.2, 1.6), hspace=0.22, wspace=0.08)
+    for c, (png, lab) in enumerate(zip(views, labels)):
+        ax = fig.add_subplot(gs[0, c])
+        img = imread(png)
+        rows, cols = np.where((img[..., :3] < 0.995).any(axis=2))
+        if len(rows):
+            pad = 20
+            img = img[max(rows.min() - pad, 0):rows.max() + pad, max(cols.min() - pad, 0):cols.max() + pad]
+        ax.imshow(img)
+        ax.set_axis_off()
+        ax.set_title(lab, fontsize=9, color=INK)
+    lo, hi = mu - 2 * np.sqrt(lam[comp]) * V[comp], mu + 2 * np.sqrt(lam[comp]) * V[comp]
+    axes = [fig.add_subplot(gs[1, 0])]
+    axes.append(fig.add_subplot(gs[1, 1], sharey=axes[0]))
+    for c, (ax, x, lab) in enumerate(zip(axes, curves, labels)):
+        ax.fill_between(t, lo, hi, color=cc.tint(MUTED, 0.8), lw=0,
+                        label=rf"cohort mean $\pm 2\sqrt{{\lambda_{comp + 1}}}\,\phi_{comp + 1}$")
+        ax.plot(t, mu, color=INK2, lw=0.9, label="cohort mean")
+        ax.plot(t, x - x.mean(), color=cc.darken(seg, 0.25), lw=1.3, label="this participant")
+        cc.style(ax)
+        ax.set_xlabel(f"Position along the {PART_LABEL[part]} {artery_label}, $t$", fontsize=8, color=INK2)
+        if c == 0:
+            ax.set_ylabel("Curvature minus own mean\n(degrees/mm)", fontsize=8, color=INK2)
+        else:
+            ax.tick_params(labelleft=False)
+    axes[0].legend(fontsize=7, frameon=False, ncol=3, loc="lower left", bbox_to_anchor=(0, 1.02))
+    if cbar is not None:
+        cmap, norm = cbar
+        cax = fig.add_axes((0.495, 0.56, 0.012, 0.22))
+        cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="vertical")
+        cb.set_label("Curvature\n(degrees/mm)", fontsize=7, color=INK2)
+        cb.ax.tick_params(labelsize=6.5, colors=INK2, width=0.5)
+        cb.outline.set_linewidth(0.4)
+    files = cc.save(fig, folder, stem)
+    plt.close(fig)
+    return files
+
+
+PART_LABEL = {v: k for k, v in PARTS.items()}
+
+
+def curvature_map(part):
+    """Light-to-dark map of the segment's colour (curvature views)."""
+    from matplotlib.colors import LinearSegmentedColormap
+    return LinearSegmentedColormap.from_list("seg", [cc.tint(SERIES[part], 0.85), SERIES[part],
+                                                     cc.darken(SERIES[part], 0.6)])
+
+
+def run(P, geo_of, args, folder):
+    """P: [(pos, kappa, pm, md, id), ...] of the artery; geo_of(pid) -> geometry dict."""
+    from matplotlib.colors import Normalize
+
+    part, comp = PARTS[args.segment], int(args.component) - 1
+    ids, X = segment_grids(P, part, args.smooth)
+    mu, V, lam, fve, Z = cc.fpca(X, max(cc.K, comp + 1))
+    hi, lo = choose(Z[:, comp], args.pick, args.sd)
+    picks = [(ids[hi], Z[hi, comp]), (ids[lo], Z[lo, comp])]
+    for name, (pid, z) in zip(("high", "low"), picks):
+        print(f"{name}: id {pid}, component {comp + 1} score {z:+.2f} SD")
+    labels = [f"Component {comp + 1} score ${z:+.1f}$ SD" for _, z in picks]
+    geos = [geo_of(pid) for pid, _ in picks]
+    kappas, cbar = [None, None], None
+    if args.colour == "curvature":
+        prof = {p[4]: p for p in P}
+        for i, (pid, _) in enumerate(picks):
+            pos, kappa = prof[pid][0], fo.smooth(prof[pid][0], prof[pid][1], args.smooth)
+            kappas[i] = (pos, np.degrees(kappa))
+        inside = np.concatenate([k for g, (pos, k) in zip(geos, kappas)
+                                 for k in [k[segment_of(pos, g["pm"], g["md"]) == part]]])
+        cbar = (curvature_map(part), Normalize(*np.percentile(inside, (2, 98))))
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = f"profile_extremes_{ct.ARTERY_LABEL[args.artery]}_{args.segment}_pc{comp + 1}"
+    draw = render if getattr(args, "renderer", "matplotlib") == "pyvista" else render_mpl
+    extra = {} if draw is render else {"frame": getattr(args, "frame", "segment"), "zoom": part}
+    views = [draw(g, folder / f"{stem}_{n}.png", part if cbar else None, k, *(cbar or (None, None)), **extra)
+             for g, k, n in zip(geos, kappas, ("high", "low"))]
+    curves = [X[hi], X[lo]]
+    return figure(views, curves, (mu, V, lam), comp, labels, part, ct.ARTERY_LABEL[args.artery], folder, stem, cbar)
+
+
+# ---------------------------------------------------------------- check
+
+def made_up(seed, bend):
+    """A made-up LAD (0.5 mm steps) with a bend of the given sharpness near its start, its lumen tube, two side
+    branches, and its profile row."""
+    import pyvista as pv
+    from curvature_feature import curvature_profile
+
+    rng = np.random.default_rng(seed)
+    s = np.arange(0, 120, 0.5)
+    turn = np.radians(70) / (1 + np.exp(-(s - 12) / bend)) + 0.004 * s + 0.002 * rng.normal(size=len(s)).cumsum()
+    Y = np.c_[np.cumsum(np.cos(turn)) * 0.5, np.cumsum(np.sin(turn)) * 0.5, 0.08 * s]
+    line = pv.Spline(Y, len(Y))
+    line["r"] = np.linspace(1.8, 0.8, line.n_points)
+    parts = [line.tube(scalars="r", absolute=True, n_sides=40)]
+    branches = []
+    for at, ang in ((30, 0.9), (60, -1.0)):
+        i = int(at / 0.5)
+        d = np.r_[np.cos(turn[i] + ang), np.sin(turn[i] + ang), 0.1]
+        B = Y[i] + np.outer(np.arange(0, 25, 0.5), d)
+        branches.append(B)
+        parts.append(pv.Spline(B, len(B)).tube(radius=0.7, n_sides=24))
+    mesh = parts[0].merge(parts[1:]).triangulate()
+    faces = mesh.faces.reshape(-1, 4)[:, 1:]
+    pm, md = 35.0, 75.0
+    pos, kappa = curvature_profile(Y, s=s)
+    geo = {"verts": mesh.points, "tris": faces, "Y": Y, "s": s, "pm": pm, "md": md, "others": np.concatenate(branches),
+           "tree": [(Y, ["lad"] * len(Y))] + [(B, ["d1"] * len(B)) for B in branches]}
+    return geo, (pos, kappa, pm, md, str(seed))
+
+
+def check(renderer="matplotlib"):
+    import tempfile
+    assert choose(np.array([0.1, 2.1, -1.9, 3.5, -4.0])) == (1, 2)
+    assert choose(np.array([0.1, 2.1, -1.9, 3.5, -4.0]), "extreme") == (3, 4)
+    s = np.array([0.0, 10.0, 20.0, 30.0])
+    assert list(segment_of(s, 10.0, 25.0)) == [0, 1, 1, 2]
+    Y = np.c_[np.arange(10.0), np.zeros(10), np.zeros(10)]
+    rgb = vertex_colours(np.array([[0.0, 1, 0], [9.0, 1, 0], [5.0, 5, 0]]), Y, np.arange(10.0), 3.0, 6.0,
+                         np.array([[5.0, 4.0, 0.0]]))
+    assert np.allclose(rgb[0], cc.darken(SERIES[0], 0.05)) and np.allclose(rgb[1], cc.darken(SERIES[2], 0.05))
+    assert np.allclose(rgb[2], OTHER), "nearest to another branch: grey"
+    Yc = np.c_[np.zeros(5), -np.arange(5.0), 0.1 * np.arange(5.0) ** 2]
+    position, focal, up = map(np.asarray, camera(Yc))
+    view = (focal - position) / np.linalg.norm(focal - position)
+    assert abs(view[0]) > 0.99, "looks along the normal of the plane the artery lies in"
+    assert abs(up @ view) < 1e-9 and up @ (Yc[0] - Yc[-1]) > 0, "ostium at the top"
+
+    made = {}
+    rng = np.random.default_rng(3)
+    for i in range(40):
+        geo, row = made_up(i, rng.uniform(1.0, 8.0))
+        made[row[4]] = (geo, row)
+    P = [row for _, row in made.values()]
+    ids, X = segment_grids(P, 0, 0.0)
+    Xf, _ = fo.curves([p[:4] for p in P], 0, "ends", 0.0)
+    assert np.allclose(X, Xf), "same curves as fpca_options"
+    rest = [a for a in sys.argv[1:] if not a.startswith("--") and a not in ("pyvista", "matplotlib")]
+    out = Path(rest[0]) if rest else Path(tempfile.mkdtemp())
+    files = []
+    for colour, segs, comps in (("segment", tuple(PARTS), ("1",)), ("segment", ("proximal",), ("2", "3")),
+                                ("curvature", ("proximal",), ("1",))):
+        for seg, k in [(a, b) for a in segs for b in comps]:
+            args = argparse.Namespace(segment=seg, component=k, smooth=0.0, pick="sd", sd=2.0, colour=colour,
+                                      artery="LAD", renderer=renderer, frame="segment")
+            files += run(P, lambda pid: made[pid][0], args, out / colour)
+    assert all(f.stat().st_size > 0 for f in files)
+    print(f"profile_extremes_3d: all checks passed ({out})")
+
+
+# ---------------------------------------------------------------- main
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="made-up arteries; optional output folder after it")
+    ap.add_argument("--rows", default=None, help="the fpca_options folder (profiles.csv, boundaries.csv); figures here")
+    ap.add_argument("--artery", default="LAD", choices=ct.ARTERIES)
+    ap.add_argument("--segment", default="all", choices=("all",) + tuple(PARTS),
+                    help="all (default): one FPCA and one figure for each of the three segments")
+    ap.add_argument("--component", default="all", choices=("all", "1", "2", "3"),
+                    help="all (default): one figure for each of components 1-3")
+    ap.add_argument("--smooth", type=float, default=0.0, choices=fo.SMOOTH, help="Gaussian SD in mm, as fpca_options")
+    ap.add_argument("--pick", default="sd", choices=("sd", "extreme"))
+    ap.add_argument("--sd", type=float, default=2.0, help="--pick sd: the scores closest to +SD and -SD")
+    ap.add_argument("--colour", default="segment", choices=("segment", "curvature"))
+    ap.add_argument("--frame", default="segment", choices=("segment", "artery", "tree"),
+                    help="the view frames the segment of the FPCA (default), the artery, or the whole tree")
+    ap.add_argument("--renderer", default="matplotlib", choices=("matplotlib", "pyvista"),
+                    help="matplotlib: the renderer and view of Figure 1.1 (default); pyvista: off-screen OpenGL")
+    args, _ = ap.parse_known_args()
+    if args.check:
+        check(args.renderer if "--renderer" in sys.argv else "matplotlib")
+        return
+    from cgps_stats import OUT_DIR
+
+    rows = Path(args.rows or Path(OUT_DIR) / "fpca_options")
+    prof = pd.read_csv(rows / "profiles.csv", dtype={"id": str})
+    meta = pd.read_csv(rows / "boundaries.csv", dtype={"id": str})
+    P = fo.by_artery(prof, meta)[args.artery]
+    files = []
+    cache = {}
+
+    def geo_of(pid):  # a participant can be picked for several components
+        if pid not in cache:
+            cache[pid] = geometry(pid, args.artery)
+        return cache[pid]
+
+    for seg in (PARTS if args.segment == "all" else (args.segment,)):
+        for k in (("1", "2", "3") if args.component == "all" else (args.component,)):
+            print(f"{seg} {ct.ARTERY_LABEL[args.artery]}, component {k}:")
+            files += run(P, geo_of, argparse.Namespace(**{**vars(args), "segment": seg, "component": k}),
+                         rows / "profile_extremes")
+    print("written:", ", ".join(str(f) for f in files))
+
+
+if __name__ == "__main__":
+    main()
