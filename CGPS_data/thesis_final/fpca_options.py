@@ -53,7 +53,8 @@ profile little. The chosen set-up must then be written into Methods 05 (it now s
 proximal and mid LAD).
 
 Writes fpca_options.md next to this script (aggregates only, counts 1-4 as <5) and, per artery, a figure of the
-eigenfunctions of the whole-artery set-ups (fpca_options_<artery>.pdf/.png in --rows; shapes only, no participant).
+eigenfunctions of the whole-artery set-ups (fpca_options_<artery>.pdf/.png in --rows; shapes only, no participant)
+and one of each segment's own FPCA at every smoothing level (fpca_segments_<artery>; added 2026-12-04, user).
 """
 import argparse
 import os
@@ -416,7 +417,9 @@ def pooling_plot(P, folder, sd):
 
 
 def plot(results, folder):
-    """Per artery: rows = the whole-artery set-ups, columns = components 1-3, the eigenfunctions with FVE and |cos|."""
+    """Per artery two figures, columns = components 1-3, the eigenfunctions with FVE and |cos|: fpca_options_<artery>
+    (rows = the whole-artery set-ups) and fpca_segments_<artery> (rows = each segment's own FPCA, ends aligned, at
+    every smoothing level; added 2026-12-04, user: the segment FVE were only in the md)."""
     import matplotlib.pyplot as plt
     cc.setup_mpl()
     folder = Path(folder)
@@ -425,34 +428,40 @@ def plot(results, folder):
     t = np.linspace(0, 1, cc.GRID_N)
     for a in ct.ARTERIES:
         res, tau = results[a]
-        setups = [k for k in res if k[0] == "artery"]
-        fig, axes = plt.subplots(len(setups), cc.K, figsize=(6.3, 1.05 * len(setups) + 0.5), sharex=True,
-                                 sharey=True, squeeze=False)
-        for r, key in enumerate(setups):
-            m = res[key]
-            _, al, sm = label(*key, a)
-            axes[r, 0].annotate(f"{al}\nsmoothing: {sm}", xy=(0, 0.5), xycoords="axes fraction", xytext=(-36, 0),
-                                textcoords="offset points", ha="right", va="center", fontsize=7.5, color=INK2)
-            for k in range(cc.K):
-                ax = axes[r, k]
-                ax.axhline(0, color=MUTED, lw=0.5)
-                if key[1] == "landmark":
-                    for tb in tau:
-                        ax.axvline(tb, color=MUTED, lw=0.5, ls=(0, (3, 2)))
-                if "V" in m:
-                    ax.plot(t, m["V"][k], color=cc.darken(SERIES[k], 0.15), lw=1.1)
-                    ax.text(0.98, 0.95, f"FVE {100 * m['fve'][k]:.0f}%, $|\\cos|$ {m['cos'][k]:.2f}",
-                            transform=ax.transAxes, ha="right", va="top", fontsize=6.5, color=INK2)
-                cc.style(ax)
-                if r == 0:
-                    ax.annotate(f"Component {k + 1}", xy=(0, 1), xycoords="axes fraction", xytext=(0, 4),
-                                textcoords="offset points", ha="left", va="bottom", fontsize=9, color=INK)
-        for ax in axes[-1]:
-            ax.set_xlabel(f"Position along the {ct.ARTERY_LABEL[a]}, $t$", fontsize=8, color=INK2)
-        fig.tight_layout(w_pad=0.6, h_pad=0.4)
-        fig.subplots_adjust(left=0.22)
-        files += cc.save(fig, folder, f"fpca_options_{ct.ARTERY_LABEL[a]}")
-        plt.close(fig)
+        whole = [k for k in res if k[0] == "artery"]
+        parts = sorted((k for k in res if k[0] != "artery"), key=lambda k: (k[0], k[2]))
+        for setups, stem, xname in ((whole, "fpca_options", ct.ARTERY_LABEL[a]), (parts, "fpca_segments", "segment")):
+            fig, axes = plt.subplots(len(setups), cc.K, figsize=(6.3, 1.05 * len(setups) + 0.5), sharex=True,
+                                     sharey=True, squeeze=False)
+            for r, key in enumerate(setups):
+                m = res[key]
+                name, al, sm = label(*key, a)
+                row = f"{al}\nsmoothing: {sm}" if key[0] == "artery" else f"{name}\nsmoothing: {sm}"
+                axes[r, 0].annotate(row, xy=(0, 0.5), xycoords="axes fraction", xytext=(-36, 0),
+                                    textcoords="offset points", ha="right", va="center", fontsize=7.5, color=INK2)
+                for k in range(cc.K):
+                    ax = axes[r, k]
+                    ax.axhline(0, color=MUTED, lw=0.5)
+                    if key[1] == "landmark":
+                        for tb in tau:
+                            ax.axvline(tb, color=MUTED, lw=0.5, ls=(0, (3, 2)))
+                    if "V" in m:
+                        ax.plot(t, m["V"][k], color=cc.darken(SERIES[k], 0.15), lw=1.1)
+                        ax.text(0.98, 0.95, f"FVE {100 * m['fve'][k]:.0f}%, $|\\cos|$ {m['cos'][k]:.2f}",
+                                transform=ax.transAxes, ha="right", va="top", fontsize=6.5, color=INK2)
+                    elif k == 0:
+                        ax.text(0.02, 0.95, "too few curves", transform=ax.transAxes, ha="left", va="top",
+                                fontsize=6.5, color=INK2)
+                    cc.style(ax)
+                    if r == 0:
+                        ax.annotate(f"Component {k + 1}", xy=(0, 1), xycoords="axes fraction", xytext=(0, 4),
+                                    textcoords="offset points", ha="left", va="bottom", fontsize=9, color=INK)
+            for ax in axes[-1]:
+                ax.set_xlabel(f"Position along the {xname}, $t$", fontsize=8, color=INK2)
+            fig.tight_layout(w_pad=0.6, h_pad=0.4)
+            fig.subplots_adjust(left=0.22)
+            files += cc.save(fig, folder, f"{stem}_{ct.ARTERY_LABEL[a]}")
+            plt.close(fig)
     return files
 
 
@@ -531,7 +540,7 @@ def check():
         assert sec in text, sec
     with tempfile.TemporaryDirectory() as tmp:
         files = plot(results, tmp) + pooling_plot(pools[2.0], tmp, 2.0)
-        assert len(files) == 8 and all(f.stat().st_size > 0 for f in files)
+        assert len(files) == 14 and all(f.stat().st_size > 0 for f in files)
     print(f"fpca_options: all checks passed (synthetic FVE 1: uniform {fu:.2f}, landmark {fl:.2f}, "
           f"landmark + 2 mm {fs:.2f})")
 
