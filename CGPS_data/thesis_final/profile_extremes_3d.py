@@ -38,7 +38,11 @@ Figure profile_extremes_<artery>_<segment>_pc<k> (.pdf, .png) in --rows/profile_
 segments x three components): the two views side by side and, under each, that participant's curve of the segment on
 the grid (degrees/mm against t, minus its own mean), the cohort mean, the component's shape as the two modes
 mean +- 2 sqrt(lambda_k) phi_k (dotted +, dashed -), and the part of the curve the component accounts for, mean +
-xi_k phi_k (2026-12-04, user: "add the shape it represents ... I want to include what it came from"). Single participants: check with the data rules before copying it off the server.
+xi_k phi_k (2026-12-04, user: "add the shape it represents ... I want to include what it came from"). Each panel also
+gives the participant's average curvature, the mean of the 50 grid values that was taken out before the FPCA, with
+the cohort mean of these averages (2026-12-04, user: "add their average curvature to the plot"), and its score with
+the share of its shape that is the component, xi_k^2 / ||x - mu||^2 of the curve minus its own mean (as
+curvature_covariates.shares; 2026-12-04, user: "how much of that shape the artery contains"). Single participants: check with the data rules before copying it off the server.
 """
 import argparse
 import sys
@@ -217,9 +221,9 @@ def geometry(pid, artery):
 
 # ---------------------------------------------------------------- figure
 
-def figure(views, curves, zs, fit, comp, labels, part, artery_label, folder, stem, cbar=None):
+def figure(views, curves, zs, fit, comp, labels, part, artery_label, folder, stem, cbar=None, avg=np.nan):
     """views: two PNG paths; curves: two grid curves (own mean included); zs: their scores (per SD) on the component;
-    fit: (mu, V, lam) of the FPCA."""
+    fit: (mu, V, lam) of the FPCA; avg: the cohort mean of the curves' own means."""
     import matplotlib.pyplot as plt
     from matplotlib.image import imread
 
@@ -227,8 +231,8 @@ def figure(views, curves, zs, fit, comp, labels, part, artery_label, folder, ste
     mu, V, lam = fit
     t = np.linspace(0, 1, cc.GRID_N)
     seg = SERIES[part]
-    fig = plt.figure(figsize=(6.3, 5.8))
-    gs = fig.add_gridspec(2, 2, height_ratios=(3.2, 1.6), hspace=0.22, wspace=0.08)
+    fig = plt.figure(figsize=(6.3, 6.0))
+    gs = fig.add_gridspec(2, 2, height_ratios=(3.2, 1.6), hspace=0.3, wspace=0.08, bottom=0.17)
     for c, (png, lab) in enumerate(zip(views, labels)):
         ax = fig.add_subplot(gs[0, c])
         img = imread(png)
@@ -250,13 +254,19 @@ def figure(views, curves, zs, fit, comp, labels, part, artery_label, folder, ste
         ax.plot(t, mu + z * step, color=cc.darken(seg, 0.45), lw=1.0, ls=(0, (5, 1.5)),
                 label=rf"mean $+$ its component {k}")
         ax.plot(t, x - x.mean(), color=cc.darken(seg, 0.15), lw=1.4, label="this participant")
+        d = x - x.mean() - mu
+        share = 100 * (d @ V[comp]) ** 2 / max(d @ d, 1e-300)
+        ax.set_title(f"score ${z:+.1f}$ SD, {share:.0f}% of its shape\n"
+                     f"average curvature {x.mean():.1f} degrees/mm (cohort {avg:.1f})", fontsize=7, color=INK2,
+                     loc="left")
         cc.style(ax)
         ax.set_xlabel(f"Position along the {PART_LABEL[part]} {artery_label}, $t$", fontsize=8, color=INK2)
         if c == 0:
             ax.set_ylabel("Curvature minus own mean\n(degrees/mm)", fontsize=8, color=INK2)
         else:
             ax.tick_params(labelleft=False)
-    axes[0].legend(fontsize=6.5, frameon=False, ncol=3, loc="lower left", bbox_to_anchor=(0, 1.03))
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, fontsize=6.5, frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 0.0))
     if cbar is not None:
         cmap, norm = cbar
         cax = fig.add_axes((0.495, 0.56, 0.012, 0.22))
@@ -308,7 +318,8 @@ def run(P, geo_of, args, folder):
     views = [draw(g, folder / f"{stem}_{n}.png", part if cbar else None, k, *(cbar or (None, None)), **extra)
              for g, k, n in zip(geos, kappas, ("high", "low"))]
     curves = [X[hi], X[lo]]
-    return figure(views, curves, [Z[hi, comp], Z[lo, comp]], (mu, V, lam), comp, labels, part, ct.ARTERY_LABEL[args.artery], folder, stem, cbar)
+    return figure(views, curves, [Z[hi, comp], Z[lo, comp]], (mu, V, lam), comp, labels, part, ct.ARTERY_LABEL[args.artery], folder, stem, cbar,
+                  float(X.mean()))
 
 
 # ---------------------------------------------------------------- check
