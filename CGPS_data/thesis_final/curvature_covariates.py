@@ -35,20 +35,38 @@ Design:
               (rule of app:fpca-model); scores divided by sqrt(lambda_k). Per group the mean score with its 95% CI,
               as in part 1, and the correlation of each score with the LAD average curvature (the mean of the 50
               grid values) and with log LAD length.
+  adjusted    (2026-12-04, user: "add the adjusted means, both versions in one figure") beside every unadjusted
+              group mean: least-squares group means from one linear regression per covariate and outcome of the
+              figure, value ~ group dummies + the other five risk factors (age, systolic BP, total and HDL
+              cholesterol continuous, sex and smoking 0/1), predicted for each group at the mean of the other five over
+              the rows of the regression, with a t 95% CI from the coefficient covariance (s^2 (X'X)^-1). The adjusted
+              difference is the coefficient of the last group against the first. Answers "what would each group's mean
+              be if the groups were alike in the other five factors"; still description, not a test.
+  part 3      (2026-12-04, user: "could some people still have exactly this pattern ... add that, for all three
+              arteries") the same FPCA on the LCx and RCA grids (same rules as the LAD). For each participant and
+              component k the share of the participant's shape that is component k: xi_ik^2 / ||x_i - mu||^2 (the
+              squared score over the squared deviation of the centred curve from the mean centred curve), and the
+              score in SD units. Per artery and component: median share (IQR), % of participants with a share above
+              50%, % with |score| > 2 SD. The high-share participants: the top 10% by share, split by the sign of the
+              score, and the mean raw curve of each half (shown only for MIN_CELL participants).
   differs     from Methods 05: the full LAD instead of the proximal and the mid LAD, and K fixed at 3.
 
-The LAD grids and the three whole-artery averages (individual data) are saved in --rows (lad_profiles.csv; stays on the server) and --from-rows rebuilds
+The grids of the three arteries and their whole-artery averages (individual data) are saved in --rows
+(artery_profiles.csv; stays on the server; LAD columns unprefixed, LCx and RCA prefixed CX_ and RCA_) and --from-rows rebuilds
 the report and figures from them.
 
 Figures in the thesis style (setup/figure_colours.py; group means and CIs and eigenfunctions only, no dot per
 participant, so aggregates), written as PDF and PNG to --rows:
-  curvature_groups      six panels, one per covariate: the nine segments along x, the groups as markers with 95% CI.
+  curvature_groups      six panels, one per covariate: the nine segments along x, the groups as markers with 95% CI;
+                        filled = unadjusted, hollow = adjusted for the other five factors (all group figures).
   curvature_groups_arteries  the same with the LAD, LCx and RCA along x (whole-artery average).
   curvature_groups_arteries_sex_age  only the sex and age panels of it (user, 2026-12-04: two layouts).
   lad_fpca_modes        three panels, one per component: the mean raw LAD profile (average kept) and the mean plus
                         and minus 2 sqrt(lambda_k) times the eigenfunction; dashed lines at the mean proximal/mid and
                         mid/distal boundaries.
   lad_fpca_groups       six panels, one per covariate: the three components along x, the group mean scores with CI.
+  fpca_share_curves     3 x 3 panels (artery x component): the mean raw profile, and the mean raw profile of the
+                        high-share participants with a positive and with a negative score.
 
 Writes curvature_covariates.md next to this script: aggregates only, counts 1-4 shown as <5, a mean or CI only for a
 group of MIN_CELL participants (cgps_stats).
@@ -132,6 +150,40 @@ def by_group(values, grp, order):
     return stats, (welch_diff(first, last) if ok else (np.nan,) * 3)
 
 
+FACTOR = {"sex": "male", "age": "age", "smoking": "smoking", "sbp": "sbp", "tc": "tc", "hdl": "hdl"}  # columns of R
+
+
+def adjusted_by_group(values, R, c, grp, order):
+    """As by_group, but each group mean adjusted for the other five risk factors: least-squares means from
+    values ~ group dummies + the other five, at the mean of the other five; the difference is the last group's
+    coefficient. Hidden below MIN_CELL as by_group."""
+    from cgps_stats import MIN_CELL
+    others = [FACTOR[k] for k in COVARIATES if k != c]
+    d = pd.DataFrame({"y": np.asarray(values, float), "g": np.asarray(grp, object)}, index=R.index).join(R[others])
+    d = d.dropna()
+    n_g = {g: int((d["g"] == g).sum()) for g in order}
+    nan = {g: (n_g[g], np.nan, np.nan, np.nan) for g in order}
+    X = np.column_stack([np.ones(len(d)), *[(d["g"] == g).to_numpy(float) for g in order[1:]],
+                         d[others].to_numpy(float)])
+    if len(d) <= X.shape[1] + 1 or min(n_g.values()) < 1:
+        return nan, (np.nan,) * 3
+    beta, *_ = np.linalg.lstsq(X, d["y"].to_numpy(float), rcond=None)
+    df = len(d) - X.shape[1]
+    s2 = np.sum((d["y"].to_numpy(float) - X @ beta) ** 2) / df
+    cov = s2 * np.linalg.pinv(X.T @ X)
+    q = tdist.ppf(0.975, df)
+    xbar = d[others].mean().to_numpy(float)
+    stats = {}
+    for i, g in enumerate(order):
+        v = np.r_[1.0, [float(i == j) for j in range(1, len(order))], xbar]
+        m, se = v @ beta, np.sqrt(v @ cov @ v)
+        stats[g] = (n_g[g], m, m - q * se, m + q * se) if n_g[g] >= MIN_CELL else nan[g]
+    j = len(order) - 1  # coefficient of the last group against the first
+    diff = (beta[j], beta[j] - q * np.sqrt(cov[j, j]), beta[j] + q * np.sqrt(cov[j, j]))
+    ok = min(n_g[order[0]], n_g[order[-1]]) >= MIN_CELL
+    return stats, (diff if ok else (np.nan,) * 3)
+
+
 # ---------------------------------------------------------------- LAD profile and FPCA (pure, tested by --check)
 
 def profile_grid(pos, kappa, pm, md):
@@ -159,11 +211,43 @@ def fpca(X, k=K):
     return mu, V[:k], lam[:k], fve[:k], Z
 
 
+TOP_SHARE = 0.9  # the high-share participants: the top 10% by share
+
+
+def shares(X, k=K):
+    """Per participant and component: the share of the participant's shape that is the component (squared score
+    over the squared deviation of the centred curve from the mean centred curve), and the score in SD units."""
+    C = X - X.mean(axis=1, keepdims=True)
+    mu, V, lam, fve, Z = fpca(X, k)
+    D = C - mu
+    xi = D @ V.T
+    return xi ** 2 / np.maximum((D ** 2).sum(axis=1, keepdims=True), 1e-300), Z, (mu, V, lam, fve)
+
+
+def share_summary(X, k=K):
+    """Per component: median, quartiles, % above 50%, % |score| > 2 SD, and the mean raw curves (with n) of the
+    high-share participants with a positive and with a negative score."""
+    S, Z, (_, V, lam, fve) = shares(X, k)
+    out = []
+    for j in range(k):
+        top = S[:, j] >= np.quantile(S[:, j], TOP_SHARE)
+        hi = {sgn: X[top & (np.sign(Z[:, j]) == sgn)] for sgn in (1, -1)}
+        out.append({"q": np.percentile(S[:, j], [25, 50, 75]), "above50": 100 * np.mean(S[:, j] > 0.5),
+                    "beyond2": 100 * np.mean(np.abs(Z[:, j]) > 2), "fve": fve[j],
+                    "curves": {sgn: (len(c), c.mean(axis=0) if len(c) else None) for sgn, c in hi.items()}})
+    return out
+
+
 # ---------------------------------------------------------------- server
 
-def lad_profile(pid):
+def col(a, name):
+    """Column of an artery's grid fields: the LAD unprefixed (as before 2026-12-04), the LCx and RCA prefixed."""
+    return name if a == "LAD" else f"{a}_{name}"
+
+
+def profile_row(pid):
     """Row of one participant: the whole-artery average curvature A_<artery> (1/mm) of the LAD, LCx and RCA, and the
-    grid of the full LAD or the reason it has none. One task of the pool."""
+    grid of each artery or the reason it has none. One task of the pool."""
     import tracer_io
     from curvature_feature import artery_curvature, curvature_profile
     from split_trunks import graph, split
@@ -172,7 +256,7 @@ def lad_profile(pid):
     try:
         arts = split(*graph(tracer_io.tracer_tree(pid)), roots=tracer_io.tracer_ostia(pid))
     except Exception as ex:  # noqa: BLE001 - counted
-        return out | {"reason": f"error:{type(ex).__name__}"}
+        return out | {col(a, "reason"): f"error:{type(ex).__name__}" for a in ct.ARTERIES}
     for a in ct.ARTERIES:
         if a in arts:
             _, _, end, _, Y, s = arts[a]
@@ -180,24 +264,31 @@ def lad_profile(pid):
                 out[f"A_{a}"] = artery_curvature(Y, s, (0.0, end))[0]
             except Exception:  # noqa: BLE001 - left missing
                 pass
-    if "LAD" not in arts:
-        return out | {"reason": "LAD missing"}
-    pm, md, end, _, Y, s = arts["LAD"]
-    if end < MIN_LENGTH:
-        return out | {"reason": f"LAD under {MIN_LENGTH:.0f} mm"}
-    pos, kappa = curvature_profile(Y, s=s)
-    if len(pos) < MIN_POINTS:
-        return out | {"reason": f"fewer than {MIN_POINTS} profile points"}
-    grid, tpm, tmd = profile_grid(pos, kappa, pm, md)
-    return out | {"reason": "ok", "length": end, "t_pm": tpm, "t_md": tmd, **{f"g{j}": v for j, v in enumerate(grid)}}
+    for a in ct.ARTERIES:
+        name = ct.ARTERY_LABEL[a]
+        if a not in arts:
+            out[col(a, "reason")] = f"{name} missing"
+            continue
+        pm, md, end, _, Y, s = arts[a]
+        if end < MIN_LENGTH:
+            out[col(a, "reason")] = f"{name} under {MIN_LENGTH:.0f} mm"
+            continue
+        pos, kappa = curvature_profile(Y, s=s)
+        if len(pos) < MIN_POINTS:
+            out[col(a, "reason")] = f"fewer than {MIN_POINTS} profile points"
+            continue
+        grid, tpm, tmd = profile_grid(pos, kappa, pm, md)
+        out |= {col(a, "reason"): "ok", col(a, "length"): end, col(a, "t_pm"): tpm, col(a, "t_md"): tmd,
+                **{col(a, f"g{j}"): v for j, v in enumerate(grid)}}
+    return out
 
 
-def lad_rows(ids, workers=1):
+def profile_rows(ids, workers=1):
     if workers > 1:
         from multiprocessing import Pool
         with Pool(workers) as pool:
-            return pd.DataFrame(pool.map(lad_profile, ids, chunksize=4))
-    return pd.DataFrame([lad_profile(pid) for pid in ids])
+            return pd.DataFrame(pool.map(profile_row, ids, chunksize=4))
+    return pd.DataFrame([profile_row(pid) for pid in ids])
 
 
 def analysed(ct_rows):
@@ -222,22 +313,40 @@ def fmt_diff(d, nd=2):
 def analyse(R, L):
     """Every number of the report and the figures, as a dict (no text). R: analysed cohort; L: LAD grid rows."""
     G = groups(R)
-    part1 = {}
+    def both(x, Rx, Gx):
+        """{covariate: unadjusted} and {covariate: adjusted} for one set of values."""
+        return ({c: by_group(x, Gx[c][1], Gx[c][0]) for c in COVARIATES},
+                {c: adjusted_by_group(x, Rx, c, Gx[c][1], Gx[c][0]) for c in COVARIATES})
+
+    part1, part1a = {}, {}
     for s in ct.SEGS:
-        x = np.degrees(R[f"T_{s}"])
-        part1[s] = {c: by_group(x, G[c][1], G[c][0]) for c in COVARIATES}
+        part1[s], part1a[s] = both(np.degrees(R[f"T_{s}"]), R, G)
     W = L.drop_duplicates("id").set_index("id").reindex(R.index)
-    part1b = {a: {c: by_group(np.degrees(W[f"A_{a}"]), G[c][1], G[c][0]) for c in COVARIATES} for a in ct.ARTERIES}
-    ok = L[(L["reason"] == "ok") & L["id"].isin(R.index)].set_index("id")
-    X = ok[[f"g{j}" for j in range(GRID_N)]].to_numpy(float)
+    part1b, part1ba = {}, {}
+    for a in ct.ARTERIES:
+        part1b[a], part1ba[a] = both(np.degrees(W[f"A_{a}"]), R, G)
+    def grids(a):
+        """(rows of the participants of R with a grid of artery a, their grid matrix)."""
+        o = L[(L[col(a, "reason")] == "ok") & L["id"].isin(R.index)].set_index("id")
+        return o, o[[col(a, f"g{j}") for j in range(GRID_N)]].to_numpy(float)
+
+    part3 = {}
+    for a in ct.ARTERIES:
+        o, Xa = grids(a)
+        part3[a] = {"n": len(o), "summary": share_summary(Xa), "mean_raw": Xa.mean(axis=0),
+                    "t_pm": o[col(a, "t_pm")].mean(), "t_md": o[col(a, "t_md")].mean()}
+    ok, X = grids("LAD")
     mu, V, lam, fve, Z = fpca(X)
     scores = pd.DataFrame(Z, index=ok.index, columns=[f"z{k + 1}" for k in range(K)])
     Gl = {c: (order, grp.reindex(ok.index)) for c, (order, grp) in G.items()}
-    part2 = {k: {c: by_group(scores[f"z{k + 1}"], Gl[c][1], Gl[c][0]) for c in COVARIATES} for k in range(K)}
+    part2, part2a = {}, {}
+    for k in range(K):
+        part2[k], part2a[k] = both(scores[f"z{k + 1}"], R.reindex(ok.index), Gl)
     avg, loglen = X.mean(axis=1), np.log(ok["length"].to_numpy(float))
     corr = {k: (np.corrcoef(Z[:, k], avg)[0, 1], np.corrcoef(Z[:, k], loglen)[0, 1]) for k in range(K)}
-    left = L[L["id"].isin(R.index) & (L["reason"] != "ok")]["reason"].value_counts()
-    return {"G": {c: order for c, (order, _) in G.items()}, "part1": part1, "part1b": part1b, "part2": part2, "n_R": len(R),
+    left = L[L["id"].isin(R.index) & (L["reason"] != "ok")]["reason"].value_counts()  # LAD
+    return {"G": {c: order for c, (order, _) in G.items()}, "part1": part1, "part1b": part1b, "part2": part2,
+            "part1a": part1a, "part1ba": part1ba, "part2a": part2a, "part3": part3, "n_R": len(R),
             "n_lad": len(ok), "left": left, "mean_raw": X.mean(axis=0), "mu": mu, "V": V, "lam": lam, "fve": fve,
             "corr": corr, "t_pm": ok["t_pm"].mean(), "t_md": ok["t_md"].mean(), "length": ok["length"].to_numpy()}
 
@@ -247,15 +356,19 @@ def report(A):
     L = ["# Curvature by participant characteristics, and FPCA of the full LAD (curvature_covariates.py)\n",
          (f"Analysed cohort of the text ({count(A['n_R'])} participants), one covariate at a time. No outcome used; "
           f"description, not a test. Counts 1-4 shown as <5; means and CIs only for groups of {MIN_CELL}. "
-          "Differences: last group minus first, Welch 95% CI.\n"),
+          "Differences: last group minus first, Welch 95% CI. Rows marked adjusted: least-squares group means "
+          "adjusted for the other five risk factors (at their mean), and the difference as the regression "
+          "coefficient of the last group against the first, t 95% CI.\n"),
          "## 1. Average curvature by group (degrees/mm, mean (95% CI))\n"]
     for c, name in COVARIATES.items():
         order = A["G"][c]
         L += [f"### {name}\n", "| segment | " + " | ".join(f"n {g} | {g}" for g in order)
               + f" | {order[-1]} - {order[0]} |", "|---|" + "---|---|" * len(order) + "---|"]
         for s in ct.SEGS:
-            stats, d = A["part1"][s][c]
-            L.append(f"| {ct.SEG_LABEL[s]} | " + " | ".join(fmt_stat(*stats[g]) for g in order) + f" | {fmt_diff(d)} |")
+            for tag, key in (("", "part1"), (", adjusted", "part1a")):
+                stats, d = A[key][s][c]
+                L.append(f"| {ct.SEG_LABEL[s]}{tag} | " + " | ".join(fmt_stat(*stats[g]) for g in order)
+                         + f" | {fmt_diff(d)} |")
         L.append("")
 
     L += ["## 1b. Whole-artery average curvature by group (degrees/mm, mean (95% CI))\n"]
@@ -264,8 +377,10 @@ def report(A):
         L += [f"### {name}\n", "| artery | " + " | ".join(f"n {g} | {g}" for g in order)
               + f" | {order[-1]} - {order[0]} |", "|---|" + "---|---|" * len(order) + "---|"]
         for a in ct.ARTERIES:
-            stats, d = A["part1b"][a][c]
-            L.append(f"| {ct.ARTERY_LABEL[a]} | " + " | ".join(fmt_stat(*stats[g]) for g in order) + f" | {fmt_diff(d)} |")
+            for tag, key in (("", "part1b"), (", adjusted", "part1ba")):
+                stats, d = A[key][a][c]
+                L.append(f"| {ct.ARTERY_LABEL[a]}{tag} | " + " | ".join(fmt_stat(*stats[g]) for g in order)
+                         + f" | {fmt_diff(d)} |")
         L.append("")
 
     L += ["## 2. FPCA of the full LAD curvature profile, average curvature taken out\n",
@@ -290,9 +405,26 @@ def report(A):
         L += [f"#### {name}\n", "| component | " + " | ".join(f"n {g} | {g}" for g in order)
               + f" | {order[-1]} - {order[0]} |", "|---|" + "---|---|" * len(order) + "---|"]
         for k in range(K):
-            stats, d = A["part2"][k][c]
-            L.append(f"| {k + 1} | " + " | ".join(fmt_stat(*stats[g]) for g in order) + f" | {fmt_diff(d)} |")
+            for tag, key in (("", "part2"), (", adjusted", "part2a")):
+                stats, d = A[key][k][c]
+                L.append(f"| {k + 1}{tag} | " + " | ".join(fmt_stat(*stats[g]) for g in order) + f" | {fmt_diff(d)} |")
         L.append("")
+
+    L += ["## 3. How much of each participant's shape is each component (LAD, LCx, RCA)\n",
+          ("Same FPCA in each artery (average curvature taken out, K = 3). Share: squared score over the participant's "
+           "squared deviation from the mean shape (1 = the shape is exactly this component). High-share "
+           f"participants: the top {100 * (1 - TOP_SHARE):.0f}% by share, split by the sign of the score; their mean "
+           "curves are in fpca_share_curves.\n"),
+          "| artery | curves | component | FVE (%) | share, median (IQR) (%) | share > 50% (%) | abs(score) > 2 SD (%) "
+          "| high share, positive / negative score |", "|---|---|---|---|---|---|---|---|"]
+    for a in ct.ARTERIES:
+        P3 = A["part3"][a]
+        for j, s in enumerate(P3["summary"]):
+            q = 100 * s["q"]
+            L.append(f"| {ct.ARTERY_LABEL[a]} | {count(P3['n'])} | {j + 1} | {100 * s['fve']:.1f} | {q[1]:.1f} "
+                     f"({q[0]:.1f} to {q[2]:.1f}) | {s['above50']:.1f} | {s['beyond2']:.1f} | "
+                     f"{count(s['curves'][1][0])} / {count(s['curves'][-1][0])} |")
+    L.append("")
     return "\n".join(L)
 
 
@@ -337,22 +469,29 @@ def tex(label):
     return label.replace("\u2265", r"$\geq$").replace("<", r"$<$")
 
 
-def group_panel(ax, cells, order, xlabels, label, ylabel):
-    """Markers with 95% CI bars, one column per x item and one shade per group; cells[x][group] = (n, m, lo, hi)."""
+def group_panel(ax, cells, order, xlabels, label, ylabel, adj=None):
+    """Markers with 95% CI bars, one column per x item and one shade per group; cells[x][group] = (n, m, lo, hi).
+    adj: the adjusted cells in the same form, drawn hollow just right of each unadjusted marker."""
     cols = group_colours(len(order))
     off = np.linspace(-0.22, 0.22, len(order))
+    pair = 0.055 if adj is not None else 0.0
     for gi, g in enumerate(order):
-        x, m, lo, hi = [], [], [], []
-        for xi, c in enumerate(cells):
-            n_, m_, lo_, hi_ = c[g]
-            if not np.isnan(m_):
-                x.append(xi + off[gi])
-                m.append(m_)
-                lo.append(m_ - lo_)
-                hi.append(hi_ - m_)
-        n = max(c[g][0] for c in cells)
-        ax.errorbar(x, m, yerr=[lo, hi], fmt="o", ms=3.5, color=cols[gi], ecolor=cols[gi], elinewidth=1.0,
-                    capsize=0, label=f"{tex(g)}\n($n$ = {n})")
+        for which, shift in ((cells, -pair), (adj, pair)):
+            if which is None:
+                continue
+            x, m, lo, hi = [], [], [], []
+            for xi, c in enumerate(which):
+                n_, m_, lo_, hi_ = c[g]
+                if not np.isnan(m_):
+                    x.append(xi + off[gi] + shift)
+                    m.append(m_)
+                    lo.append(m_ - lo_)
+                    hi.append(hi_ - m_)
+            hollow = which is adj
+            n = max(c[g][0] for c in cells)
+            ax.errorbar(x, m, yerr=[lo, hi], fmt="o", ms=3.5, color=cols[gi], ecolor=cols[gi], elinewidth=1.0,
+                        capsize=0, mfc="white" if hollow else cols[gi], mew=1.0,
+                        label=None if hollow else f"{tex(g)}\n($n$ = {n})")
     ax.set_xticks(range(len(xlabels)), xlabels)
     ax.set_xlim(-0.6, len(xlabels) - 0.4)
     ax.set_ylabel(ylabel, fontsize=8.5, color=INK2)
@@ -361,6 +500,15 @@ def group_panel(ax, cells, order, xlabels, label, ylabel):
     ax.legend(fontsize=7, frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=len(order),
               handletextpad=0.3, columnspacing=1.0, borderaxespad=0.2)
     style(ax)
+
+
+def add_key(fig):
+    """One key for the whole figure: filled = unadjusted, hollow = adjusted for the other five factors."""
+    from matplotlib.lines import Line2D
+    h = [Line2D([], [], ls="", marker="o", ms=4, color=INK2),
+         Line2D([], [], ls="", marker="o", ms=4, color=INK2, mfc="white", mew=1.0)]
+    fig.legend(h, ["unadjusted", "adjusted for the other five risk factors"], loc="lower center", ncol=2,
+               fontsize=7.5, frameon=False, bbox_to_anchor=(0.5, 0.0))
 
 
 def save(fig, folder, name):
@@ -380,9 +528,11 @@ def plot(A, folder):
     fig, axes = plt.subplots(3, 2, figsize=(6.3, 8.2))
     for ax, (c, name) in zip(axes.flat, COVARIATES.items()):
         cells = [{g: A["part1"][s][c][0][g] for g in A["G"][c]} for s in ct.SEGS]
-        group_panel(ax, cells, A["G"][c], [SEG_SHORT[s] for s in ct.SEGS], name, r"Curvature ($^\circ$/mm)")
+        adj = [{g: A["part1a"][s][c][0][g] for g in A["G"][c]} for s in ct.SEGS]
+        group_panel(ax, cells, A["G"][c], [SEG_SHORT[s] for s in ct.SEGS], name, r"Curvature ($^\circ$/mm)", adj)
         ax.tick_params(axis="x", labelrotation=90)
-    fig.tight_layout(h_pad=2.2)
+    add_key(fig)
+    fig.tight_layout(h_pad=2.2, rect=(0, 0.03, 1, 1))
     files += save(fig, folder, "curvature_groups")
     plt.close(fig)
 
@@ -392,8 +542,10 @@ def plot(A, folder):
         fig, axes = plt.subplots(len(covs) // 2, 2, figsize=size, squeeze=False)
         for ax, c in zip(axes.flat, covs):
             cells = [{g: A["part1b"][a][c][0][g] for g in A["G"][c]} for a in ct.ARTERIES]
-            group_panel(ax, cells, A["G"][c], arts, COVARIATES[c], r"Curvature ($^\circ$/mm)")
-        fig.tight_layout(h_pad=2.2)
+            adj = [{g: A["part1ba"][a][c][0][g] for g in A["G"][c]} for a in ct.ARTERIES]
+            group_panel(ax, cells, A["G"][c], arts, COVARIATES[c], r"Curvature ($^\circ$/mm)", adj)
+        add_key(fig)
+        fig.tight_layout(h_pad=2.2, rect=(0, 0.07 if len(covs) == 2 else 0.03, 1, 1))
         files += save(fig, folder, name_)
         plt.close(fig)
 
@@ -421,10 +573,45 @@ def plot(A, folder):
     fig, axes = plt.subplots(3, 2, figsize=(6.3, 7.4))
     for ax, (c, name) in zip(axes.flat, COVARIATES.items()):
         cells = [{g: A["part2"][k][c][0][g] for g in A["G"][c]} for k in range(K)]
-        group_panel(ax, cells, A["G"][c], [f"Component {k + 1}" for k in range(K)], name, "Mean score (per SD)")
+        adj = [{g: A["part2a"][k][c][0][g] for g in A["G"][c]} for k in range(K)]
+        group_panel(ax, cells, A["G"][c], [f"Component {k + 1}" for k in range(K)], name, "Mean score (per SD)", adj)
         ax.axhline(0, color=MUTED, lw=0.6)
-    fig.tight_layout(h_pad=2.2)
+    add_key(fig)
+    fig.tight_layout(h_pad=2.2, rect=(0, 0.03, 1, 1))
     files += save(fig, folder, "lad_fpca_groups")
+    plt.close(fig)
+
+    from cgps_stats import MIN_CELL
+    from matplotlib.lines import Line2D
+    fig, axes = plt.subplots(len(ct.ARTERIES), K, figsize=(6.3, 6.4), sharex=True, sharey="row")
+    for r, a in enumerate(ct.ARTERIES):
+        P3 = A["part3"][a]
+        for j in range(K):
+            ax, s = axes[r, j], P3["summary"][j]
+            c_ = darken(SERIES[j], 0.15)
+            for tb in (P3["t_pm"], P3["t_md"]):
+                ax.axvline(tb, color=MUTED, lw=0.6, ls=(0, (3, 2)))
+            ax.plot(t, P3["mean_raw"], color=INK, lw=1.0)
+            for sgn, ls in ((1, "-"), (-1, (0, (4, 2)))):
+                n, curve = s["curves"][sgn]
+                if n >= MIN_CELL:
+                    ax.plot(t, curve, color=c_, lw=1.2, ls=ls)
+            ax.text(0.98, 0.96, f"median share {100 * s['q'][1]:.0f}%\nshare $>$ 50%: {s['above50']:.0f}%",
+                    transform=ax.transAxes, ha="right", va="top", fontsize=6.5, color=INK2)
+            style(ax)
+            if r == 0:
+                ax.annotate(f"Component {j + 1}", xy=(0, 1), xycoords="axes fraction", xytext=(0, 4),
+                            textcoords="offset points", ha="left", va="bottom", fontsize=9, color=INK)
+            if r == len(ct.ARTERIES) - 1:
+                ax.set_xlabel("Position along the artery, $t$", fontsize=8.5, color=INK2)
+        axes[r, 0].set_ylabel(f"{ct.ARTERY_LABEL[a]}\ncurvature ($^\\circ$/mm)", fontsize=8.5, color=INK2)
+    h = [Line2D([], [], color=INK, lw=1.0), Line2D([], [], color=INK2, lw=1.2),
+         Line2D([], [], color=INK2, lw=1.2, ls=(0, (4, 2)))]
+    fig.legend(h, ["mean of all", f"top {100 * (1 - TOP_SHARE):.0f}% by share, positive score",
+                   f"top {100 * (1 - TOP_SHARE):.0f}% by share, negative score"],
+               loc="lower center", ncol=3, fontsize=7.5, frameon=False, bbox_to_anchor=(0.5, 0.0))
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    files += save(fig, folder, "fpca_share_curves")
     plt.close(fig)
     return files
 
@@ -454,6 +641,11 @@ def synthetic(seed=0, n=600):
         L[f"A_{a}"] = rng.normal(0.06, 0.015, n) + 0.01 * (R["male"].to_numpy() == 0)
     L.loc[5, "A_CX"] = np.nan
     L.loc[:2, "reason"] = "LAD missing"
+    for a in ("CX", "RCA"):  # same shapes, other noise
+        Xa = 3.0 + c1[:, None] * f1 + c2[:, None] * f2 + rng.normal(0, 0.05, (n, GRID_N))
+        L = pd.concat([L, pd.DataFrame(Xa, columns=[col(a, f"g{j}") for j in range(GRID_N)])], axis=1)
+        L[col(a, "reason")], L[col(a, "length")], L[col(a, "t_pm")], L[col(a, "t_md")] = "ok", 80.0, 0.3, 0.6
+    L.loc[3, "RCA_reason"] = "RCA missing"
     return R, L, (f1, f2)
 
 
@@ -489,17 +681,40 @@ def check():
     assert fve[0] > fve[1] > fve[2] and np.allclose(Z.std(axis=0, ddof=1), 1), "scores per SD"
     assert np.allclose(V @ np.ones(GRID_N), 0, atol=1e-8), "average taken out: no constant in the components"
 
+    rng = np.random.default_rng(3)  # women older; curvature depends on age only: the sex gap goes when adjusted
+    R2 = R.copy()
+    R2["age"] = rng.normal(55, 6, len(R2)) + 8 * (R2["male"] == 0)
+    y = 0.05 * R2["age"] + rng.normal(0, 0.3, len(R2))
+    g2 = groups(R2)["sex"][1]
+    raw = by_group(y, g2, ("Women", "Men"))[1]
+    adj_stats, adj = adjusted_by_group(y, R2, "sex", g2, ("Women", "Men"))
+    assert raw[2] < 0 and adj[1] < 0 < adj[2], (raw, adj)
+    assert abs(adj_stats["Women"][1] - adj_stats["Men"][1] - (-adj[0])) < 1e-9, "difference = coefficient"
+    st, _ = adjusted_by_group(R["age"] * 0 + 1.0, R, "age", groups(R)["age"][1], groups(R)["age"][0])
+    assert all(abs(v[1] - 1) < 1e-9 for v in st.values()), "a constant has adjusted means equal to it"
+
+    t_ = np.linspace(0, 1, GRID_N)
+    pure = np.r_[[3 + 2 * f1], [3 - 2 * f1], [3 + 0 * t_ + f2]]  # two pure component-1 curves, one pure other shape
+    Xs = np.vstack([pure, 3.0 + np.random.default_rng(4).normal(0, 1, (200, 1)) * f2
+                    + np.random.default_rng(5).normal(0, 0.3, (200, GRID_N))])
+    S, Zs, _ = shares(Xs)
+    assert np.all((S >= 0) & (S <= 1 + 1e-9)), "a share lies in [0, 1]"
+    assert S[:3].sum(axis=1).max() <= 1 + 1e-9
+
     A = analyse(R, L)
+    assert A["part3"]["RCA"]["n"] == len(R) - 1 and A["part3"]["LAD"]["n"] == len(R) - 3
+    s1 = A["part3"]["CX"]["summary"][0]
+    assert s1["q"][1] > 0.5 and s1["curves"][1][0] + s1["curves"][-1][0] >= len(R) * (1 - TOP_SHARE) - 1, s1["q"]
     d = A["part1b"]["RCA"]["sex"][1]
     assert d[1] < -np.degrees(0.01) < d[2], d
     assert A["part1b"]["CX"]["sex"][0]["Women"][0] + A["part1b"]["CX"]["sex"][0]["Men"][0] == len(R) - 1
     assert A["n_lad"] == len(R) - 3 and A["left"]["LAD missing"] == 3
     text = report(A)
-    for sec in ("## 1. Average curvature", "## 1b. Whole-artery", "## 2. FPCA of the full LAD", "### Scores by group", "#### Sex"):
+    for sec in ("## 3. How much of each participant", "| RCA |", "## 1. Average curvature", "## 1b. Whole-artery", "## 2. FPCA of the full LAD", "### Scores by group", "#### Sex"):
         assert sec in text, sec
     with tempfile.TemporaryDirectory() as tmp:
         files = plot(A, tmp)
-        assert all(f.exists() and f.stat().st_size > 0 for f in files) and len(files) == 10, files
+        assert all(f.exists() and f.stat().st_size > 0 for f in files) and len(files) == 12, files
     print("curvature_covariates: all checks passed")
 
 
@@ -523,11 +738,11 @@ def main():
     rows = Path(args.rows or Path(OUT_DIR) / "curvature_covariates")
     R = analysed(Path(args.ct_rows or Path(OUT_DIR) / "cohort_tables"))
     if args.from_rows:
-        L = pd.read_csv(rows / "lad_profiles.csv", dtype={"id": str})
+        L = pd.read_csv(rows / "artery_profiles.csv", dtype={"id": str})
     else:
-        L = lad_rows(sorted(R.index, key=int)[:args.limit], args.workers)
+        L = profile_rows(sorted(R.index, key=int)[:args.limit], args.workers)
         rows.mkdir(parents=True, exist_ok=True)
-        L.to_csv(rows / "lad_profiles.csv", index=False)
+        L.to_csv(rows / "artery_profiles.csv", index=False)
     A = analyse(R, L)
     text = report(A)
     Path(args.out).write_text(text, encoding="utf-8")

@@ -15,6 +15,7 @@ Roles, the same in every scheme:
     diverging                      colour stops of the covariance colour map (low, ..., high), or a matplotlib name
     fills                          light fills matching series (not used yet)
     palette                        the full categorical set, for figures with more than three groups
+    red                            the not-yet-known follow-up tree of the Introduction figures (stripes), nothing else
 
 "caroline" is taken from the figures of Caroline Korsbæk Nørby's BA thesis (2025), sampled from the embedded
 plots: the healthy/CCS yellow and pink with their light fills, the purple of the RNA-purity plot, and the
@@ -31,6 +32,7 @@ SCHEMES = {
         diverging="RdBu_r",
         fills=("#c9dcf3", "#f8d2c1", "#bfe8d8"),
         palette=("#2a78d6", "#eb6834", "#1baf7a", "#8a5cc2", "#d6a12a", "#d4477e", "#3fa9b8", "#6b6a66"),
+        red="#d23c3c",
     ),
     "caroline": dict(
         ink="#0b0b0b", ink2="#52514e", muted="#8a8984", grid="#dcdbd6", surf="white",
@@ -39,6 +41,7 @@ SCHEMES = {
         diverging=("#1e90ff", "#71a4cf", "white", "#f292b9", "#c71585"),
         fills=("#ffd76e", "#f9d0e0", "#dec5ee"),
         palette=("#fab72c", "#f292b9", "#00a676", "#9c50cc", "#71a4cf", "#6a0dad", "#c71585", "#1e90ff"),
+        red="#d23c3c",
     ),
 }
 
@@ -51,6 +54,7 @@ S = SCHEMES[NAME]
 
 INK, INK2, MUTED, GRID, SURF = S["ink"], S["ink2"], S["muted"], S["grid"], S["surf"]
 SERIES, SHADOW, FILLS, PALETTE = S["series"], S["shadow"], S["fills"], S["palette"]
+RED = S["red"]  # one meaning only: the not-yet-known follow-up tree of the Introduction figures (2026-12-02, user)
 
 # Named roles for the explanatory illustrations of the Technical Background (content/technical/figures/illus_*.py).
 ROLES = dict(main=SERIES[2], second=SERIES[1], third=PALETTE[2], neutral=MUTED, text=INK, text2=INK2,
