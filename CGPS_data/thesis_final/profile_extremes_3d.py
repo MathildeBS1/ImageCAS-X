@@ -36,8 +36,9 @@ centerline, so the artery lies in the image plane, with its ostium at the top.
 
 Figure profile_extremes_<artery>_<segment>_pc<k> (.pdf, .png) in --rows/profile_extremes, nine by default (three
 segments x three components): the two views side by side and, under each, that participant's curve of the segment on
-the grid (degrees/mm against t, minus its own mean) over the cohort mean and the band mean +- 2 sqrt(lambda_k) phi_k
-of the component. Single participants: check with the data rules before copying it off the server.
+the grid (degrees/mm against t, minus its own mean), the cohort mean, the component's shape as the two modes
+mean +- 2 sqrt(lambda_k) phi_k (dotted +, dashed -), and the part of the curve the component accounts for, mean +
+xi_k phi_k (2026-12-04, user: "add the shape it represents ... I want to include what it came from"). Single participants: check with the data rules before copying it off the server.
 """
 import argparse
 import sys
@@ -216,8 +217,9 @@ def geometry(pid, artery):
 
 # ---------------------------------------------------------------- figure
 
-def figure(views, curves, fit, comp, labels, part, artery_label, folder, stem, cbar=None):
-    """views: two PNG paths; curves: two grid curves (own mean included); fit: (mu, V, lam) of the FPCA."""
+def figure(views, curves, zs, fit, comp, labels, part, artery_label, folder, stem, cbar=None):
+    """views: two PNG paths; curves: two grid curves (own mean included); zs: their scores (per SD) on the component;
+    fit: (mu, V, lam) of the FPCA."""
     import matplotlib.pyplot as plt
     from matplotlib.image import imread
 
@@ -237,21 +239,24 @@ def figure(views, curves, fit, comp, labels, part, artery_label, folder, stem, c
         ax.imshow(img)
         ax.set_axis_off()
         ax.set_title(lab, fontsize=9, color=INK)
-    lo, hi = mu - 2 * np.sqrt(lam[comp]) * V[comp], mu + 2 * np.sqrt(lam[comp]) * V[comp]
+    step = np.sqrt(lam[comp]) * V[comp]  # one SD of the component, in degrees/mm
+    k = comp + 1
     axes = [fig.add_subplot(gs[1, 0])]
     axes.append(fig.add_subplot(gs[1, 1], sharey=axes[0]))
-    for c, (ax, x, lab) in enumerate(zip(axes, curves, labels)):
-        ax.fill_between(t, lo, hi, color=cc.tint(MUTED, 0.8), lw=0,
-                        label=rf"cohort mean $\pm 2\sqrt{{\lambda_{comp + 1}}}\,\phi_{comp + 1}$")
+    for c, (ax, x, z) in enumerate(zip(axes, curves, zs)):
+        ax.plot(t, mu + 2 * step, color=INK2, lw=0.8, ls=(0, (1, 1.5)), label=rf"mean $+ 2\sqrt{{\lambda_{k}}}\,\phi_{k}$")
+        ax.plot(t, mu - 2 * step, color=INK2, lw=0.8, ls=(0, (4, 2)), label=rf"mean $- 2\sqrt{{\lambda_{k}}}\,\phi_{k}$")
         ax.plot(t, mu, color=INK2, lw=0.9, label="cohort mean")
-        ax.plot(t, x - x.mean(), color=cc.darken(seg, 0.25), lw=1.3, label="this participant")
+        ax.plot(t, mu + z * step, color=cc.darken(seg, 0.45), lw=1.0, ls=(0, (5, 1.5)),
+                label=rf"mean $+$ its component {k}")
+        ax.plot(t, x - x.mean(), color=cc.darken(seg, 0.15), lw=1.4, label="this participant")
         cc.style(ax)
         ax.set_xlabel(f"Position along the {PART_LABEL[part]} {artery_label}, $t$", fontsize=8, color=INK2)
         if c == 0:
             ax.set_ylabel("Curvature minus own mean\n(degrees/mm)", fontsize=8, color=INK2)
         else:
             ax.tick_params(labelleft=False)
-    axes[0].legend(fontsize=7, frameon=False, ncol=3, loc="lower left", bbox_to_anchor=(0, 1.02))
+    axes[0].legend(fontsize=6.5, frameon=False, ncol=3, loc="lower left", bbox_to_anchor=(0, 1.03))
     if cbar is not None:
         cmap, norm = cbar
         cax = fig.add_axes((0.495, 0.56, 0.012, 0.22))
@@ -303,7 +308,7 @@ def run(P, geo_of, args, folder):
     views = [draw(g, folder / f"{stem}_{n}.png", part if cbar else None, k, *(cbar or (None, None)), **extra)
              for g, k, n in zip(geos, kappas, ("high", "low"))]
     curves = [X[hi], X[lo]]
-    return figure(views, curves, (mu, V, lam), comp, labels, part, ct.ARTERY_LABEL[args.artery], folder, stem, cbar)
+    return figure(views, curves, [Z[hi, comp], Z[lo, comp]], (mu, V, lam), comp, labels, part, ct.ARTERY_LABEL[args.artery], folder, stem, cbar)
 
 
 # ---------------------------------------------------------------- check
