@@ -81,7 +81,9 @@ Figures (PDF and PNG in --rows; aggregates only, no participant curve or dot), n
   baseline_feature_groups  one panel per feature of part 1: each group's unadjusted mean with its t 95% CI, the
                            adjusted OR per SD and LR p above the panel; a fifth panel for part 1b: the angle's OR
                            per SD at signed a = -1, 0 and +1 SD (wider LAD, equal branches, wider LCx), Wald 95% CI
-                           from the coefficient covariance, with the interaction OR and the LR p (q = 2).
+                           from the coefficient covariance, with the interaction OR and the LR p (q = 2); a sixth
+                           panel: the mean angle of each group within thirds of the signed a over the participants of
+                           the comparison (negative a: wider LAD), unadjusted, with t 95% CI (user, 2026-12-05).
 
 Feature rows and profiles (individual data) are saved in --rows (baseline_features.csv, profiles.csv,
 boundaries.csv; stay on the server); --from-rows rebuilds the report and figure from them. Writes
@@ -215,6 +217,11 @@ def interaction_test(D):
     d = D.assign(group=group_of(D, ct.BIF_SEGS)).dropna(subset=["angle", "asym", "group"])
     y = d["group"].to_numpy(float)
     out = {"n": len(d), "k": int(y.sum())}
+    # the angle of each group within thirds of the signed a over the participants of the comparison (figure)
+    cuts = d["asym"].quantile([1 / 3, 2 / 3]).to_numpy()
+    band = np.digitize(d["asym"], cuts)
+    out["cuts"] = cuts
+    out["bands"] = [[d.loc[(band == j) & (y == gv), "angle"] for gv in (0, 1)] for j in range(3)]
     if min(out["k"], out["n"] - out["k"]) < 2:
         return out
     angle = scaled(d["angle"], "angle").to_numpy(float)
@@ -463,7 +470,7 @@ def plot_features(part1, folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     cols = cc.group_colours(2)
-    fig, axes = plt.subplots(2, 3, figsize=(7.2, 6.4))
+    fig, axes = plt.subplots(2, 3, figsize=(7.2, 6.8))
     place = {"angle": axes[0, 0], "asym": axes[0, 1], "T_plad": axes[1, 0], "T_mlad": axes[1, 1]}
     for col, ax in place.items():
         r = part1[col]
@@ -503,13 +510,32 @@ def plot_features(part1, folder):
     ax.set_xticks(range(len(ANGLE_AT)), ["wider\nLAD", "equal", "wider\nLCx"], fontsize=6.5)
     ax.set_xlim(-0.5, len(ANGLE_AT) - 0.5)
     ax.set_ylabel("OR per SD of the angle", fontsize=7.5, color=INK2)
-    key = axes[1, 2]
-    key.axis("off")
-    key.text(0, 0.5, "Group panels: mean with 95% CI,\nunadjusted. OR per SD, adjusted\nfor the six risk factors; p from\n"
-             "the LR test.\n\nangle x asymmetry: the OR per SD\nof the angle at signed a = -1, 0\nand +1 SD "
-             f"(wider LAD, equal\nbranches, wider LCx), with 95% CI;\nn plaque-free / {W['sick']} in the\n"
-             "pLAD or pLCx; p of the LR test\nof signed a and angle x signed a.", fontsize=7, color=INK2, va="center")
-    fig.tight_layout()
+    ax = axes[1, 2]
+    cc.style(ax)
+    ax.set_title("angle by asymmetry band", fontsize=8.5, color=INK, loc="left", pad=40)
+    ax.text(0, 1.02, f"{W['sick']} in pLAD or pLCx\nthirds of signed $a = \\ln(D_{{LCx}}/D_{{LAD}})$\nunadjusted",
+            transform=ax.transAxes, fontsize=6.5, color=INK2, ha="left", va="bottom")
+    if "bands" in r:
+        c1, c2 = r["cuts"]
+        names = [f"$a<${c1:.2f}", f"{c1:.2f} to {c2:.2f}", f"$a>${c2:.2f}"]
+        for j, cells in enumerate(r["bands"]):
+            for gv, off in ((0, -0.12), (1, 0.12)):
+                n, m, lo, hi = cc.mean_ci(cells[gv])
+                if n >= MIN_CELL:
+                    ax.errorbar([j + off], [m], yerr=[[m - lo], [hi - m]], fmt="o", ms=4, color=cols[gv],
+                                ecolor=cols[gv], elinewidth=1.2, capsize=0,
+                                label=("plaque-free", W["sick"])[gv] if j == 0 else None)
+        ax.set_xticks(range(3), [f"{nm}\n$n$ = {count(len(c[0]))} / {count(len(c[1]))}"
+                                 for nm, c in zip(names, r["bands"])], fontsize=6)
+        ax.legend(fontsize=6.5, frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.17), ncol=2,
+                  handletextpad=0.2, columnspacing=0.8, borderaxespad=0)
+    ax.set_xlim(-0.5, 2.5)
+    ax.set_ylabel("degrees", fontsize=7.5, color=INK2)
+    fig.text(0.5, 0.005, "Group panels: mean with 95% CI, unadjusted; n plaque-free / with plaque. OR per SD adjusted "
+             "for the six risk factors, p from the LR test.\nangle x asymmetry: the angle's OR at signed a = -1, 0, +1 SD "
+             "(wider LAD, equal, wider LCx); p of signed a and angle x signed a (q = 2).", fontsize=6, color=INK2,
+             ha="center", va="bottom")
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
     files = cc.save(fig, folder, "baseline_feature_groups" + W["suffix"])
     plt.close(fig)
     return files
@@ -547,15 +573,18 @@ def plot_scores(part3, folder):
         for gv, off in ((0, -0.12), (1, 0.12)):
             for j, (n_, m, lo, hi) in enumerate(r["means"][gv]):
                 if n_ >= MIN_CELL:
-                    b.errorbar([j + off], [m], yerr=[[m - lo], [hi - m]], fmt="o", ms=4, color=cols[gv],
-                               ecolor=cols[gv], elinewidth=1.2, capsize=0, label=("plaque-free", W["group"])[gv] if j == 0 else None)
+                    c = SERIES[j] if gv == 0 else cc.darken(SERIES[j], 0.45)  # the component's colour; darker: plaque
+                    b.errorbar([j + off], [m], yerr=[[m - lo], [hi - m]], fmt="o", ms=4, color=c, ecolor=c,
+                               elinewidth=1.2, capsize=0)
         b.set_xticks(range(cc.K), [f"comp. {j + 1}\nOR {np.exp(r['b'][j]):.2f}" for j in range(cc.K)], fontsize=6.5)
         b.set_xlim(-0.5, cc.K - 0.5)
         b.set_ylabel("score (SD units)", fontsize=8, color=INK2)
-        b.legend(fontsize=6.5, frameon=False, loc="best")
+        b.text(0, 1.02, f"left: plaque-free, right (darker): {W['group']}", transform=b.transAxes, fontsize=6.5,
+               color=INK2, ha="left", va="bottom")
         if i == len(FPCA_SEGS) - 1:
             a.set_xlabel("position along the segment, $t$", fontsize=8.5, color=INK2)
-    fig.text(0.5, 0.01, "OR per SD of each score, adjusted for the six risk factors and the average curvature.",
+    fig.text(0.5, 0.01, "Mean score in the colour of its component: plaque-free in that colour, with plaque in a darker "
+             "shade.\nOR per SD of each score, adjusted for the six risk factors and the average curvature.",
              fontsize=7, color=INK2, ha="center", va="bottom")
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     files = cc.save(fig, folder, "baseline_fpca_scores" + W["suffix"])
