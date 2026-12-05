@@ -85,6 +85,7 @@ FEATURES = {"angle": "LM bifurcation angle (degrees)", "asym": r"LAD/LCx asymmet
             **{f"T_{s}": f"curvature {cc.SEG_SHORT[s]} (degrees/mm)" for s in ct.SEGS}}
 FPCA_SEGS = {"plad": ("LAD", 0), "mlad": ("LAD", 1)}
 CONT = ("age", "sbp", "tc", "hdl")
+MODERATE = 3  # rank of "moderate" in hoe10y_qc.GRADES (none, minimal, mild, moderate, severe, occlusion)
 
 
 # ---------------------------------------------------------------- groups (pure, tested by --check)
@@ -97,7 +98,7 @@ def groups(bl, have):
     from cgps_stats import num, yes
 
     clean = (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0)
-    obs = (ct.ranks(bl, ct.SEGS) >= ct.MODERATE) & ~clean.to_numpy()[:, None]
+    obs = (ct.ranks(bl, ct.SEGS) >= MODERATE) & ~clean.to_numpy()[:, None]
     D = pd.DataFrame({"clean": clean.astype(float), **{f"obs_{s}": obs[s].astype(float) for s in ct.SEGS}})
     for k, c in ct.RISK.items():
         D[k] = (yes if k in ("male", "smoking") else num)(bl[c]) if c in bl else np.nan
