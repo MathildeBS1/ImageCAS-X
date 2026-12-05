@@ -34,6 +34,12 @@ Design:
               Wald 95% CI, two-sided LR test against the model without the feature (q = 1). Complete cases per
               model. p values unadjusted for the 4 tests. The curvature only in the pLAD and mLAD (user, 2026-12-05:
               the only segments with many participants with obstructive plaque).
+  part 1b     (2026-12-05, user: "make another test that says angle times assymetry") angle x signed asymmetry, as
+              the secondary analysis of the thesis (association_models.bif_design 'signed'), on the groups of the
+              angle: base = the six risk factors + angle (centred, per SD) + |a| / SD(|a|); extended adds
+              a / SD(a) (signed, not centred) and angle x that term. Two-sided LR test, q = 2; ORs of the two added
+              terms with Wald 95% CI. With signed a the angle's effect can change sign with which branch is wider,
+              which a product with |a| cannot show (root CLAUDE.md).
   part 2      on the groups of each segment's comparison, the curvature profiles of the proximal and mid LAD (fpca_options.seg_grids: segment ends aligned, 50
               grid values in degrees/mm, no smoothing; a segment under 10 mm or with fewer than five profile points is
               left out, as Methods 05). Each grid value is regressed by least squares on the group and the six risk
@@ -53,9 +59,21 @@ asymmetry (5-10 mm from O) directly and can act on the centerline skeletonised f
 can be the plaque's effect on the measurement rather than a difference in the underlying geometry. The groups are
 compared after the disease is present, so nothing here says that geometry precedes plaque.
 
+  part 3      (2026-12-05, user: the component shapes are much the same in both groups; "can we test something with
+              the shapes and the association to either group?" then "yes add it") do the groups sit at different
+              places along shared shapes? Per segment (pLAD, mLAD), on the groups of its comparison: one FPCA over
+              both groups together (curvature_covariates.fpca; the group is not used), K = 3, scores divided by
+              sqrt(lambda) and then by their SD. Logistic regression obstructive vs plaque-free: base = the six risk
+              factors + the segment's average curvature (mean of its 50 grid values, centred, per SD); extended adds
+              the three scores. Two-sided LR test, q = 3; OR per SD of each score with Wald 95% CI. Each curve is
+              centred before the FPCA, so the scores describe where the segment bends and the average curvature how
+              much (as the curvature profile model, Methods 05). Per group the mean score with its t 95% CI.
+
 Figures (PDF and PNG in --rows; aggregates only, no participant curve or dot), n of each group in every panel:
   baseline_fpca_shapes     rows pLAD and mLAD, columns components 1-3, the two groups' eigenfunctions overlaid with
                            their bands.
+  baseline_fpca_scores     rows pLAD and mLAD: the shared eigenfunctions (part 3), and each group's mean score per
+                           component with its 95% CI, the OR per SD of each score and the LR p.
   baseline_feature_groups  one panel per feature of part 1: each group's unadjusted mean with its t 95% CI, the
                            adjusted OR per SD and LR p above the panel.
 
@@ -169,6 +187,25 @@ def adjusted_test(D, col):
     return out
 
 
+def interaction_test(D):
+    """Angle x signed a for obstructive plaque in the pLAD or pLCx against plaque-free (part 1b): the six risk
+    factors, angle and |a| in both models; the extended model adds signed a and angle x signed a. LR test q = 2."""
+    d = D.assign(group=group_of(D, ct.BIF_SEGS)).dropna(subset=["angle", "asym", "group"])
+    y = d["group"].to_numpy(float)
+    out = {"n": len(d), "k": int(y.sum())}
+    if min(out["k"], out["n"] - out["k"]) < 2:
+        return out
+    angle = scaled(d["angle"], "angle").to_numpy(float)
+    a = (d["asym"] / d["asym"].std()).to_numpy(float)
+    X0 = np.column_stack([np.ones(len(d)), risk_matrix(d), angle, scaled(d["asym"], "asym").to_numpy(float)])
+    f0 = am.fit_glm(X0, y)
+    f1 = am.fit_glm(np.column_stack([X0, a, angle * a]), y)
+    out["terms"] = {"signed a (per SD)": (f1["beta"][-2], f1["se"][-2]),
+                    "angle x signed a": (f1["beta"][-1], f1["se"][-1])}
+    out["lr"], out["p"] = am.lr_test(f0, f1, 2)
+    return out
+
+
 # ---------------------------------------------------------------- part 2: FPCA per group
 
 def residualise(X, g, R):
@@ -231,17 +268,21 @@ def bands(Xr, V, boot, seed=0, k=cc.K):
     return np.percentile(B, [2.5, 97.5], axis=0)
 
 
+def seg_rows(D, grids, seg):
+    """(curves, participant rows, group 0/1) of the comparison of segment seg: plaque-free vs obstructive in seg."""
+    X, ids = grids[FPCA_SEGS[seg]]
+    keep = np.isin(ids.astype(str), D.index.astype(str))
+    X, ids = X[keep], ids[keep].astype(str)
+    y = group_of(D.loc[ids], (seg,))
+    m = y.notna().to_numpy()
+    return X[m], D.loc[ids][m], y[m].to_numpy(float)
+
+
 def fpca_part(D, grids, perm, boot):
     """{seg: result} of part 2 for the pLAD and mLAD; grids = fpca_options.seg_grids(...)."""
     out = {}
-    for seg, key in FPCA_SEGS.items():
-        X, ids = grids[key]
-        keep = np.isin(ids.astype(str), D.index.astype(str))
-        X, ids = X[keep], ids[keep].astype(str)
-        y = group_of(D.loc[ids], (seg,))
-        d = D.loc[ids][y.notna().to_numpy()]
-        X = X[y.notna().to_numpy()]
-        g = y.dropna().to_numpy(float)
+    for seg in FPCA_SEGS:
+        X, d, g = seg_rows(D, grids, seg)
         n = (int((g == 0).sum()), int((g == 1).sum()))
         out[seg] = {"n": n}
         if min(n) < MIN_CELL:
@@ -249,6 +290,32 @@ def fpca_part(D, grids, perm, boot):
         res = perm_test(X, g, risk_matrix(d), perm)
         res["bands"] = [bands(res["Xr"][g == gv], res["V"][gv], boot, seed=gv) for gv in (0, 1)]
         out[seg] |= res
+    return out
+
+
+# ---------------------------------------------------------------- part 3: scores on shared shapes
+
+def score_test(X, g, d, k=cc.K):
+    """Shared FPCA of the curves X (both groups), then obstructive ~ risk factors + average curvature (+ the k scores):
+    LR test q = k, OR per SD of each score, and each group's mean score with its 95% CI."""
+    _, V, lam, fve, Z = _fpca(X, k)
+    Z = Z / Z.std(axis=0, ddof=1)
+    avg = X.mean(axis=1)
+    X0 = np.column_stack([np.ones(len(g)), risk_matrix(d), (avg - avg.mean()) / avg.std(ddof=1)])
+    f0 = am.fit_glm(X0, g)
+    f1 = am.fit_glm(np.column_stack([X0, Z]), g)
+    lr, p = am.lr_test(f0, f1, k)
+    return {"V": V, "fve": fve, "b": f1["beta"][-k:], "se": f1["se"][-k:], "lr": lr, "p": p,
+            "means": [[cc.mean_ci(Z[g == gv, j]) for j in range(k)] for gv in (0, 1)]}
+
+
+def score_part(D, grids):
+    """{seg: result} of part 3 for the pLAD and mLAD."""
+    out = {}
+    for seg in FPCA_SEGS:
+        X, d, g = seg_rows(D, grids, seg)
+        n = (int((g == 0).sum()), int((g == 1).sum()))
+        out[seg] = {"n": n} | (score_test(X, g, d) if min(n) >= MIN_CELL else {})
     return out
 
 
@@ -269,7 +336,7 @@ def shown(col, x):
     return np.degrees(x) if col.startswith("T_") else (x.abs() if col == "asym" else x)
 
 
-def report(flow, D, part1, part2, perm, boot):
+def report(flow, D, part1, part2, part3, perm, boot):
     from cgps_stats import count, count_of
 
     L = ["# Baseline geometry: plaque-free vs obstructive plaque at baseline\n",
@@ -293,6 +360,19 @@ def report(flow, D, part1, part2, perm, boot):
     L += ct.md_table(["feature", "obstructive in", "n", "obstructive, n (%)", "plaque-free, mean (SD)", "obstructive, mean (SD)",
                       "adjusted OR per SD (95% CI)", "LR", "p"], rows)
 
+    r = part1["angle x a"]
+    L += ["## 1b. Angle x signed asymmetry\n",
+          "Obstructive in the pLAD or pLCx vs plaque-free. Base: the six risk factors + angle (per SD) + |a| (per SD, "
+          "not centred). Extended: + signed a = ln(D_LCx/D_LAD) (per SD, not centred) + angle x signed a. "
+          "Two-sided LR test, q = 2. A positive interaction: the angle goes with obstructive plaque more when the "
+          "LCx is the wider branch, less when the LAD is.\n"]
+    if "lr" in r:
+        L += ct.md_table(["term", "OR (95% CI)"], [(t, am.or_ci(b, se)) for t, (b, se) in r["terms"].items()])
+        L.append(f"n = {r['n']}, obstructive {ct.n_pct(r['k'], r['n'])}. LR = {r['lr']:.2f}, q = 2, "
+                 f"p = {fmt_p(r['p'])}.\n")
+    else:
+        L.append("Not fitted: fewer than two participants in a group.\n")
+
     L += ["## 2. Curvature profile shapes, FPCA fitted in each group (pLAD, mLAD)\n",
           "Plaque-free vs obstructive in that segment. Curves residualised on the six risk factors (group kept), each minus its own mean; FPCA per group, K = 3. "
           f"|cos| 1 = same shape. Permutation p over {perm} shuffles of the group labels (small: the shapes differ "
@@ -315,6 +395,23 @@ def report(flow, D, part1, part2, perm, boot):
                           for k in range(cc.K)])
         L.append(f"First three components together: mean squared principal cosine {r['span']:.2f}, permutation p "
                  f"{fmt_p(r['p_span'])} (descriptive).\n")
+
+    L += ["## 3. Shape scores on shared components, adjusted (pLAD, mLAD)\n",
+          "One FPCA over both groups (the group not used), K = 3. Logistic regression obstructive in the segment vs "
+          "plaque-free ~ the six risk factors + the segment's average curvature (per SD) + the three scores (per SD). "
+          "Two-sided LR test of the three scores, q = 3. Mean score per group unadjusted, with t 95% CI.\n"]
+    for seg, r in part3.items():
+        L.append(f"### {cc.SEG_SHORT[seg]} (plaque-free n = {count_of(r['n'][0], sum(r['n']))}, obstructive in the "
+                 f"{cc.SEG_SHORT[seg]} n = {count_of(r['n'][1], sum(r['n']))})\n")
+        if "lr" not in r:
+            L.append(f"Not fitted: a group has fewer than {MIN_CELL} curves (disclosure rule).\n")
+            continue
+        L += ct.md_table(["component", "FVE, %", "plaque-free, mean score (95% CI)", "obstructive, mean score (95% CI)",
+                          "adjusted OR per SD (95% CI)"],
+                         [(j + 1, f"{100 * r['fve'][j]:.1f}",
+                           *(f"{m:.2f} ({lo:.2f} to {hi:.2f})" for _, m, lo, hi in (r["means"][0][j], r["means"][1][j])),
+                           am.or_ci(r["b"][j], r["se"][j])) for j in range(cc.K)])
+        L.append(f"LR = {r['lr']:.2f}, q = {cc.K}, p = {fmt_p(r['p'])}.\n")
     return "\n".join(L)
 
 
@@ -334,8 +431,8 @@ def plot_features(part1, folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     cols = cc.group_colours(2)
-    fig, axes = plt.subplots(1, len(part1), figsize=(7.2, 3.3), squeeze=False)
-    for ax, (col, r) in zip(axes.flat, part1.items()):
+    fig, axes = plt.subplots(1, len(FEATURES), figsize=(7.2, 3.3), squeeze=False)
+    for ax, (col, r) in zip(axes.flat, ((c, part1[c]) for c in FEATURES)):
         cc.style(ax)
         segs = " or ".join(cc.SEG_SHORT[s] for s in COMPARE[col])
         for gv, x in enumerate(r["x"]):
@@ -356,6 +453,54 @@ def plot_features(part1, folder):
              "p from the LR test.", fontsize=7, color=INK2, ha="center", va="bottom")
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     files = cc.save(fig, folder, "baseline_feature_groups")
+    plt.close(fig)
+    return files
+
+
+def plot_scores(part3, folder):
+    """Per segment: the shared eigenfunctions, and each group's mean score per component with its 95% CI."""
+    import matplotlib.pyplot as plt
+    from cgps_stats import count
+    from figure_colours import SERIES
+    cc.setup_mpl()
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    cols = cc.group_colours(2)
+    fig, axes = plt.subplots(len(FPCA_SEGS), 2, figsize=(7.2, 5.0), squeeze=False,
+                             gridspec_kw={"width_ratios": (1.2, 1)})
+    t = np.linspace(0, 1, cc.GRID_N)
+    for i, (seg, r) in enumerate(part3.items()):
+        a, b = axes[i]
+        for ax in (a, b):
+            cc.style(ax)
+        a.set_title(f"{cc.SEG_SHORT[seg]}, shared components", fontsize=8.5, color=INK, loc="left", pad=20)
+        b.set_title(f"{cc.SEG_SHORT[seg]}, mean score", fontsize=8.5, color=INK, loc="left", pad=20)
+        if "lr" not in r:
+            continue
+        a.axhline(0, color=INK2, lw=0.4, ls=":")
+        for j in range(cc.K):
+            a.plot(t, r["V"][j], color=SERIES[j], lw=1.4, label=f"component {j + 1} ({100 * r['fve'][j]:.0f}%)")
+        a.legend(fontsize=6.5, frameon=False, loc="best")
+        a.set_ylabel("eigenfunction", fontsize=8, color=INK2)
+        a.text(0, 1.02, f"$n$ = {count(r['n'][0])} plaque-free / {count(r['n'][1])} obstructive\n"
+               f"LR test of the three scores: $p$ {fmt_p_tex(r['p'])}", transform=a.transAxes, fontsize=6.5,
+               color=INK2, ha="left", va="bottom")
+        b.axhline(0, color=INK2, lw=0.4, ls=":")
+        for gv, off in ((0, -0.12), (1, 0.12)):
+            for j, (n_, m, lo, hi) in enumerate(r["means"][gv]):
+                if n_ >= MIN_CELL:
+                    b.errorbar([j + off], [m], yerr=[[m - lo], [hi - m]], fmt="o", ms=4, color=cols[gv],
+                               ecolor=cols[gv], elinewidth=1.2, capsize=0, label=GROUPS[gv] if j == 0 else None)
+        b.set_xticks(range(cc.K), [f"comp. {j + 1}\nOR {np.exp(r['b'][j]):.2f}" for j in range(cc.K)], fontsize=6.5)
+        b.set_xlim(-0.5, cc.K - 0.5)
+        b.set_ylabel("score (SD units)", fontsize=8, color=INK2)
+        b.legend(fontsize=6.5, frameon=False, loc="best")
+        if i == len(FPCA_SEGS) - 1:
+            a.set_xlabel("position along the segment, $t$", fontsize=8.5, color=INK2)
+    fig.text(0.5, 0.01, "OR per SD of each score, adjusted for the six risk factors and the average curvature.",
+             fontsize=7, color=INK2, ha="center", va="bottom")
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    files = cc.save(fig, folder, "baseline_fpca_scores")
     plt.close(fig)
     return files
 
@@ -400,8 +545,8 @@ def plot(part2, folder):
 # ---------------------------------------------------------------- run
 
 def analyse(D, grids, perm, boot):
-    part1 = {col: adjusted_test(D, col) for col in FEATURES}
-    return part1, fpca_part(D, grids, perm, boot)
+    part1 = {col: adjusted_test(D, col) for col in FEATURES} | {"angle x a": interaction_test(D)}
+    return part1, fpca_part(D, grids, perm, boot), score_part(D, grids)
 
 
 def feature_rows(D, ct_rows, workers, limit):
@@ -424,7 +569,7 @@ def merged(D, F):
     return D.join(F[cols], how="inner")
 
 
-def synthetic(seed=0, n=800, shape_shift=False):
+def synthetic(seed=0, n=800, shape_shift=False, score_shift=0.0):
     """(D, grids) with a planted angle effect and either shared or different curvature components per group."""
     rng = np.random.default_rng(seed)
     D = pd.DataFrame({"age": rng.normal(57, 9, n), "sbp": rng.normal(135, 18, n), "tc": rng.normal(5.6, 1, n),
@@ -446,6 +591,7 @@ def synthetic(seed=0, n=800, shape_shift=False):
     grids = {}
     for key in FPCA_SEGS.values():
         sc = rng.normal(size=(n, 3)) * np.array([3.0, 1.5, 0.8])
+        sc[:, 1] += score_shift * 1.5 * D["group"].to_numpy()  # obstructive group further along component 2
         V = np.repeat(basis[None, :3], n, axis=0)
         if shape_shift:  # obstructive group: component 1 is another shape
             V[D["group"].to_numpy() == 1, 0] = basis[3]
@@ -490,6 +636,28 @@ def check():
         ps.append(adjusted_test(Dn, "T_plad")["p"])
     assert kstest(ps, "uniform").pvalue > 0.01, np.mean(np.array(ps) < 0.05)
 
+    # angle x signed a: a planted interaction is recovered; none planted in synthetic(): p not small
+    rng = np.random.default_rng(7)
+    Di = synthetic(seed=7, n=3000)[0]
+    z, az = (Di["angle"] - 80) / 20, Di["asym"] / 0.2
+    eta = -1.0 + 0.08 * (Di["age"] - 57) + np.log(1.8) * z * az
+    Di["group"] = (rng.random(len(Di)) < 1 / (1 + np.exp(-eta))).astype(float)
+    Di["clean"] = 1 - Di["group"]
+    for s in ct.SEGS:
+        Di[f"obs_{s}"] = Di["group"]
+    ri = interaction_test(Di)
+    b, se = ri["terms"]["angle x signed a"]
+    assert np.exp(b - 1.96 * se) < 1.8 < np.exp(b + 1.96 * se) and ri["p"] < 0.001, (np.exp(b), ri["p"])
+    assert interaction_test(synthetic(seed=8)[0])["p"] > 0.01
+
+    # part 3: a planted shift along component 2 is found; none planted: p not small
+    Dp, gp = synthetic(seed=3, score_shift=0.6)
+    Xp, dp, g_p = seg_rows(Dp, gp, "plad")
+    sp = score_test(Xp, g_p, dp)
+    assert sp["p"] < 0.001, sp["p"]  # which component carries it depends on the order the FPCA gives
+    Xn, dn, g_n = seg_rows(*synthetic(seed=4), "plad")
+    assert score_test(Xn, g_n, dn)["p"] > 0.01
+
     # residualising removes a planted risk-factor effect on the curves, keeps the group effect
     X, ids = grids[("LAD", 0)]
     g = D["group"].to_numpy(float)
@@ -513,10 +681,10 @@ def check():
 
     # end to end on the synthetic rows, figure in a temporary folder
     flow = Counter({"BL participants": len(Ds)})
-    part1, part2 = analyse(Ds, gs, 99, 50)
-    text = report(flow, Ds, part1, part2, 99, 50)
+    part1, part2, part3 = analyse(Ds, gs, 99, 50)
+    text = report(flow, Ds, part1, part2, part3, 99, 50)
     with tempfile.TemporaryDirectory() as tmp:
-        files = plot(part2, tmp) + plot_features(part1, tmp)
+        files = plot(part2, tmp) + plot_features(part1, tmp) + plot_scores(part3, tmp)
         assert all(f.exists() for f in files)
     print(text)
     print("\nall checks passed")
@@ -556,10 +724,10 @@ def main():
         meta.to_csv(rows / "boundaries.csv", index=False)
     D = merged(D, F)
     grids = fo.seg_grids(fo.by_artery(prof, meta), 0.0)
-    part1, part2 = analyse(D, grids, args.perm, args.boot)
-    text = report(flow, D, part1, part2, args.perm, args.boot)
+    part1, part2, part3 = analyse(D, grids, args.perm, args.boot)
+    text = report(flow, D, part1, part2, part3, args.perm, args.boot)
     Path(args.out).write_text(text, encoding="utf-8")
-    files = plot(part2, rows) + plot_features(part1, rows)
+    files = plot(part2, rows) + plot_features(part1, rows) + plot_scores(part3, rows)
     print(text)
     print(f"written to {args.out}; rows and figure in {rows} ({', '.join(f.name for f in files)})")
 
