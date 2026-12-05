@@ -1,0 +1,501 @@
+"""Does the baseline geometry differ between plaque-free participants and those with obstructive plaque at baseline?
+
+    python CGPS_data/thesis_final/baseline_plaque_geometry.py [--rows DIR] [--ct-rows DIR] [--workers 8] [--limit N]
+                                                              [--perm 2000] [--boot 500] [--from-rows] [--out MD]
+    python CGPS_data/thesis_final/baseline_plaque_geometry.py --check   # synthetic data, needs no data
+
+Written 2026-12-05 (user: "make a test with, adjusted for all of the risk factors, are there a significant difference
+between the geometric features in people who are plaque free and have obstructive plaque at baseline scans ... angle,
+assymetry average curvature and see if their first 3 shapes differ in fpca"; then for the FPCA: "only pLAD and mLAD,
+... the shape fitted in the two groups seperately and them overlaid in a same plot"). Plan hashed-toasting-wren.
+Groups made specific to each feature the same day (user: "the groups that has obstructive plaque needs to have it in
+pLAD or and pLCx, for the average curvature ... the segment compared to with the sick cohort needs to have it in that
+segment to be included. the same for fpca").
+
+Cross-sectional, BL data only: no FU scan and no plaque outcome is read, so the prespecified tests are untouched.
+Exploratory; not part of the thesis models.
+
+Design:
+  groups      from the BL visual read, one comparison per feature. plaque-free (0): ct_cag_sis == 0 and
+              ct_cag_sss == 0 (as cohort_tables.cohort), so no plaque in any segment; the same group in every
+              comparison. obstructive (1), graded moderate or worse at BL in the segments of the feature: the angle
+              and the asymmetry, the proximal LAD or proximal LCx (cohort_tables.BIF_SEGS); the average curvature and
+              the FPCA of a segment, that segment. Everyone else is left out of that comparison (plaque below moderate,
+              or obstructive plaque only elsewhere; such participants can still enter the comparison of another
+              segment). Both groups need the pruned BL tracer files and the six risk factors (cohort_tables.RISK, BL);
+              no FU is needed, so the plaque-free group is every plaque-free participant with tracer files, not only
+              the analysed cohort.
+  features    cohort_tables.participant, unchanged: the LM bifurcation angle, a = ln(D_LCx/D_LAD) and the average
+              curvature T of each of the nine segments. Rows already saved by cohort_tables (--ct-rows) are reused.
+  part 1      one logistic regression per feature (11), on the groups of its comparison: obstructive (1) vs
+              plaque-free (0) ~ feature + age, systolic
+              BP, total and HDL cholesterol (each centred and divided by its SD) + male + current smoking. The angle and
+              T centred and per SD; |a| divided by its SD, not centred (as the main bifurcation model). OR per SD with
+              Wald 95% CI, two-sided LR test against the model without the feature (q = 1). Complete cases per
+              model. p values unadjusted for the 11 tests.
+  part 2      on the groups of each segment's comparison, the curvature profiles of the proximal and mid LAD (fpca_options.seg_grids: segment ends aligned, 50
+              grid values in degrees/mm, no smoothing; a segment under 10 mm or with fewer than five profile points is
+              left out, as Methods 05). Each grid value is regressed by least squares on the group and the six risk
+              factors over both groups, and the risk-factor part is subtracted (the group difference stays). Then an
+              FPCA in each group separately (curvature_covariates.fpca: each curve minus its own mean, K = 3); the
+              obstructive eigenfunctions are given the sign of the plaque-free ones (sign of their inner product).
+              Similarity of component k: |cos| between the two groups' eigenfunctions; of the first three together:
+              the mean squared cosine of the principal angles between the two 3-dimensional spans. Components with
+              close eigenvalues can swap order, so the best-matching obstructive component of each plaque-free
+              component is reported too. Test: --perm permutations of the group labels (sizes fixed), residualising
+              and both FPCAs redone each time; p = (1 + shuffles with similarity <= observed) / (1 + perm), one per
+              component (six in all) and one for the span (descriptive). Band: --boot bootstrap samples within each
+              group, every component given the sign of the group's own fit, pointwise 2.5th-97.5th percentiles.
+
+Caveats (also in the report): in the obstructive group the lumen is narrowed, which acts on the diameters of the
+asymmetry (5-10 mm from O) directly and can act on the centerline skeletonised from the lumen mask, so a difference
+can be the plaque's effect on the measurement rather than a difference in the underlying geometry. The groups are
+compared after the disease is present, so nothing here says that geometry precedes plaque.
+
+Figure baseline_fpca_shapes (PDF and PNG in --rows; eigenfunctions and bands only, no participant curve): rows pLAD
+and mLAD, columns components 1-3, the two groups' eigenfunctions overlaid with their bands.
+
+Feature rows and profiles (individual data) are saved in --rows (baseline_features.csv, profiles.csv,
+boundaries.csv; stay on the server); --from-rows rebuilds the report and figure from them. Writes
+baseline_plaque_geometry.md next to this script: aggregates only, counts 1-4 shown as <5 (cgps_stats), a mean only from
+MIN_CELL values, an FPCA only for a group of at least GRID_N curves.
+"""
+import argparse
+import os
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the shared modules in CGPS_data/
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Thesis_coronary" / "setup"))
+import association_models as am  # noqa: E402
+import cohort_tables as ct  # noqa: E402
+import curvature_covariates as cc  # noqa: E402
+import fpca_options as fo  # noqa: E402
+from figure_colours import INK, INK2  # noqa: E402
+
+GROUPS = ("plaque-free", "obstructive in the segment")
+COMPARE = {"angle": ct.BIF_SEGS, "asym": ct.BIF_SEGS, **{f"T_{s}": (s,) for s in ct.SEGS}}  # segments where obstructive counts
+FEATURES = {"angle": "LM bifurcation angle (degrees)", "asym": r"LAD/LCx asymmetry \|a\|",
+            **{f"T_{s}": f"curvature {cc.SEG_SHORT[s]} (degrees/mm)" for s in ct.SEGS}}
+FPCA_SEGS = {"plad": ("LAD", 0), "mlad": ("LAD", 1)}
+CONT = ("age", "sbp", "tc", "hdl")
+
+
+# ---------------------------------------------------------------- groups (pure, tested by --check)
+
+def groups(bl, have):
+    """(flow, person table D) of the participants who can enter a comparison: plaque-free or obstructive in at least
+    one of the nine segments, with BL tracer files and the six risk factors. Columns: clean (1 plaque-free),
+    obs_<seg> (1 moderate or worse in that segment at BL) and the risk factors. bl indexed by id
+    (cohort_tables.by_id), have the ids with tracer files."""
+    from cgps_stats import num, yes
+
+    clean = (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0)
+    obs = (ct.ranks(bl, ct.SEGS) >= ct.MODERATE) & ~clean.to_numpy()[:, None]
+    D = pd.DataFrame({"clean": clean.astype(float), **{f"obs_{s}": obs[s].astype(float) for s in ct.SEGS}})
+    for k, c in ct.RISK.items():
+        D[k] = (yes if k in ("male", "smoking") else num)(bl[c]) if c in bl else np.nan
+    tracer = D.index.isin(list(have))
+    risk_ok = D[list(ct.RISK)].notna().all(axis=1)
+    any_obs = obs.any(axis=1)
+    bif = obs[list(ct.BIF_SEGS)].any(axis=1)
+
+    flow = Counter()
+    flow["BL participants"] = len(bl)
+    flow["plaque-free at baseline"] = int(clean.sum())
+    flow["obstructive in the pLAD or pLCx"] = int(bif.sum())
+    for s in ct.SEGS:
+        flow[f"obstructive in the {cc.SEG_SHORT[s]}"] = int(obs[s].sum())
+    flow["plaque, none moderate or worse in the nine segments (in no comparison)"] = int((~clean & ~any_obs).sum())
+    for name, m in (("plaque-free", clean), ("obstructive in any of the nine", any_obs)):
+        flow[f"{name}: no tracer files"] = int((m & ~tracer).sum())
+        flow[f"{name}: missing risk factor"] = int((m & tracer & ~risk_ok).sum())
+        flow[f"{name}: with tracer files and risk factors"] = int((m & tracer & risk_ok).sum())
+    return flow, D[(clean | any_obs) & tracer & risk_ok]
+
+
+def group_of(D, segs):
+    """0 plaque-free, 1 obstructive in any of segs, NaN for everyone else (left out of this comparison)."""
+    y = pd.Series(np.nan, index=D.index)
+    y[D["clean"] == 1] = 0.0
+    y[(D[[f"obs_{s}" for s in segs]] == 1).any(axis=1)] = 1.0
+    return y
+
+
+def risk_matrix(D, ref=None):
+    """The six risk factors: the four continuous ones centred and divided by their SD over ref (default D)."""
+    ref = D if ref is None else ref
+    cols = [(D[c] - ref[c].mean()) / ref[c].std() for c in CONT] + [D["male"], D["smoking"]]
+    return np.column_stack(cols).astype(float)
+
+
+# ---------------------------------------------------------------- part 1: adjusted tests
+
+def scaled(x, col):
+    """The feature on the scale of the model: |a| / SD(|a|) (not centred), the others centred and per SD."""
+    if col == "asym":
+        return x.abs() / x.abs().std()
+    return (x - x.mean()) / x.std()
+
+
+def adjusted_test(D, col):
+    """OR per SD of D[col] for obstructive plaque in the segments of COMPARE[col] against plaque-free, adjusted for
+    the six risk factors, and the LR test (q = 1)."""
+    d = D.assign(group=group_of(D, COMPARE[col])).dropna(subset=[col, "group"])
+    y = d["group"].to_numpy(float)
+    out = {"n": len(d), "k": int(y.sum()),
+           "x": [d.loc[d["group"] == gv, col] for gv in (0, 1)]}
+    if min(out["k"], out["n"] - out["k"]) < 2:
+        return out
+    X0 = np.column_stack([np.ones(len(d)), risk_matrix(d)])
+    f0 = am.fit_glm(X0, y)
+    f1 = am.fit_glm(np.column_stack([X0, scaled(d[col], col).to_numpy(float)]), y)
+    out["b"], out["se"] = f1["beta"][-1], f1["se"][-1]
+    out["lr"], out["p"] = am.lr_test(f0, f1, 1)
+    return out
+
+
+# ---------------------------------------------------------------- part 2: FPCA per group
+
+def residualise(X, g, R):
+    """Curves minus the risk-factor part of a least-squares fit of each grid value on (1, group, R)."""
+    M = np.column_stack([np.ones(len(g)), g, R])
+    coef = np.linalg.lstsq(M, X, rcond=None)[0]
+    return X - R @ coef[2:]
+
+
+def align(V, ref):
+    """V with each row given the sign of its inner product with the same row of ref."""
+    return V * np.where(np.sum(V * ref, axis=1) < 0, -1.0, 1.0)[:, None]
+
+
+def similarity(V0, V1):
+    """(|cos| of each component pair, best-matching row of V1 for each row of V0, mean squared principal cosine)."""
+    C = np.abs(V0 @ V1.T)
+    s = np.linalg.svd(V0 @ V1.T, compute_uv=False)
+    return np.diag(C).copy(), C.argmax(axis=1), float(np.mean(s ** 2))
+
+
+def group_fpca(X, g, R, k=cc.K):
+    """Residualise, then an FPCA in each group; the obstructive components aligned to the plaque-free ones."""
+    Xr = residualise(X, g, R)
+    f = [cc.fpca(Xr[g == gv], k) for gv in (0, 1)]
+    V0, V1 = f[0][1], align(f[1][1], f[0][1])
+    cos, best, span = similarity(V0, V1)
+    return {"Xr": Xr, "V": (V0, V1), "lam": (f[0][2], f[1][2]), "fve": (f[0][3], f[1][3]),
+            "mu": (f[0][0], f[1][0]), "cos": cos, "best": best, "span": span}
+
+
+def perm_test(X, g, R, perm, seed=0, k=cc.K):
+    """Permutation p of each component's |cos| and of the span similarity (small = less alike than by chance)."""
+    obs = group_fpca(X, g, R, k)
+    rng = np.random.default_rng(seed)
+    cos = np.empty((perm, k))
+    span = np.empty(perm)
+    for b in range(perm):
+        gb = rng.permutation(g)
+        Xr = residualise(X, gb, R)
+        V0, V1 = (cc.fpca(Xr[gb == gv], k)[1] for gv in (0, 1))
+        cos[b], _, span[b] = similarity(V0, V1)
+    p = (1 + (cos <= obs["cos"][None]).sum(axis=0)) / (1 + perm)
+    return obs | {"p": p, "p_span": (1 + int((span <= obs["span"]).sum())) / (1 + perm)}
+
+
+def bands(Xr, V, boot, seed=0, k=cc.K):
+    """Pointwise 2.5th and 97.5th percentiles of each component over bootstrap samples of the curves Xr, every
+    sample's components given the sign of V (the group's own fit). Array (2, k, grid)."""
+    rng = np.random.default_rng(seed)
+    B = np.empty((boot, k, Xr.shape[1]))
+    for b in range(boot):
+        B[b] = align(cc.fpca(Xr[rng.integers(0, len(Xr), len(Xr))], k)[1], V)
+    return np.percentile(B, [2.5, 97.5], axis=0)
+
+
+def fpca_part(D, grids, perm, boot):
+    """{seg: result} of part 2 for the pLAD and mLAD; grids = fpca_options.seg_grids(...)."""
+    out = {}
+    for seg, key in FPCA_SEGS.items():
+        X, ids = grids[key]
+        keep = np.isin(ids.astype(str), D.index.astype(str))
+        X, ids = X[keep], ids[keep].astype(str)
+        y = group_of(D.loc[ids], (seg,))
+        d = D.loc[ids][y.notna().to_numpy()]
+        X = X[y.notna().to_numpy()]
+        g = y.dropna().to_numpy(float)
+        n = (int((g == 0).sum()), int((g == 1).sum()))
+        out[seg] = {"n": n}
+        if min(n) < cc.GRID_N:
+            continue
+        res = perm_test(X, g, risk_matrix(d), perm)
+        res["bands"] = [bands(res["Xr"][g == gv], res["V"][gv], boot, seed=gv) for gv in (0, 1)]
+        out[seg] |= res
+    return out
+
+
+# ---------------------------------------------------------------- report
+
+def fmt_p(p):
+    return "" if p is None or np.isnan(p) else (f"{p:.3f}" if p >= 0.001 else "<0.001")
+
+
+def report(flow, D, part1, part2, perm, boot):
+    from cgps_stats import count, count_of
+
+    L = ["# Baseline geometry: plaque-free vs obstructive plaque at baseline\n",
+         "Cross-sectional, BL only (baseline_plaque_geometry.py). Exploratory: p values are unadjusted for the number "
+         "of tests. In the obstructive group the narrowed lumen acts on the asymmetry's diameters and can act on the "
+         "centerline, so a difference may be the plaque's effect on the measurement. Nothing here says that geometry "
+         "precedes plaque.\n", "## Flow\n"]
+    L += ct.md_table(["step", "n"], [(k, count(v)) for k, v in flow.items()])
+
+    L += ["## 1. Each feature, adjusted for the six risk factors\n",
+          "Logistic regression obstructive (in the segments of the comparison) vs plaque-free ~ feature + age, systolic BP, total and HDL cholesterol, "
+          "male, current smoking. OR per SD of the feature (|a| per SD, not centred); two-sided LR test, q = 1.\n"]
+    rows = []
+    for col, name in FEATURES.items():
+        r = part1[col]
+        conv = (lambda x: np.degrees(x)) if col.startswith("T_") else (lambda x: x.abs() if col == "asym" else x)
+        nd = 3 if col.startswith("T_") or col == "asym" else 1
+        means = [ct.mean_sd(conv(x), nd) for x in r["x"]]
+        rows.append((name, " or ".join(cc.SEG_SHORT[s] for s in COMPARE[col]), r["n"], ct.n_pct(r["k"], r["n"]), *means,
+                     am.or_ci(r["b"], r["se"]) if "b" in r else "", f"{r['lr']:.2f}" if "lr" in r else "",
+                     fmt_p(r.get("p"))))
+    L += ct.md_table(["feature", "obstructive in", "n", "obstructive, n (%)", "plaque-free, mean (SD)", "obstructive, mean (SD)",
+                      "adjusted OR per SD (95% CI)", "LR", "p"], rows)
+
+    L += ["## 2. Curvature profile shapes, FPCA fitted in each group (pLAD, mLAD)\n",
+          "Plaque-free vs obstructive in that segment. Curves residualised on the six risk factors (group kept), each minus its own mean; FPCA per group, K = 3. "
+          f"|cos| 1 = same shape. Permutation p over {perm} shuffles of the group labels (small: the shapes differ "
+          f"more than by chance). Bands in the figure: {boot} bootstrap samples within each group.\n"]
+    for seg, r in part2.items():
+        L.append(f"### {cc.SEG_SHORT[seg]} (plaque-free n = {count_of(r['n'][0], sum(r['n']))}, obstructive in the "
+                 f"{cc.SEG_SHORT[seg]} n = "
+                 f"{count_of(r['n'][1], sum(r['n']))})\n")
+        if "V" not in r:
+            L.append(f"Not fitted: a group has fewer than {cc.GRID_N} curves.\n")
+            continue
+        if min(r["n"]) < 2 * cc.GRID_N:
+            L.append(f"A group has fewer than {2 * cc.GRID_N} curves: its eigenfunctions are noisy.\n")
+        L += ct.md_table(["component", "FVE plaque-free, %", "FVE obstructive, %", r"\|cos\|", "permutation p",
+                          r"best-matching obstructive component (\|cos\|)"],
+                         [(k + 1, f"{100 * r['fve'][0][k]:.1f}", f"{100 * r['fve'][1][k]:.1f}", f"{r['cos'][k]:.2f}",
+                           fmt_p(r["p"][k]),
+                           f"{r['best'][k] + 1} ({abs(r['V'][0][k] @ r['V'][1][r['best'][k]]):.2f})")
+                          for k in range(cc.K)])
+        L.append(f"First three components together: mean squared principal cosine {r['span']:.2f}, permutation p "
+                 f"{fmt_p(r['p_span'])} (descriptive).\n")
+    return "\n".join(L)
+
+
+# ---------------------------------------------------------------- figure
+
+def plot(part2, folder):
+    import matplotlib.pyplot as plt
+    cc.setup_mpl()
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    cols = cc.group_colours(2)
+    fig, axes = plt.subplots(len(FPCA_SEGS), cc.K, figsize=(7.2, 4.9), sharex=True, squeeze=False)
+    t = np.linspace(0, 1, cc.GRID_N)
+    for i, (seg, r) in enumerate(part2.items()):
+        for k in range(cc.K):
+            ax = axes[i, k]
+            cc.style(ax)
+            ax.axhline(0, color=INK2, lw=0.4, ls=":")
+            ax.set_title(f"{cc.SEG_SHORT[seg]}, component {k + 1}", fontsize=8.5, color=INK, loc="left", pad=12)
+            if "V" not in r:
+                continue
+            for gv in (0, 1):
+                lo, hi = r["bands"][gv][0][k], r["bands"][gv][1][k]
+                ax.fill_between(t, lo, hi, color=cols[gv], alpha=0.25, lw=0)
+                ax.plot(t, r["V"][gv][k], color=cols[gv], lw=1.4, label=GROUPS[gv])
+            ax.text(0, 1.02, f"FVE {100 * r['fve'][0][k]:.0f}% / {100 * r['fve'][1][k]:.0f}%, "
+                    f"$|\\cos|$ = {r['cos'][k]:.2f}, $p$ = {fmt_p(r['p'][k])}", transform=ax.transAxes,
+                    fontsize=6.5, color=INK2, ha="left", va="bottom")
+            if i == len(FPCA_SEGS) - 1:
+                ax.set_xlabel("position along the segment, $t$", fontsize=8.5, color=INK2)
+            if k == 0:
+                ax.set_ylabel("eigenfunction", fontsize=8.5, color=INK2)
+    handles, labels = next((ax.get_legend_handles_labels() for ax in axes.flat if ax.lines[1:]), ([], []))
+    fig.legend(handles, labels, loc="lower center", ncol=2, fontsize=7.5, frameon=False, bbox_to_anchor=(0.5, 0.0))
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    files = cc.save(fig, folder, "baseline_fpca_shapes")
+    plt.close(fig)
+    return files
+
+
+# ---------------------------------------------------------------- run
+
+def analyse(D, grids, perm, boot):
+    part1 = {col: adjusted_test(D, col) for col in FEATURES}
+    return part1, fpca_part(D, grids, perm, boot)
+
+
+def feature_rows(D, ct_rows, workers, limit):
+    """Feature rows of the ids of D: saved cohort_tables rows where they exist, the rest computed."""
+    ids = sorted(D.index, key=int)[:limit]
+    F = pd.DataFrame({"id": []})
+    f = Path(ct_rows) / "cohort_features.csv"
+    if f.exists():
+        F = pd.read_csv(f, dtype={"id": str})
+        F = F[F["id"].isin(ids)]
+    todo = [i for i in ids if i not in set(F["id"])]
+    if todo:
+        F = pd.concat([F, ct.features(todo, workers)], ignore_index=True)
+    return F
+
+
+def merged(D, F):
+    F = F.assign(id=F["id"].astype(str)).drop_duplicates("id").set_index("id")
+    cols = [c for c in FEATURES if c in F]
+    return D.join(F[cols], how="inner")
+
+
+def synthetic(seed=0, n=800, shape_shift=False):
+    """(D, grids) with a planted angle effect and either shared or different curvature components per group."""
+    rng = np.random.default_rng(seed)
+    D = pd.DataFrame({"age": rng.normal(57, 9, n), "sbp": rng.normal(135, 18, n), "tc": rng.normal(5.6, 1, n),
+                      "hdl": rng.normal(1.6, 0.4, n), "male": rng.integers(0, 2, n).astype(float),
+                      "smoking": (rng.random(n) < 0.15).astype(float)}, index=[str(i) for i in range(n)])
+    D["angle"] = rng.normal(80, 20, n)
+    D["asym"] = rng.normal(0, 0.2, n)
+    for s in ct.SEGS:
+        D[f"T_{s}"] = np.abs(rng.normal(0.004, 0.001, n))
+    eta = -1.5 + 0.08 * (D["age"] - 57) + 0.5 * D["male"] + np.log(2.0) * (D["angle"] - 80) / 20
+    D["group"] = (rng.random(n) < 1 / (1 + np.exp(-eta))).astype(float)
+    D["clean"] = 1 - D["group"]
+    for s in ct.SEGS:
+        D[f"obs_{s}"] = D["group"]
+    t = np.linspace(0, 1, cc.GRID_N)
+    basis = np.array([np.sin(np.pi * t), np.cos(np.pi * t), np.sin(2 * np.pi * t), np.cos(3 * np.pi * t)])
+    basis = basis - basis.mean(axis=1, keepdims=True)
+    basis /= np.linalg.norm(basis, axis=1, keepdims=True)
+    grids = {}
+    for key in FPCA_SEGS.values():
+        sc = rng.normal(size=(n, 3)) * np.array([3.0, 1.5, 0.8])
+        V = np.repeat(basis[None, :3], n, axis=0)
+        if shape_shift:  # obstructive group: component 1 is another shape
+            V[D["group"].to_numpy() == 1, 0] = basis[3]
+        X = 0.25 + np.einsum("nk,nkg->ng", sc, V) * 0.01 + 0.002 * (D["age"].to_numpy() - 57)[:, None] * t[None]
+        X += rng.normal(0, 0.002, X.shape)
+        grids[key] = (X, D.index.to_numpy(dtype=object))
+    return D, grids
+
+
+def check():
+    from scipy.stats import kstest
+
+    # groups: plaque-free, obstructive per segment, left out; tracer and risk-factor rules
+    from cgps_stats import SEGMENTS
+    bl = pd.DataFrame({"ct_cag_sis": [0, 2, 1, 0, 3, 1, 1], "ct_cag_sss": [0, 4, 1, 0, 6, 3, 3],
+                       **{f"ct_cag_{s}_stenosis": "none" for s in SEGMENTS},
+                       "scan_age": [50, 60, 55, 52, np.nan, 58, 61], "male": [1, 0, 1, 0, 1, 1, 0],
+                       "hist_smoking_current": [0, 1, 0, 0, 1, 0, 0],
+                       "clin_bp_sys_mean": [120, 140, 130, 125, 150, 135, 128],
+                       "tot_cholesterol": [5, 6, 5.5, 5.2, 6, 5.8, 5.1], "hdl": [1.5, 1.2, 1.4, 1.6, 1.1, 1.3, 1.4]},
+                      index=[str(i) for i in range(1, 8)])
+    bl.loc["2", "ct_cag_plad_stenosis"] = "moderate"
+    bl.loc["3", "ct_cag_mcx_stenosis"] = "mild"
+    bl.loc["5", "ct_cag_prca_stenosis"] = "severe"
+    bl.loc["6", "ct_cag_d1_stenosis"] = "moderate"  # obstructive outside the nine segments
+    bl.loc["7", "ct_cag_mlad_stenosis"] = "severe"
+    flow, D = groups(bl, {"1", "2", "3", "5", "6", "7"})
+    assert list(D.index) == ["1", "2", "7"], D
+    assert group_of(D, ct.BIF_SEGS).tolist()[:2] == [0.0, 1.0] and np.isnan(group_of(D, ct.BIF_SEGS)["7"])
+    assert group_of(D, ("mlad",))["7"] == 1.0 and np.isnan(group_of(D, ("mlad",))["2"])
+    assert flow["plaque, none moderate or worse in the nine segments (in no comparison)"] == 2
+    assert flow["plaque-free: no tracer files"] == 1 and flow["obstructive in any of the nine: missing risk factor"] == 1
+
+    # part 1: planted OR 2 per SD of the angle recovered; null p values uniform
+    D, grids = synthetic()
+    r = adjusted_test(D, "angle")
+    lo, hi = np.exp(r["b"] - 1.96 * r["se"]), np.exp(r["b"] + 1.96 * r["se"])
+    assert lo < 2.0 < hi and r["p"] < 0.001, (lo, hi, r["p"])
+    ps = []
+    for s in range(200):
+        Dn = synthetic(seed=100 + s, n=300)[0]
+        ps.append(adjusted_test(Dn, "T_plad")["p"])
+    assert kstest(ps, "uniform").pvalue > 0.01, np.mean(np.array(ps) < 0.05)
+
+    # residualising removes a planted risk-factor effect on the curves, keeps the group effect
+    X, ids = grids[("LAD", 0)]
+    g = D["group"].to_numpy(float)
+    R = risk_matrix(D)
+    Xg = X + 0.05 * g[:, None]
+    Xr = residualise(Xg, g, R)
+    coef = np.linalg.lstsq(np.column_stack([np.ones(len(g)), g, R]), Xr, rcond=None)[0]
+    assert np.abs(coef[2:]).max() < 1e-10 and np.allclose(coef[1], 0.05, atol=0.01)
+
+    # sign alignment
+    V = np.eye(3, cc.GRID_N)
+    assert np.allclose(align(-V, V), V)
+
+    # shared shapes: |cos| near 1, p not small; component 1 replaced in the obstructive group: |cos| low, p small
+    same = perm_test(X, g, R, 199)
+    assert same["cos"][0] > 0.9 and same["p"][0] > 0.01, (same["cos"], same["p"])
+    Ds, gs = synthetic(shape_shift=True)
+    Xs = gs[("LAD", 0)][0]
+    diff = perm_test(Xs, Ds["group"].to_numpy(float), risk_matrix(Ds), 199)
+    assert diff["cos"][0] < 0.5 and diff["p"][0] < 0.05, (diff["cos"], diff["p"])
+
+    # end to end on the synthetic rows, figure in a temporary folder
+    flow = Counter({"BL participants": len(Ds)})
+    part1, part2 = analyse(Ds, gs, 99, 50)
+    text = report(flow, Ds, part1, part2, 99, 50)
+    with tempfile.TemporaryDirectory() as tmp:
+        files = plot(part2, tmp)
+        assert all(f.exists() for f in files)
+    print(text)
+    print("\nall checks passed")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="run the synthetic checks")
+    ap.add_argument("--limit", type=int, default=None, help="only the first N participants")
+    ap.add_argument("--perm", type=int, default=2000, help="permutations of the group labels")
+    ap.add_argument("--boot", type=int, default=500, help="bootstrap samples for the bands")
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "baseline_plaque_geometry.md"))
+    ap.add_argument("--rows", default=None, help="folder for the feature rows, profiles and figure")
+    ap.add_argument("--ct-rows", default=None, help="folder of the saved cohort_tables feature rows")
+    ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="parallel participants (1: no pool)")
+    ap.add_argument("--from-rows", action="store_true", help="reuse the feature rows and profiles of an earlier run")
+    args = ap.parse_args()
+    if args.check:
+        check()
+        return
+    import tracer_io
+    from cgps_stats import OUT_DIR
+
+    rows = Path(args.rows or Path(OUT_DIR) / "baseline_plaque_geometry")
+    bl, _ = ct.load_sheets()
+    flow, D = groups(bl, tracer_io.tracer_ids())
+    if args.from_rows:
+        F = pd.read_csv(rows / "baseline_features.csv", dtype={"id": str})
+        prof = pd.read_csv(rows / "profiles.csv", dtype={"id": str})
+        meta = pd.read_csv(rows / "boundaries.csv", dtype={"id": str})
+    else:
+        F = feature_rows(D, args.ct_rows or Path(OUT_DIR) / "cohort_tables", args.workers, args.limit)
+        prof, meta = fo.collect(sorted(F["id"].astype(str), key=int), args.workers)
+        rows.mkdir(parents=True, exist_ok=True)
+        F.to_csv(rows / "baseline_features.csv", index=False)
+        prof.to_csv(rows / "profiles.csv", index=False)
+        meta.to_csv(rows / "boundaries.csv", index=False)
+    D = merged(D, F)
+    grids = fo.seg_grids(fo.by_artery(prof, meta), 0.0)
+    part1, part2 = analyse(D, grids, args.perm, args.boot)
+    text = report(flow, D, part1, part2, args.perm, args.boot)
+    Path(args.out).write_text(text, encoding="utf-8")
+    files = plot(part2, rows)
+    print(text)
+    print(f"written to {args.out}; rows and figure in {rows} ({', '.join(f.name for f in files)})")
+
+
+if __name__ == "__main__":
+    main()
