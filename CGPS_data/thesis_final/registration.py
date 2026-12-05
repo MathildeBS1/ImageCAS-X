@@ -22,7 +22,10 @@ least MIN_SHARE of the curve. Second run (same day, diagnostics only): the media
 with 22-47% of the curves still gaining, and shifts up to 10 mm pushed the window start to 14 mm; rotation raised
 the similarity to 0.956 (SD 0.040), Sangalli's level. Now: rotation by default (the curvature analysed does not
 depend on the heart's orientation in the scanner), a fixed ITERATIONS rounds (Sangalli's five), |p| <= 5 mm overall,
-and windows that keep about the stated share (half the excess cut at each end). Step 9 is one model each for the pLAD and the mLAD part
+and windows that keep about the stated share (half the excess cut at each end). Third run: the windows ended at
+40-48 mm because the profiles were cut at LENGTH before warping (a curve with m = 0.8 then reaches 52 mm); now the
+profile is kept to PROFILE_LENGTH, so every allowed warp reaches LENGTH, and the window ends at LENGTH at most (the
+affine warp is used a little beyond the stretch it was fitted on). Step 9 is one model each for the pLAD and the mLAD part
 of the window, split at the mean registered pLAD/mLAD boundary.
 
 Steps (the user's numbering), for the LAD (collect still reads the LAD, LCx and RCA):
@@ -93,6 +96,7 @@ MIN_SHARE = 0.80    # the overlap with the reference must hold this share of the
 ARTERIES = ("LAD",)  # registered (2026-12-05, user: pLAD and mLAD only, where the obstructive events are)
 LENGTH = 65.0       # mm from the ostium registered and analysed: the pLAD and mLAD (mean mid/distal boundary 53 mm)
 PARTS = {"pLAD": ("plad",), "mLAD": ("mlad",)}  # step 9: one model each, split at the mean registered pm boundary
+PROFILE_LENGTH = (LENGTH + P_MAX) / M_RANGE[0]  # 87.5 mm: h(s) = m s + p reaches LENGTH for every allowed warp
 MIN_OVERLAP = 10.0  # mm of overlap needed for a similarity
 MIN_REF = 5         # curves needed in a bin for the reference there
 COVERAGE = (1.0, 0.95, 0.90)
@@ -249,7 +253,7 @@ def window_table(profiles, warps):
     out = []
     for cov in COVERAGE:
         cut = (1 - cov) / 2
-        a, b = np.quantile(dom[:, 0], 1 - cut), np.quantile(dom[:, 1], cut)
+        a, b = np.quantile(dom[:, 0], 1 - cut), min(np.quantile(dom[:, 1], cut), LENGTH)  # not past the registered part
         n = int(((dom[:, 0] <= a) & (dom[:, 1] >= b)).sum()) if b > a else 0
         out.append((cov, a, b, n))
     return out
@@ -358,7 +362,7 @@ def curves_of(cl, pr, bd, artery):
         if pid not in P or len(g) < 20:
             continue
         pos, kappa = P[pid]
-        cut = pos <= LENGTH
+        cut = pos <= PROFILE_LENGTH  # registered on the first LENGTH mm, the profile kept a little further
         if cut.sum() < cc.MIN_POINTS:
             continue
         grid, G = smooth_derivatives(g["s"].to_numpy(float), g[["x", "y", "z"]].to_numpy(float))
