@@ -66,10 +66,11 @@ compared after the disease is present, so nothing here says that geometry preced
   part 3      (2026-12-05, user: the component shapes are much the same in both groups; "can we test something with
               the shapes and the association to either group?" then "yes add it") do the groups sit at different
               places along shared shapes? Per segment (pLAD, mLAD), on the groups of its comparison: one FPCA over
-              both groups together (curvature_covariates.fpca; the group is not used), K = 3, scores divided by
+              both groups together (curvature_covariates.fpca; the group is not used), K = SCORE_K = 2 (user,
+              2026-12-05: "do it only for the 2 first components"; was 3), scores divided by
               sqrt(lambda) and then by their SD. Logistic regression obstructive vs plaque-free: base = the six risk
               factors + the segment's average curvature (mean of its 50 grid values, centred, per SD); extended adds
-              the three scores. Two-sided LR test, q = 3; OR per SD of each score with Wald 95% CI. Each curve is
+              the two scores. Two-sided LR test, q = 2; OR per SD of each score with Wald 95% CI. Each curve is
               centred before the FPCA, so the scores describe where the segment bends and the average curvature how
               much (as the curvature profile model, Methods 05). Per group the mean score with its t 95% CI.
 
@@ -130,6 +131,7 @@ FEATURES = {"angle": "LM bifurcation angle (degrees)", "asym": r"LAD/LCx asymmet
             **{f"T_{s}": f"curvature {cc.SEG_SHORT[s]} (degrees/mm)" for s in CURV_SEGS}}
 FPCA_SEGS = {"plad": ("LAD", 0), "mlad": ("LAD", 1)}
 CONT = ("age", "sbp", "tc", "hdl")
+SCORE_K = 2  # components in the shape-score test of part 3 (user, 2026-12-05)
 ANGLE_AT = (-1.0, 0.0, 1.0)  # signed a in SD units at which the angle's OR is shown (wider LAD, equal, wider LCx)
 from cgps_stats import MIN_CELL  # noqa: E402
 MODERATE = 3  # rank of "moderate" in hoe10y_qc.GRADES (none, minimal, mild, moderate, severe, occlusion)
@@ -334,7 +336,7 @@ def fpca_part(D, grids, perm, boot):
 
 # ---------------------------------------------------------------- part 3: scores on shared shapes
 
-def score_test(X, g, d, k=cc.K):
+def score_test(X, g, d, k=SCORE_K):
     """Shared FPCA of the curves X (both groups), then obstructive ~ risk factors + average curvature (+ the k scores):
     LR test q = k, OR per SD of each score, and each group's mean score with its 95% CI."""
     _, V, lam, fve, Z = _fpca(X, k)
@@ -436,9 +438,10 @@ def report(flow, D, part1, part2, part3, perm, boot):
                  f"{fmt_p(r['p_span'])} (descriptive).\n")
 
     L += ["## 3. Shape scores on shared components, adjusted (pLAD, mLAD)\n",
-          f"One FPCA over both groups (the group not used), K = 3. Logistic regression {W['sick']} in the segment vs "
-          "plaque-free ~ the six risk factors + the segment's average curvature (per SD) + the three scores (per SD). "
-          "Two-sided LR test of the three scores, q = 3. Mean score per group unadjusted, with t 95% CI.\n"]
+          f"One FPCA over both groups (the group not used), K = {SCORE_K}. Logistic regression {W['sick']} in the "
+          f"segment vs plaque-free ~ the six risk factors + the segment's average curvature (per SD) + the first "
+          f"{SCORE_K} scores (per SD). Two-sided LR test of the scores, q = {SCORE_K}. Mean score per group "
+          "unadjusted, with t 95% CI.\n"]
     for seg, r in part3.items():
         L.append(f"### {cc.SEG_SHORT[seg]} (plaque-free n = {count_of(r['n'][0], sum(r['n']))}, {W['sick']} in the "
                  f"{cc.SEG_SHORT[seg]} n = {count_of(r['n'][1], sum(r['n']))})\n")
@@ -449,8 +452,8 @@ def report(flow, D, part1, part2, part3, perm, boot):
                           "adjusted OR per SD (95% CI)"],
                          [(j + 1, f"{100 * r['fve'][j]:.1f}",
                            *(f"{m:.2f} ({lo:.2f} to {hi:.2f})" for _, m, lo, hi in (r["means"][0][j], r["means"][1][j])),
-                           am.or_ci(r["b"][j], r["se"][j])) for j in range(cc.K)])
-        L.append(f"LR = {r['lr']:.2f}, q = {cc.K}, p = {fmt_p(r['p'])}.\n")
+                           am.or_ci(r["b"][j], r["se"][j])) for j in range(SCORE_K)])
+        L.append(f"LR = {r['lr']:.2f}, q = {SCORE_K}, p = {fmt_p(r['p'])}.\n")
     return "\n".join(L)
 
 
@@ -562,12 +565,12 @@ def plot_scores(part3, folder):
         if "lr" not in r:
             continue
         a.axhline(0, color=INK2, lw=0.4, ls=":")
-        for j in range(cc.K):
+        for j in range(SCORE_K):
             a.plot(t, r["V"][j], color=SERIES[j], lw=1.4, label=f"component {j + 1} ({100 * r['fve'][j]:.0f}%)")
         a.legend(fontsize=6.5, frameon=False, loc="best")
         a.set_ylabel("eigenfunction", fontsize=8, color=INK2)
         a.text(0, 1.02, f"$n$ = {count(r['n'][0])} plaque-free / {count(r['n'][1])} {W['sick']}\n"
-               f"LR test of the three scores: $p$ {fmt_p_tex(r['p'])}", transform=a.transAxes, fontsize=6.5,
+               f"LR test of the {SCORE_K} scores: $p$ {fmt_p_tex(r['p'])}", transform=a.transAxes, fontsize=6.5,
                color=INK2, ha="left", va="bottom")
         b.axhline(0, color=INK2, lw=0.4, ls=":")
         for gv, off in ((0, -0.12), (1, 0.12)):
@@ -576,8 +579,9 @@ def plot_scores(part3, folder):
                     c = SERIES[j] if gv == 0 else cc.darken(SERIES[j], 0.45)  # the component's colour; darker: plaque
                     b.errorbar([j + off], [m], yerr=[[m - lo], [hi - m]], fmt="o", ms=4, color=c, ecolor=c,
                                elinewidth=1.2, capsize=0)
-        b.set_xticks(range(cc.K), [f"comp. {j + 1}\nOR {np.exp(r['b'][j]):.2f}" for j in range(cc.K)], fontsize=6.5)
-        b.set_xlim(-0.5, cc.K - 0.5)
+        b.set_xticks(range(SCORE_K), [f"comp. {j + 1}\nOR {np.exp(r['b'][j]):.2f}" for j in range(SCORE_K)],
+                     fontsize=6.5)
+        b.set_xlim(-0.5, SCORE_K - 0.5)
         b.set_ylabel("score (SD units)", fontsize=8, color=INK2)
         b.text(0, 1.02, f"left: plaque-free, right (darker): {W['group']}", transform=b.transAxes, fontsize=6.5,
                color=INK2, ha="left", va="bottom")
