@@ -25,6 +25,10 @@ Design:
               segment). Both groups need the pruned BL tracer files and the six risk factors (cohort_tables.RISK, BL);
               no FU is needed, so the plaque-free group is every plaque-free participant with tracer files, not only
               the analysed cohort.
+              Two definitions of the group with plaque, every comparison, report and figure made for each (KINDS;
+              2026-12-05, user: "make all of plots where any plaque in the specific segments count"): obstructive,
+              moderate or worse (baseline_plaque_geometry.md, figures without suffix), and any plaque, minimal or
+              worse (baseline_plaque_geometry_any.md, figures with suffix _any). The plaque-free group is the same.
   features    cohort_tables.participant, unchanged: the LM bifurcation angle, a = ln(D_LCx/D_LAD) and the average
               curvature T of the proximal and mid LAD. Rows already saved by cohort_tables (--ct-rows) are reused.
   part 1      one logistic regression per feature (4), on the groups of its comparison: obstructive (1) vs
@@ -75,7 +79,9 @@ Figures (PDF and PNG in --rows; aggregates only, no participant curve or dot), n
   baseline_fpca_scores     rows pLAD and mLAD: the shared eigenfunctions (part 3), and each group's mean score per
                            component with its 95% CI, the OR per SD of each score and the LR p.
   baseline_feature_groups  one panel per feature of part 1: each group's unadjusted mean with its t 95% CI, the
-                           adjusted OR per SD and LR p above the panel.
+                           adjusted OR per SD and LR p above the panel; a fifth panel for part 1b: the angle's OR
+                           per SD at signed a = -1, 0 and +1 SD (wider LAD, equal branches, wider LCx), Wald 95% CI
+                           from the coefficient covariance, with the interaction OR and the LR p (q = 2).
 
 Feature rows and profiles (individual data) are saved in --rows (baseline_features.csv, profiles.csv,
 boundaries.csv; stay on the server); --from-rows rebuilds the report and figure from them. Writes
@@ -92,6 +98,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.special import expit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the shared modules in CGPS_data/
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -102,28 +109,42 @@ import curvature_covariates as cc  # noqa: E402
 import fpca_options as fo  # noqa: E402
 from figure_colours import INK, INK2  # noqa: E402
 
-GROUPS = ("plaque-free", "obstructive in the segment")
+KINDS = {  # the two definitions of the group with plaque; every comparison is run for both (user, 2026-12-05)
+    "obstructive": dict(min_rank=3, sick="obstructive", Sick="Obstructive", plaque="obstructive plaque",
+                        title="obstructive plaque at baseline", group="obstructive in the segment", suffix=""),
+    "any": dict(min_rank=1, sick="plaque", Sick="Plaque", plaque="plaque",
+                title="any plaque at baseline (minimal or worse)", group="plaque in the segment", suffix="_any")}
+W = dict(KINDS["obstructive"])  # the definition of the current run (use)
+
+
+def use(kind):
+    W.clear()
+    W.update(KINDS[kind])
+
+
 CURV_SEGS = ("plad", "mlad")  # the segments with many obstructive participants (user, 2026-12-05)
 COMPARE = {"angle": ct.BIF_SEGS, "asym": ct.BIF_SEGS, **{f"T_{s}": (s,) for s in CURV_SEGS}}  # segments where obstructive counts
 FEATURES = {"angle": "LM bifurcation angle (degrees)", "asym": r"LAD/LCx asymmetry \|a\|",
             **{f"T_{s}": f"curvature {cc.SEG_SHORT[s]} (degrees/mm)" for s in CURV_SEGS}}
 FPCA_SEGS = {"plad": ("LAD", 0), "mlad": ("LAD", 1)}
 CONT = ("age", "sbp", "tc", "hdl")
+ANGLE_AT = (-1.0, 0.0, 1.0)  # signed a in SD units at which the angle's OR is shown (wider LAD, equal, wider LCx)
 from cgps_stats import MIN_CELL  # noqa: E402
 MODERATE = 3  # rank of "moderate" in hoe10y_qc.GRADES (none, minimal, mild, moderate, severe, occlusion)
 
 
 # ---------------------------------------------------------------- groups (pure, tested by --check)
 
-def groups(bl, have):
-    """(flow, person table D) of the participants who can enter a comparison: plaque-free or obstructive in at least
-    one of the nine segments, with BL tracer files and the six risk factors. Columns: clean (1 plaque-free),
-    obs_<seg> (1 moderate or worse in that segment at BL) and the risk factors. bl indexed by id
-    (cohort_tables.by_id), have the ids with tracer files."""
+def groups(bl, have, min_rank=MODERATE, word="obstructive"):
+    """(flow, person table D) of the participants who can enter a comparison: plaque-free or with plaque graded
+    min_rank or worse (MODERATE: obstructive; 1: any plaque) in at least one of the nine segments, with BL tracer files
+    and the six risk factors. Columns: clean (1 plaque-free), obs_<seg> (1 graded min_rank or worse in that segment at
+    BL) and the risk factors. bl indexed by id (cohort_tables.by_id), have the ids with tracer files."""
+    from hoe10y_qc import GRADES
     from cgps_stats import num, yes
 
     clean = (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0)
-    obs = (ct.ranks(bl, ct.SEGS) >= MODERATE) & ~clean.to_numpy()[:, None]
+    obs = (ct.ranks(bl, ct.SEGS) >= min_rank) & ~clean.to_numpy()[:, None]
     D = pd.DataFrame({"clean": clean.astype(float), **{f"obs_{s}": obs[s].astype(float) for s in ct.SEGS}})
     for k, c in ct.RISK.items():
         D[k] = (yes if k in ("male", "smoking") else num)(bl[c]) if c in bl else np.nan
@@ -135,11 +156,12 @@ def groups(bl, have):
     flow = Counter()
     flow["BL participants"] = len(bl)
     flow["plaque-free at baseline"] = int(clean.sum())
-    flow["obstructive in the pLAD or pLCx"] = int(bif.sum())
+    flow[f"{word} in the pLAD or pLCx"] = int(bif.sum())
     for s in ct.SEGS:
-        flow[f"obstructive in the {cc.SEG_SHORT[s]}"] = int(obs[s].sum())
-    flow["plaque, none moderate or worse in the nine segments (in no comparison)"] = int((~clean & ~any_obs).sum())
-    for name, m in (("plaque-free", clean), ("obstructive in any of the nine", any_obs)):
+        flow[f"{word} in the {cc.SEG_SHORT[s]}"] = int(obs[s].sum())
+    flow[f"plaque, none {GRADES[min_rank]} or worse in the nine segments (in no comparison)"] = \
+        int((~clean & ~any_obs).sum())
+    for name, m in (("plaque-free", clean), (f"{word} in any of the nine", any_obs)):
         flow[f"{name}: no tracer files"] = int((m & ~tracer).sum())
         flow[f"{name}: missing risk factor"] = int((m & tracer & ~risk_ok).sum())
         flow[f"{name}: with tracer files and risk factors"] = int((m & tracer & risk_ok).sum())
@@ -199,10 +221,20 @@ def interaction_test(D):
     a = (d["asym"] / d["asym"].std()).to_numpy(float)
     X0 = np.column_stack([np.ones(len(d)), risk_matrix(d), angle, scaled(d["asym"], "asym").to_numpy(float)])
     f0 = am.fit_glm(X0, y)
-    f1 = am.fit_glm(np.column_stack([X0, a, angle * a]), y)
+    X1 = np.column_stack([X0, a, angle * a])
+    f1 = am.fit_glm(X1, y)
     out["terms"] = {"signed a (per SD)": (f1["beta"][-2], f1["se"][-2]),
                     "angle x signed a": (f1["beta"][-1], f1["se"][-1])}
     out["lr"], out["p"] = am.lr_test(f0, f1, 2)
+    # OR per SD of the angle at signed a = -1, 0, +1 SD (wider LAD, equal branches, wider LCx), Wald 95% CI
+    pr = expit(X1 @ f1["beta"])
+    cov = np.linalg.pinv(X1.T @ (X1 * (pr * (1 - pr))[:, None]))
+    ia, ii = X0.shape[1] - 2, X1.shape[1] - 1
+    out["angle_at"] = []
+    for az in ANGLE_AT:
+        est = f1["beta"][ia] + az * f1["beta"][ii]
+        se = np.sqrt(cov[ia, ia] + az ** 2 * cov[ii, ii] + 2 * az * cov[ia, ii])
+        out["angle_at"].append((az, np.exp(est), np.exp(est - 1.96 * se), np.exp(est + 1.96 * se)))
     return out
 
 
@@ -339,15 +371,15 @@ def shown(col, x):
 def report(flow, D, part1, part2, part3, perm, boot):
     from cgps_stats import count, count_of
 
-    L = ["# Baseline geometry: plaque-free vs obstructive plaque at baseline\n",
+    L = [f"# Baseline geometry: plaque-free vs {W['title']}\n",
          "Cross-sectional, BL only (baseline_plaque_geometry.py). Exploratory: p values are unadjusted for the number "
-         "of tests. In the obstructive group the narrowed lumen acts on the asymmetry's diameters and can act on the "
+         f"of tests. In the {W['sick']} group the narrowed lumen acts on the asymmetry's diameters and can act on the "
          "centerline, so a difference may be the plaque's effect on the measurement. Nothing here says that geometry "
          "precedes plaque.\n", "## Flow\n"]
     L += ct.md_table(["step", "n"], [(k, count(v)) for k, v in flow.items()])
 
     L += ["## 1. Each feature, adjusted for the six risk factors\n",
-          "Logistic regression obstructive (in the segments of the comparison) vs plaque-free ~ feature + age, systolic BP, total and HDL cholesterol, "
+          f"Logistic regression {W['sick']} (in the segments of the comparison) vs plaque-free ~ feature + age, systolic BP, total and HDL cholesterol, "
           "male, current smoking. OR per SD of the feature (|a| per SD, not centred); two-sided LR test, q = 1.\n"]
     rows = []
     for col, name in FEATURES.items():
@@ -357,28 +389,28 @@ def report(flow, D, part1, part2, part3, perm, boot):
         rows.append((name, " or ".join(cc.SEG_SHORT[s] for s in COMPARE[col]), r["n"], ct.n_pct(r["k"], r["n"]), *means,
                      am.or_ci(r["b"], r["se"]) if "b" in r else "", f"{r['lr']:.2f}" if "lr" in r else "",
                      fmt_p(r.get("p"))))
-    L += ct.md_table(["feature", "obstructive in", "n", "obstructive, n (%)", "plaque-free, mean (SD)", "obstructive, mean (SD)",
+    L += ct.md_table(["feature", f"{W['sick']} in", "n", f"{W['sick']}, n (%)", "plaque-free, mean (SD)", f"{W['sick']}, mean (SD)",
                       "adjusted OR per SD (95% CI)", "LR", "p"], rows)
 
     r = part1["angle x a"]
     L += ["## 1b. Angle x signed asymmetry\n",
-          "Obstructive in the pLAD or pLCx vs plaque-free. Base: the six risk factors + angle (per SD) + |a| (per SD, "
+          f"{W['Sick']} in the pLAD or pLCx vs plaque-free. Base: the six risk factors + angle (per SD) + |a| (per SD, "
           "not centred). Extended: + signed a = ln(D_LCx/D_LAD) (per SD, not centred) + angle x signed a. "
-          "Two-sided LR test, q = 2. A positive interaction: the angle goes with obstructive plaque more when the "
+          f"Two-sided LR test, q = 2. A positive interaction: the angle goes with {W['plaque']} more when the "
           "LCx is the wider branch, less when the LAD is.\n"]
     if "lr" in r:
         L += ct.md_table(["term", "OR (95% CI)"], [(t, am.or_ci(b, se)) for t, (b, se) in r["terms"].items()])
-        L.append(f"n = {r['n']}, obstructive {ct.n_pct(r['k'], r['n'])}. LR = {r['lr']:.2f}, q = 2, "
+        L.append(f"n = {r['n']}, {W['sick']} {ct.n_pct(r['k'], r['n'])}. LR = {r['lr']:.2f}, q = 2, "
                  f"p = {fmt_p(r['p'])}.\n")
     else:
         L.append("Not fitted: fewer than two participants in a group.\n")
 
     L += ["## 2. Curvature profile shapes, FPCA fitted in each group (pLAD, mLAD)\n",
-          "Plaque-free vs obstructive in that segment. Curves residualised on the six risk factors (group kept), each minus its own mean; FPCA per group, K = 3. "
+          f"Plaque-free vs {W['sick']} in that segment. Curves residualised on the six risk factors (group kept), each minus its own mean; FPCA per group, K = 3. "
           f"|cos| 1 = same shape. Permutation p over {perm} shuffles of the group labels (small: the shapes differ "
           f"more than by chance). Bands in the figure: {boot} bootstrap samples within each group.\n"]
     for seg, r in part2.items():
-        L.append(f"### {cc.SEG_SHORT[seg]} (plaque-free n = {count_of(r['n'][0], sum(r['n']))}, obstructive in the "
+        L.append(f"### {cc.SEG_SHORT[seg]} (plaque-free n = {count_of(r['n'][0], sum(r['n']))}, {W['sick']} in the "
                  f"{cc.SEG_SHORT[seg]} n = "
                  f"{count_of(r['n'][1], sum(r['n']))})\n")
         if "V" not in r:
@@ -387,8 +419,8 @@ def report(flow, D, part1, part2, part3, perm, boot):
         if min(r["n"]) < cc.GRID_N:
             L.append(f"A group has fewer than {cc.GRID_N} curves, the number of grid points: its eigenfunctions are "
                      "very noisy; read the bands.\n")
-        L += ct.md_table(["component", "FVE plaque-free, %", "FVE obstructive, %", r"\|cos\|", "permutation p",
-                          r"best-matching obstructive component (\|cos\|)"],
+        L += ct.md_table(["component", "FVE plaque-free, %", f"FVE {W['sick']}, %", r"\|cos\|", "permutation p",
+                          rf"best-matching {W['sick']} component (\|cos\|)"],
                          [(k + 1, f"{100 * r['fve'][0][k]:.1f}", f"{100 * r['fve'][1][k]:.1f}", f"{r['cos'][k]:.2f}",
                            fmt_p(r["p"][k]),
                            f"{r['best'][k] + 1} ({abs(r['V'][0][k] @ r['V'][1][r['best'][k]]):.2f})")
@@ -397,16 +429,16 @@ def report(flow, D, part1, part2, part3, perm, boot):
                  f"{fmt_p(r['p_span'])} (descriptive).\n")
 
     L += ["## 3. Shape scores on shared components, adjusted (pLAD, mLAD)\n",
-          "One FPCA over both groups (the group not used), K = 3. Logistic regression obstructive in the segment vs "
+          f"One FPCA over both groups (the group not used), K = 3. Logistic regression {W['sick']} in the segment vs "
           "plaque-free ~ the six risk factors + the segment's average curvature (per SD) + the three scores (per SD). "
           "Two-sided LR test of the three scores, q = 3. Mean score per group unadjusted, with t 95% CI.\n"]
     for seg, r in part3.items():
-        L.append(f"### {cc.SEG_SHORT[seg]} (plaque-free n = {count_of(r['n'][0], sum(r['n']))}, obstructive in the "
+        L.append(f"### {cc.SEG_SHORT[seg]} (plaque-free n = {count_of(r['n'][0], sum(r['n']))}, {W['sick']} in the "
                  f"{cc.SEG_SHORT[seg]} n = {count_of(r['n'][1], sum(r['n']))})\n")
         if "lr" not in r:
             L.append(f"Not fitted: a group has fewer than {MIN_CELL} curves (disclosure rule).\n")
             continue
-        L += ct.md_table(["component", "FVE, %", "plaque-free, mean score (95% CI)", "obstructive, mean score (95% CI)",
+        L += ct.md_table(["component", "FVE, %", "plaque-free, mean score (95% CI)", f"{W['sick']}, mean score (95% CI)",
                           "adjusted OR per SD (95% CI)"],
                          [(j + 1, f"{100 * r['fve'][j]:.1f}",
                            *(f"{m:.2f} ({lo:.2f} to {hi:.2f})" for _, m, lo, hi in (r["means"][0][j], r["means"][1][j])),
@@ -431,8 +463,10 @@ def plot_features(part1, folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     cols = cc.group_colours(2)
-    fig, axes = plt.subplots(1, len(FEATURES), figsize=(7.2, 3.3), squeeze=False)
-    for ax, (col, r) in zip(axes.flat, ((c, part1[c]) for c in FEATURES)):
+    fig, axes = plt.subplots(2, 3, figsize=(7.2, 6.4))
+    place = {"angle": axes[0, 0], "asym": axes[0, 1], "T_plad": axes[1, 0], "T_mlad": axes[1, 1]}
+    for col, ax in place.items():
+        r = part1[col]
         cc.style(ax)
         segs = " or ".join(cc.SEG_SHORT[s] for s in COMPARE[col])
         for gv, x in enumerate(r["x"]):
@@ -441,18 +475,42 @@ def plot_features(part1, folder):
                 ax.errorbar([gv], [m], yerr=[[m - lo], [hi - m]], fmt="o", ms=4, color=cols[gv], ecolor=cols[gv],
                             elinewidth=1.2, capsize=0)
         ax.set_xticks([0, 1], [f"plaque-free\n$n$ = {count(len(r['x'][0]))}",
-                               f"obstructive\n$n$ = {count(len(r['x'][1]))}"], fontsize=6.5)
+                               f"{W['sick']}\n$n$ = {count(len(r['x'][1]))}"], fontsize=6.5)
         ax.set_xlim(-0.6, 1.6)
         ax.set_ylabel(PLOT_UNITS[col], fontsize=7.5, color=INK2)
         ax.set_title(PLOT_NAMES[col], fontsize=8.5, color=INK, loc="left", pad=27)
-        stat = f"obstructive in {segs}\nOR {np.exp(r['b']):.2f} ({np.exp(r['b'] - 1.96 * r['se']):.2f}-" \
+        stat = f"{W['sick']} in {segs}\nOR {np.exp(r['b']):.2f} ({np.exp(r['b'] - 1.96 * r['se']):.2f}-" \
                f"{np.exp(r['b'] + 1.96 * r['se']):.2f})\n$p$ {fmt_p_tex(r['p'])}" if "b" in r else \
-               f"obstructive in {segs}\nnot fitted"
+               f"{W['sick']} in {segs}\nnot fitted"
         ax.text(0, 1.02, stat, transform=ax.transAxes, fontsize=6.5, color=INK2, ha="left", va="bottom")
-    fig.text(0.5, 0.01, "Mean with 95% CI, unadjusted. OR per SD of the feature, adjusted for the six risk factors; "
-             "p from the LR test.", fontsize=7, color=INK2, ha="center", va="bottom")
-    fig.tight_layout(rect=(0, 0.05, 1, 1))
-    files = cc.save(fig, folder, "baseline_feature_groups")
+    ax, r = axes[0, 2], part1["angle x a"]
+    cc.style(ax)
+    ax.set_title("angle x asymmetry", fontsize=8.5, color=INK, loc="left", pad=27)
+    ax.axhline(1, color=INK2, lw=0.4, ls=":")
+    if "angle_at" in r:
+        x = np.arange(len(ANGLE_AT))
+        est = np.array([e for _, e, _, _ in r["angle_at"]])
+        lo = np.array([v for _, _, v, _ in r["angle_at"]])
+        hi = np.array([v for _, _, _, v in r["angle_at"]])
+        ax.errorbar(x, est, yerr=[est - lo, hi - est], fmt="o", ms=4, color=cols[1], ecolor=cols[1], elinewidth=1.2,
+                    capsize=0)
+        b, se = r["terms"]["angle x signed a"]
+        stat = f"$n$ = {count(r['n'] - r['k'])} / {count(r['k'])}\ninteraction OR {np.exp(b):.2f}\n" \
+               f"$p$ {fmt_p_tex(r['p'])} ($q$ = 2)"
+    else:
+        stat = "not fitted"
+    ax.text(0, 1.02, stat, transform=ax.transAxes, fontsize=6.5, color=INK2, ha="left", va="bottom")
+    ax.set_xticks(range(len(ANGLE_AT)), ["wider\nLAD", "equal", "wider\nLCx"], fontsize=6.5)
+    ax.set_xlim(-0.5, len(ANGLE_AT) - 0.5)
+    ax.set_ylabel("OR per SD of the angle", fontsize=7.5, color=INK2)
+    key = axes[1, 2]
+    key.axis("off")
+    key.text(0, 0.5, "Group panels: mean with 95% CI,\nunadjusted. OR per SD, adjusted\nfor the six risk factors; p from\n"
+             "the LR test.\n\nangle x asymmetry: the OR per SD\nof the angle at signed a = -1, 0\nand +1 SD "
+             f"(wider LAD, equal\nbranches, wider LCx), with 95% CI;\nn plaque-free / {W['sick']} in the\n"
+             "pLAD or pLCx; p of the LR test\nof signed a and angle x signed a.", fontsize=7, color=INK2, va="center")
+    fig.tight_layout()
+    files = cc.save(fig, folder, "baseline_feature_groups" + W["suffix"])
     plt.close(fig)
     return files
 
@@ -482,7 +540,7 @@ def plot_scores(part3, folder):
             a.plot(t, r["V"][j], color=SERIES[j], lw=1.4, label=f"component {j + 1} ({100 * r['fve'][j]:.0f}%)")
         a.legend(fontsize=6.5, frameon=False, loc="best")
         a.set_ylabel("eigenfunction", fontsize=8, color=INK2)
-        a.text(0, 1.02, f"$n$ = {count(r['n'][0])} plaque-free / {count(r['n'][1])} obstructive\n"
+        a.text(0, 1.02, f"$n$ = {count(r['n'][0])} plaque-free / {count(r['n'][1])} {W['sick']}\n"
                f"LR test of the three scores: $p$ {fmt_p_tex(r['p'])}", transform=a.transAxes, fontsize=6.5,
                color=INK2, ha="left", va="bottom")
         b.axhline(0, color=INK2, lw=0.4, ls=":")
@@ -490,7 +548,7 @@ def plot_scores(part3, folder):
             for j, (n_, m, lo, hi) in enumerate(r["means"][gv]):
                 if n_ >= MIN_CELL:
                     b.errorbar([j + off], [m], yerr=[[m - lo], [hi - m]], fmt="o", ms=4, color=cols[gv],
-                               ecolor=cols[gv], elinewidth=1.2, capsize=0, label=GROUPS[gv] if j == 0 else None)
+                               ecolor=cols[gv], elinewidth=1.2, capsize=0, label=("plaque-free", W["group"])[gv] if j == 0 else None)
         b.set_xticks(range(cc.K), [f"comp. {j + 1}\nOR {np.exp(r['b'][j]):.2f}" for j in range(cc.K)], fontsize=6.5)
         b.set_xlim(-0.5, cc.K - 0.5)
         b.set_ylabel("score (SD units)", fontsize=8, color=INK2)
@@ -500,7 +558,7 @@ def plot_scores(part3, folder):
     fig.text(0.5, 0.01, "OR per SD of each score, adjusted for the six risk factors and the average curvature.",
              fontsize=7, color=INK2, ha="center", va="bottom")
     fig.tight_layout(rect=(0, 0.04, 1, 1))
-    files = cc.save(fig, folder, "baseline_fpca_scores")
+    files = cc.save(fig, folder, "baseline_fpca_scores" + W["suffix"])
     plt.close(fig)
     return files
 
@@ -525,7 +583,7 @@ def plot(part2, folder):
             for gv in (0, 1):
                 lo, hi = r["bands"][gv][0][k], r["bands"][gv][1][k]
                 ax.fill_between(t, lo, hi, color=cols[gv], alpha=0.25, lw=0)
-                ax.plot(t, r["V"][gv][k], color=cols[gv], lw=1.4, label=GROUPS[gv])
+                ax.plot(t, r["V"][gv][k], color=cols[gv], lw=1.4, label=("plaque-free", W["group"])[gv])
             ax.text(0, 1.02, f"$n$ = {count(r['n'][0])} / {count(r['n'][1])}, "
                     f"FVE {100 * r['fve'][0][k]:.0f}% / {100 * r['fve'][1][k]:.0f}%\n"
                     f"$|\\cos|$ = {r['cos'][k]:.2f}, $p$ {fmt_p_tex(r['p'][k])}", transform=ax.transAxes,
@@ -537,7 +595,7 @@ def plot(part2, folder):
     handles, labels = next((ax.get_legend_handles_labels() for ax in axes.flat if ax.lines[1:]), ([], []))
     fig.legend(handles, labels, loc="lower center", ncol=2, fontsize=7.5, frameon=False, bbox_to_anchor=(0.5, 0.0))
     fig.tight_layout(rect=(0, 0.05, 1, 1))
-    files = cc.save(fig, folder, "baseline_fpca_shapes")
+    files = cc.save(fig, folder, "baseline_fpca_shapes" + W["suffix"])
     plt.close(fig)
     return files
 
@@ -624,6 +682,9 @@ def check():
     assert group_of(D, ("mlad",))["7"] == 1.0 and np.isnan(group_of(D, ("mlad",))["2"])
     assert flow["plaque, none moderate or worse in the nine segments (in no comparison)"] == 2
     assert flow["plaque-free: no tracer files"] == 1 and flow["obstructive in any of the nine: missing risk factor"] == 1
+    flow_any, D_any = groups(bl, {"1", "2", "3", "5", "6", "7"}, 1, "plaque")
+    assert list(D_any.index) == ["1", "2", "3", "7"] and group_of(D_any, ("mcx",))["3"] == 1.0, D_any
+    assert flow_any["plaque, none minimal or worse in the nine segments (in no comparison)"] == 1
 
     # part 1: planted OR 2 per SD of the angle recovered; null p values uniform
     D, grids = synthetic()
@@ -649,6 +710,8 @@ def check():
     b, se = ri["terms"]["angle x signed a"]
     assert np.exp(b - 1.96 * se) < 1.8 < np.exp(b + 1.96 * se) and ri["p"] < 0.001, (np.exp(b), ri["p"])
     assert interaction_test(synthetic(seed=8)[0])["p"] > 0.01
+    ors = [e for _, e, _, _ in ri["angle_at"]]
+    assert ors[0] < ors[1] < ors[2] and abs(ors[2] / ors[1] - np.exp(b)) < 1e-9, ors
 
     # part 3: a planted shift along component 2 is found; none planted: p not small
     Dp, gp = synthetic(seed=3, score_shift=0.6)
@@ -679,13 +742,17 @@ def check():
     diff = perm_test(Xs, Ds["group"].to_numpy(float), risk_matrix(Ds), 199)
     assert diff["cos"][0] < 0.5 and diff["p"][0] < 0.05, (diff["cos"], diff["p"])
 
-    # end to end on the synthetic rows, figure in a temporary folder
+    # end to end on the synthetic rows for both definitions, figures in a temporary folder
     flow = Counter({"BL participants": len(Ds)})
     part1, part2, part3 = analyse(Ds, gs, 99, 50)
-    text = report(flow, Ds, part1, part2, part3, 99, 50)
     with tempfile.TemporaryDirectory() as tmp:
-        files = plot(part2, tmp) + plot_features(part1, tmp) + plot_scores(part3, tmp)
-        assert all(f.exists() for f in files)
+        for kind in KINDS:
+            use(kind)
+            text = report(flow, Ds, part1, part2, part3, 99, 50)
+            files = plot(part2, tmp) + plot_features(part1, tmp) + plot_scores(part3, tmp)
+            assert all(f.exists() for f in files) and all(f.stem.endswith(W["suffix"]) for f in files)
+        assert len(list(Path(tmp).glob("*.png"))) == 6
+        use("obstructive")
     print(text)
     print("\nall checks passed")
 
@@ -710,7 +777,10 @@ def main():
 
     rows = Path(args.rows or Path(OUT_DIR) / "baseline_plaque_geometry")
     bl, _ = ct.load_sheets()
-    flow, D = groups(bl, tracer_io.tracer_ids())
+    have = tracer_io.tracer_ids()
+    runs = {kind: groups(bl, have, k["min_rank"], k["sick"]) for kind, k in KINDS.items()}
+    D = pd.concat([d for _, d in runs.values()])
+    D = D[~D.index.duplicated()]  # everyone in either run; their features are computed once
     if args.from_rows:
         F = pd.read_csv(rows / "baseline_features.csv", dtype={"id": str})
         prof = pd.read_csv(rows / "profiles.csv", dtype={"id": str})
@@ -722,14 +792,18 @@ def main():
         F.to_csv(rows / "baseline_features.csv", index=False)
         prof.to_csv(rows / "profiles.csv", index=False)
         meta.to_csv(rows / "boundaries.csv", index=False)
-    D = merged(D, F)
     grids = fo.seg_grids(fo.by_artery(prof, meta), 0.0)
-    part1, part2, part3 = analyse(D, grids, args.perm, args.boot)
-    text = report(flow, D, part1, part2, part3, args.perm, args.boot)
-    Path(args.out).write_text(text, encoding="utf-8")
-    files = plot(part2, rows) + plot_features(part1, rows) + plot_scores(part3, rows)
-    print(text)
-    print(f"written to {args.out}; rows and figure in {rows} ({', '.join(f.name for f in files)})")
+    for kind, (flow, Dk) in runs.items():
+        use(kind)
+        Dk = merged(Dk, F)
+        part1, part2, part3 = analyse(Dk, grids, args.perm, args.boot)
+        text = report(flow, Dk, part1, part2, part3, args.perm, args.boot)
+        out = Path(args.out)
+        out = out.with_name(out.stem + W["suffix"] + out.suffix)
+        out.write_text(text, encoding="utf-8")
+        files = plot(part2, rows) + plot_features(part1, rows) + plot_scores(part3, rows)
+        print(text)
+        print(f"written to {out}; rows and figures in {rows} ({', '.join(f.name for f in files)})")
 
 
 if __name__ == "__main__":
