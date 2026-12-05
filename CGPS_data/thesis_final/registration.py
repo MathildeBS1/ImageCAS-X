@@ -2,10 +2,10 @@
 registered curvature profiles and their relation to plaque at baseline.
 
     python CGPS_data/thesis_final/registration.py                                          # = collect (if not done) +
-                                                                                           #   diagnose, with and without rotation
+                                                                                           #   diagnose (with rotation)
     python CGPS_data/thesis_final/registration.py --collect [--workers 8] [--limit N]      # server: read the trees
-    python CGPS_data/thesis_final/registration.py --diagnose [--rotate]                    # no group data read
-    python CGPS_data/thesis_final/registration.py --analyse --window a,b [--rotate] [--k 3]   # the LAD window
+    python CGPS_data/thesis_final/registration.py --diagnose [--no-rotate]                 # no group data read
+    python CGPS_data/thesis_final/registration.py --analyse --window a,b [--k 3]            # the LAD window
     python CGPS_data/thesis_final/registration.py --check                                  # synthetic, needs no data
 
 Written 2026-12-05 (user: the ten steps "Following Sangalli et al. (2009) Section 3"; plan hashed-toasting-wren).
@@ -18,7 +18,11 @@ Changed 2026-12-05 after the first server run (diagnostics only, no plaque data 
 6.1, p down to -212 mm; the per-step bounds compound over 30 iterations), curves shrank onto 10 mm of overlap, the
 every-curve stop was never met, and the windows collapsed (LCx 1.8 mm at 95%). Now: the LAD only, its first LENGTH
 mm (the pLAD and mLAD, user: where the obstructive events are), the whole warp bounded (M_RANGE, P_MAX), the overlap at
-least MIN_SHARE of the curve, and a stop on the median gain. Step 9 is one model each for the pLAD and the mLAD part
+least MIN_SHARE of the curve. Second run (same day, diagnostics only): the median-gain stop ended after 1-2 rounds
+with 22-47% of the curves still gaining, and shifts up to 10 mm pushed the window start to 14 mm; rotation raised
+the similarity to 0.956 (SD 0.040), Sangalli's level. Now: rotation by default (the curvature analysed does not
+depend on the heart's orientation in the scanner), a fixed ITERATIONS rounds (Sangalli's five), |p| <= 5 mm overall,
+and windows that keep about the stated share (half the excess cut at each end). Step 9 is one model each for the pLAD and the mLAD part
 of the window, split at the mean registered pLAD/mLAD boundary.
 
 Steps (the user's numbering), for the LAD (collect still reads the LAD, LCx and RCA):
@@ -39,10 +43,10 @@ Steps (the user's numbering), for the LAD (collect still reads the LAD, LCx and 
      count, which keeps it fast; their "gaussian" is read as the least-squares family); M step, each curve shifted
      by at most 5 mm and stretched by at most 10% to maximise its similarity with the reference (their per-step
      bounds), the whole warp kept within M_RANGE and P_MAX and the overlap at least MIN_SHARE of the curve (added);
-     then all warps rescaled to mean m = 1 and mean p = 0 (their (5)). Stop when the median curve's similarity gains
-     less than 0.01 (theirs is every curve; --max-iter as a guard).
+     then all warps rescaled to mean m = 1 and mean p = 0 (their (5)). ITERATIONS rounds, Sangalli's five (their
+     stop, every curve gaining < 0.01, is not met in 1,600 LADs); the share still gaining >= 0.01 is reported.
   5  --diagnose: similarity before and after (Sangalli: mean 0.80 -> 0.93, SD 0.11 -> 0.03), m and p, iterations;
-     with --rotate a rigid rotation of each curve's derivatives onto the reference (Kabsch on the paired tangent
+     by default a rigid rotation of each curve's derivatives onto the reference (--no-rotate leaves it out) (Kabsch on the paired tangent
      vectors over the overlap, every iteration) before the warp: not in Sangalli (their index is invariant to a
      shift and scale of each axis but not to rotation), a deviation to use only if the similarity stays low.
   6  registered curvature C_i(s) = kappa_i((s - p_i)/m_i) (Sangalli: the curvature warped along h_i, no rescaling),
@@ -82,8 +86,9 @@ STEP = 0.5          # grid step in mm
 BW, DEGREE = 3.0, 4  # Sangalli: local polynomial degree 4, bandwidth 3
 SPAN = 0.20         # Sangalli: loess span 20%
 MAX_SHIFT, MAX_STRETCH = 5.0, 0.10  # Sangalli: per M step, +-5 mm and +-10%
-TOL = 0.01          # Sangalli: stop at gains below 0.01 (here the median curve's gain, see register)
-M_RANGE, P_MAX = (0.8, 1.25), 10.0  # bounds on the whole warp, not only on each step (2026-12-05, see below)
+TOL = 0.01          # Sangalli's stop: every gain below 0.01; reported only, ITERATIONS rounds are run
+ITERATIONS = 5      # Sangalli: five iterations
+M_RANGE, P_MAX = (0.8, 1.25), 5.0  # bounds on the whole warp, not only on each step (2026-12-05, see above)
 MIN_SHARE = 0.80    # the overlap with the reference must hold this share of the curve's own warped stretch
 ARTERIES = ("LAD",)  # registered (2026-12-05, user: pLAD and mLAD only, where the obstructive events are)
 LENGTH = 65.0       # mm from the ostium registered and analysed: the pLAD and mLAD (mean mid/distal boundary 53 mm)
@@ -196,7 +201,7 @@ def best_step(curve, m, p, S, G0, ok0, R=None):
     return x[0], x[1], -min(res.fun, neg(x0))
 
 
-def register(curves, rotate=False, max_iter=30, verbose=False):
+def register(curves, rotate=False, max_iter=ITERATIONS, verbose=False):
     """Sangalli's Procrustes registration. Returns warps (n x 2: m, p), rotations, the similarity of each curve before
     (identity warps, first reference) and after each iteration, and the final reference on its grid."""
     n = len(curves)
@@ -227,8 +232,6 @@ def register(curves, rotate=False, max_iter=30, verbose=False):
         history.append(sim)
         if verbose:
             print(f"  iteration {it + 1}: mean similarity {np.nanmean(sim):.3f}, median gain {np.nanmedian(gain):.4f}")
-        if np.nanmedian(gain) < TOL:  # the median curve gains < TOL (every curve: never met in 1,600 LADs, 2026-12-05)
-            break
     return {"warps": warps, "rots": rots, "history": history, "S": S, "ref": G0}
 
 
@@ -240,11 +243,13 @@ def registered_domain(prof, m, p):
 
 
 def window_table(profiles, warps):
-    """Per coverage level: the stretch covered by that share of the registered profiles, and the curves covering it."""
+    """Per coverage level: a stretch covered by about that share of the registered profiles (half the rest cut at the
+    start, half at the end), and the curves covering it."""
     dom = np.array([registered_domain(pr, *w) for pr, w in zip(profiles, warps)])
     out = []
     for cov in COVERAGE:
-        a, b = np.quantile(dom[:, 0], cov), np.quantile(dom[:, 1], 1 - cov)
+        cut = (1 - cov) / 2
+        a, b = np.quantile(dom[:, 0], 1 - cut), np.quantile(dom[:, 1], cut)
         n = int(((dom[:, 0] <= a) & (dom[:, 1] >= b)).sum()) if b > a else 0
         out.append((cov, a, b, n))
     return out
@@ -380,8 +385,8 @@ def diagnostics_report(res, rotate):
          f"No group or plaque data read. Smoothing: local polynomial degree {DEGREE}, Gaussian kernel, bandwidth {BW} mm. "
          f"Loess span {100 * SPAN:.0f}%. LAD only, first {LENGTH:g} mm from the ostium. Per step at most +-{MAX_SHIFT:g} mm "
          f"and +-{100 * MAX_STRETCH:.0f}%; whole warp m in {M_RANGE[0]}-{M_RANGE[1]}, |p| <= {P_MAX:g} mm; overlap with the "
-         f"reference at least {100 * MIN_SHARE:.0f}% of the curve; mean m = 1, mean p = 0; stop when the median gain "
-         f"< {TOL}. Rotation: {'yes (Kabsch, a deviation from Sangalli)' if rotate else 'no'}. "
+         f"reference at least {100 * MIN_SHARE:.0f}% of the curve; mean m = 1, mean p = 0; {ITERATIONS} rounds "
+         f"(Sangalli's five). Rotation: {'yes (Kabsch, a deviation from Sangalli)' if rotate else 'no'}. "
          "Sangalli: similarity mean (SD) 0.80 (0.11) before, 0.93 (0.03) after five iterations. The index is an "
          "uncentred correlation, so a coordinate whose derivative keeps one sign along the artery (an artery heading "
          "steadily one way) gives a high similarity whatever the alignment; read the derivative figure, not only the "
@@ -404,8 +409,9 @@ def diagnostics_report(res, rotate):
     for a, r in res.items():
         for cov, s0, s1, n in r["windows"]:
             trows.append((label(a), f"{100 * cov:.0f}%", f"{s0:.1f}" if s1 > s0 else "-",
-                          f"{s1:.1f}" if s1 > s0 else "-", f"{max(s1 - s0, 0):.1f}", count(n)))
-    L += ct.md_table(["artery", "curves covering", "start", "end", "length mm", "curves kept"], trows)
+                          f"{s1:.1f}" if s1 > s0 else "-", f"{max(s1 - s0, 0):.1f}", count(n),
+                          f"{100 * n / len(r['curves']):.0f}%"))
+    L += ct.md_table(["artery", "aimed share", "start", "end", "length mm", "curves kept", "share kept"], trows)
     L += ["## Mean registered segment boundaries (mm from the ostium)\n"]
     L += ct.md_table(["artery", "proximal/mid", "mid/distal"],
                      [(label(a), f"{np.mean(r['pm_reg']):.1f}", f"{np.mean(r['md_reg']):.1f}")
@@ -413,7 +419,7 @@ def diagnostics_report(res, rotate):
     L += ["## To record before the follow-up outcome is linked (step 10)\n",
           f"Registration (Sangalli 2009 §3): bandwidth {BW} mm, degree {DEGREE}, loess span {100 * SPAN:.0f}%, "
           f"+-{MAX_SHIFT:g} mm / +-{100 * MAX_STRETCH:.0f}% per step, whole warp m {M_RANGE[0]}-{M_RANGE[1]} and |p| <= "
-          f"{P_MAX:g} mm, overlap >= {100 * MIN_SHARE:.0f}%, median-gain stop, LAD first {LENGTH:g} mm, rotation "
+          f"{P_MAX:g} mm, overlap >= {100 * MIN_SHARE:.0f}%, {ITERATIONS} rounds, LAD first {LENGTH:g} mm, rotation "
           f"{'yes' if rotate else 'no'}; window LAD a-b mm (fill in from the table above), split at the mean pLAD/mLAD "
           "boundary; date.\n"]
     return "\n".join(L)
@@ -707,7 +713,7 @@ def check():
     # 3 registration recovers known warps up to the global normalisation
     cl, pr, bd, D, truth = synthetic_rows(n=40, seed=2)
     cv = curves_of(cl, pr, bd, "LAD")
-    reg = register(cv, max_iter=30)
+    reg = register(cv)
     est = reg["warps"]
     truth = truth[[int(c["id"]) for c in cv]]  # curves_of orders by id as text
     # the estimate maps observed s to the common axis, the truth maps s to template u: equal up to one affine map
@@ -716,7 +722,7 @@ def check():
     assert abs(est[:, 0].mean() - 1) < 1e-9 and abs(est[:, 1].mean()) < 1e-9
     assert np.all((est[:, 0] > M_RANGE[0] - 0.05) & (est[:, 0] < M_RANGE[1] + 0.05) & (np.abs(est[:, 1]) < P_MAX + 1))
     h = reg["history"]
-    assert np.nanmean(h[-1]) > 0.95 and np.nanmean(h[-1]) > np.nanmean(h[0]) and len(h) - 1 < 30, \
+    assert np.nanmean(h[-1]) > 0.95 and np.nanmean(h[-1]) > np.nanmean(h[0]) and len(h) - 1 == ITERATIONS, \
         (np.nanmean(h[0]), np.nanmean(h[-1]), len(h))
     # 4 rotation: rotated copies are low without --rotate and higher with it
     cl_r, pr_r, bd_r, _, _ = synthetic_rows(n=30, seed=3, rotate_deg=35)
@@ -779,9 +785,9 @@ def main():
     ap.add_argument("--diagnose", action="store_true", help="register and report, reading no group data")
     ap.add_argument("--analyse", action="store_true", help="FPCA and tests in the chosen windows")
     ap.add_argument("--window", nargs="*", help="the LAD window in registered mm, e.g. 8,55 (or LAD=8,55)")
-    ap.add_argument("--rotate", action="store_true", help="rigid rotation onto the reference (a deviation)")
+    ap.add_argument("--no-rotate", action="store_true", help="leave out the rigid rotation onto the reference")
     ap.add_argument("--k", type=int, default=3, help="FPCA components tested")
-    ap.add_argument("--max-iter", type=int, default=30)
+    ap.add_argument("--iterations", type=int, default=ITERATIONS)
     ap.add_argument("--rows", default=None, help="folder for the collected rows and figures")
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1))
     ap.add_argument("--limit", type=int, default=None)
@@ -794,7 +800,7 @@ def main():
 
     rows = Path(args.rows or Path(OUT_DIR) / "registration")
     here = Path(__file__).resolve().parent
-    play = not (args.collect or args.diagnose or args.analyse)  # no flags: collect if needed, diagnose both ways
+    play = not (args.collect or args.diagnose or args.analyse)  # no flags: collect if needed, then diagnose
     if args.collect or (play and not (rows / "centerlines.csv").exists()):
         import tracer_io
         bl, _ = ct.load_sheets()
@@ -807,10 +813,10 @@ def main():
         pr.to_csv(rows / "profiles.csv", index=False)
         bd.to_csv(rows / "boundaries.csv", index=False)
         print(f"collected {len(ids)} participants into {rows}")
-    for rotate in ((False, True) if play else (args.rotate,) if args.diagnose or args.analyse else ()):
+    for rotate in ((not args.no_rotate,) if play or args.diagnose or args.analyse else ()):
         cl, pr, bd = load(rows)
-        res = diagnose(cl, pr, bd, rotate, args.max_iter)
-        tag = "_rotate" if rotate else ""
+        res = diagnose(cl, pr, bd, rotate, args.iterations)
+        tag = "" if rotate else "_norotate"
         pd.DataFrame([(c["id"], a, *w, h0, h1) for a, r in res.items()
                       for c, w, h0, h1 in zip(r["curves"], r["reg"]["warps"], r["reg"]["history"][0],
                                               r["reg"]["history"][-1])],

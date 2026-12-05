@@ -75,11 +75,11 @@ def p_overview(plt):
         "LAD only, its first 65 mm (pLAD, mLAD)\n"
         "Step 2  position = s, mm from the ostium\n           (no stretch to [0, 1])\n"
         "Step 3  smooth x, y, z $\\rightarrow$ x', y', z'\n           (local polynomial, degree 4, 3 mm)\n"
-        "Step 4  register on x', y', z':\n           warps h(s) = m s + p, loop until\n"
-        "           the median gain is below 0.01\n"
-        "Step 5  report: similarity before/after,\n           m and p, iterations (+ --rotate)\n"
+        "Step 4  register on x', y', z':\n           rotation + warps h(s) = m s + p,\n"
+        "           5 rounds (Sangalli)\n"
+        "Step 5  report: similarity before/after,\n           m and p, share still gaining\n"
         "Step 7  window table from lengths only\n\n"
-        "Pressing play = collect (if needed) +\ndiagnose without and with rotation.", SERIES[1])
+        "Pressing play = collect (if needed) +\ndiagnose (with rotation).", SERIES[1])
     box(ax, 0.70, 0.3, w, h, "3  --analyse --window ...",
         "Step 6  registered curvature\n           C(s) = kappa((s - p) / m)\n"
         "Step 8  FPCA inside the window\n           A: around the sample mean (Sangalli)\n"
@@ -195,9 +195,9 @@ def p_iteration(plt, cv, reg):
                    "Start with no warps. Then repeat: (E) the reference = a loess smooth (span 20%) of all curves' "
                    "current x', y', z' together; (M) for each curve, the warp step (at most +-5 mm, +-10%) that makes "
                    "it most similar to the reference, added onto its warp so far, the whole warp kept within m 0.8-1.25 and "
-                   "p between -10 and 10 mm and at least 80% of the curve overlapping the reference; (normalise) one common map so the "
-                   "mean m = 1 and mean p = 0, so the common axis keeps the cohort's average scale. Stop after the "
-                   "first round in which the median curve's similarity rose by less than 0.01 (the safeguard is 30 rounds). "
+                   "p between -5 and 5 mm and at least 80% of the curve overlapping the reference; (normalise) one common map so the "
+                   "mean m = 1 and mean p = 0, so the common axis keeps the cohort's average scale. Five rounds, as "
+                   "Sangalli. (On the real data each curve is also turned onto the reference; not drawn here.) "
                    f"Below: {n} made-up LADs, x' only.", rows=1, cols=3, wspace=0.3)
     for j, (title, warps, ref) in enumerate((("a  before: as measured from the ostium", np.tile([1.0, 0.0], (n, 1)),
                                               ref0),
@@ -218,7 +218,7 @@ def p_iteration(plt, cv, reg):
     ax.set_xticks(range(1, len(h) + 1), ["before"] + [str(i) for i in range(1, len(h))], fontsize=7.5)
     gain = np.nanmedian(reg["history"][-1] - reg["history"][-2])
     ax.text(0.97, 0.05, f"mean {np.mean(h[0]):.3f} $\\rightarrow$ {np.mean(h[-1]):.3f}\nlast round: median gain "
-            f"{gain:.4f}\n$<$ 0.01, so it stopped", transform=ax.transAxes, ha="right", fontsize=8, color=INK,
+            f"{gain:.4f}", transform=ax.transAxes, ha="right", fontsize=8, color=INK,
             bbox=dict(fc="white", ec=GREY, boxstyle="round"))
     ax.set_xlabel("round", fontsize=8.5)
     ax.set_ylabel("similarity to the reference", fontsize=8.5)
