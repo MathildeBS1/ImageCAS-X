@@ -57,6 +57,16 @@ two groups overlap, and the mean shift is printed to the terminal. Files profile
 test (baseline_plaque_geometry.score_test, first component, q = 1, same participants) has p below --alpha (0.05);
 the p of every segment is printed (2026-12-05, user: "it should just be the first component ... in all segments where
 the significance level is below 0.05"). --artery and --segment then only narrow the search.
+
+--groups ... --quantiles --artery A --segment S [--portion a b] (2026-12-05, user: "find the shape of the first component
+only on the first half of the distal rca and give me 3 of the obstructive that are in the top quarter, middle and
+bottom ... and do the same for healthy, also have the score below as usual"): one FPCA (component 1) of the segment's
+curves cut to the fraction a..b of its arc length (--portion 0 0.5: the first half), over the participants of the
+segment's comparison (as --groups). In each group the participants whose scores are closest to the group's 87.5th,
+50th and 12.5th percentiles (the middle of the top quarter, the median, the middle of the bottom quarter). Figure
+profile_quantiles_<artery>_<segment>_<a>-<b>_pc1[_any]: a row of three views per group (plaque, then plaque-free), each
+with its curve underneath as in the other figures; the first-score test p of the cut curves (score_test, q = 1) and
+the group mean scores in the title. The views show the whole segment in its colour; the curve is the cut part only.
 """
 import argparse
 import sys
@@ -81,13 +91,17 @@ MARGIN = 8.0  # mm around the framed segment or artery in the view
 
 # ---------------------------------------------------------------- curves and choice (pure)
 
-def segment_grids(profiles, part, sd):
-    """(ids, grid matrix, raw curves) of one segment, cut and gridded exactly as fpca_options.curves."""
+def segment_grids(profiles, part, sd, portion=(0.0, 1.0)):
+    """(ids, grid matrix, raw curves) of one segment, cut and gridded exactly as fpca_options.curves; portion keeps
+    the fraction a..b of the segment's arc length (default the whole segment)."""
     ids, rows = [], []
     for pos, kappa, pm, md, pid in profiles:
         k = fo.smooth(pos, kappa, sd)
         lo, hi = ((-np.inf, pm), (pm, md), (md, np.inf))[part]
         m = (pos >= lo) & (pos < hi)
+        if portion != (0.0, 1.0) and m.any():
+            p0, p1 = pos[m][0], pos[m][-1]
+            m &= (pos >= p0 + portion[0] * (p1 - p0)) & (pos <= p0 + portion[1] * (p1 - p0))
         if not fo.usable(pos[m]):
             continue
         rows.append(fo.to_grid(pos[m], k[m], (pos[m][0], pos[m][-1]), (0.0, 1.0)))
@@ -111,6 +125,20 @@ def choose_groups(z, y, sd=2.0):
     s = sick[np.argmin(np.abs(z[sick] - (-sd if low else sd)))]
     h = healthy[np.argmin(np.abs(z[healthy] - (sd if low else -sd)))]
     return (h, s, True) if low else (s, h, False)
+
+
+QUANTS = (0.875, 0.5, 0.125)  # the middle of the top quarter, the median, the middle of the bottom quarter
+QUANT_NAMES = ("top quarter", "median", "bottom quarter")
+
+
+def choose_quantiles(z, qs=QUANTS):
+    """Row indices of the scores closest to the quantiles qs of z, all different."""
+    z = np.asarray(z, float)
+    out = []
+    for q in qs:
+        order = np.argsort(np.abs(z - np.quantile(z, q)))
+        out.append(int(next(i for i in order if i not in out)))
+    return out
 
 
 # ---------------------------------------------------------------- geometry and colours
@@ -307,6 +335,101 @@ def figure(views, curves, zs, fit, comp, labels, part, artery_label, folder, ste
 PART_LABEL = {v: k for k, v in PARTS.items()}
 
 
+def curve_panel(ax, x, z, mu, step, colour):
+    """One participant's curve (minus its own mean) with the cohort mean, mean +- 2 sqrt(lambda) phi and the part of
+    the curve the component accounts for (as figure)."""
+    t = np.linspace(0, 1, len(x))
+    ax.plot(t, mu + 2 * step, color=INK2, lw=0.8, ls=(0, (1, 1.5)), label=r"mean $+ 2\sqrt{\lambda_1}\,\phi_1$")
+    ax.plot(t, mu - 2 * step, color=INK2, lw=0.8, ls=(0, (4, 2)), label=r"mean $- 2\sqrt{\lambda_1}\,\phi_1$")
+    ax.plot(t, mu, color=INK2, lw=0.9, label="cohort mean")
+    ax.plot(t, mu + z * step, color=cc.darken(colour, 0.45), lw=1.0, ls=(0, (5, 1.5)), label=r"mean $+$ its component 1")
+    ax.plot(t, x - x.mean(), color=cc.darken(colour, 0.15), lw=1.4, label="this participant")
+    cc.style(ax)
+    ax.tick_params(labelsize=6.5)
+
+
+def figure_quantiles(views, curves, zs, fit, groups_lab, part, artery_label, portion, head, folder, stem):
+    """Two rows (one per group) of three views, each with its curve underneath."""
+    import matplotlib.pyplot as plt
+    from matplotlib.image import imread
+
+    cc.setup_mpl()
+    mu, V, lam = fit
+    step = np.sqrt(lam[0]) * V[0]
+    seg = SERIES[part]
+    fig = plt.figure(figsize=(7.2, 9.4))
+    gs = fig.add_gridspec(4, 3, height_ratios=(2.3, 1.25, 2.3, 1.25), hspace=0.45, wspace=0.12, bottom=0.09, top=0.93)
+    first = None
+    for g in range(2):
+        for c in range(3):
+            i = 3 * g + c
+            ax = fig.add_subplot(gs[2 * g, c])
+            img = imread(views[i])
+            rows, cols = np.where((img[..., :3] < 0.995).any(axis=2))
+            if len(rows):
+                img = img[max(rows.min() - 20, 0):rows.max() + 20, max(cols.min() - 20, 0):cols.max() + 20]
+            ax.imshow(img)
+            ax.set_axis_off()
+            ax.set_title(f"{groups_lab[g]}, {QUANT_NAMES[c]}" if c == 0 else QUANT_NAMES[c], fontsize=8, color=INK,
+                         loc="left")
+            axc = fig.add_subplot(gs[2 * g + 1, c], sharey=first)
+            first = first or axc
+            curve_panel(axc, curves[i], zs[i], mu, step, seg)
+            axc.set_title(f"score ${zs[i]:+.1f}$ SD, average {curves[i].mean():.1f} degrees/mm", fontsize=6.5,
+                          color=INK2, loc="left")
+            if c == 0:
+                axc.set_ylabel("Curvature minus\nown mean (degrees/mm)", fontsize=7, color=INK2)
+            else:
+                axc.tick_params(labelleft=False)
+            axc.set_xlabel(f"$t$ along the {portion} of the {PART_LABEL[part]} {artery_label}", fontsize=6.5,
+                           color=INK2)
+    import textwrap
+    fig.suptitle("\n".join(textwrap.wrap(head, 120)), fontsize=8, color=INK2, x=0.02, ha="left")
+    h, lab = first.get_legend_handles_labels()
+    fig.legend(h, lab, fontsize=6.5, frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 0.0))
+    files = cc.save(fig, folder, stem)
+    plt.close(fig)
+    return files
+
+
+def run_quantiles(P, geo_of, args, folder, group_of, D):
+    """--quantiles: component 1 of the segment's curves cut to --portion; three participants per group at the
+    quantiles QUANTS of their group's scores."""
+    import baseline_plaque_geometry as bpg
+
+    part = PARTS[args.segment]
+    name = ct.NAMES[args.artery][part]
+    a, b = args.portion
+    ids, X = segment_grids(P, part, args.smooth, (a, b))
+    y = np.array([group_of(pid, name) for pid in ids], float)
+    keep = ~np.isnan(y)
+    ids, X, y = [i for i, k in zip(ids, keep) if k], X[keep], y[keep]
+    mu, V, lam, fve, Z = cc.fpca(X, 1)
+    z = Z[:, 0]
+    p = bpg.score_test(X, y, D.loc[ids], k=1)["p"]
+    picks = []
+    for gv in (1, 0):
+        rows = np.flatnonzero(y == gv)
+        picks += [rows[i] for i in choose_quantiles(z[rows])]
+    seg_lab = cc.SEG_SHORT[name]
+    portion = "first half" if (a, b) == (0.0, 0.5) else f"part {a:g}-{b:g}"
+    groups_lab = (f"{args.word[0].upper() + args.word[1:]} in the {seg_lab}", "Plaque-free")
+    head = (f"Component 1 of the {portion} of the {seg_lab} (FVE {100 * fve[0]:.0f}%). Mean score: plaque-free "
+            f"{z[y == 0].mean():+.2f}, {args.word} {z[y == 1].mean():+.2f} SD (n {int((y == 0).sum())} / "
+            f"{int((y == 1).sum())}); first-score test p = {p:.3g}.")
+    print(head)
+    for r, q in zip(picks, QUANT_NAMES * 2):
+        print(f"{'plaque' if y[r] else 'plaque-free'} {q}: id {ids[r]}, score {z[r]:+.2f} SD")
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = (f"profile_quantiles_{ct.ARTERY_LABEL[args.artery]}_{args.segment}_{a:g}-{b:g}_pc1"
+            + ("_any" if args.word == "plaque" else ""))
+    draw = render if getattr(args, "renderer", "matplotlib") == "pyvista" else render_mpl
+    extra = {} if draw is render else {"frame": getattr(args, "frame", "segment"), "zoom": part}
+    views = [draw(geo_of(ids[r]), folder / f"{stem}_{i}.png", **extra) for i, r in enumerate(picks)]
+    return figure_quantiles(views, [X[r] for r in picks], [z[r] for r in picks], (mu, V, lam), groups_lab, part,
+                            ct.ARTERY_LABEL[args.artery], portion, head, folder, stem)
+
+
 def curvature_map(part):
     """Light-to-dark map of the segment's colour (curvature views)."""
     from matplotlib.colors import LinearSegmentedColormap
@@ -440,6 +563,18 @@ def check(renderer="matplotlib"):
                               group_of=lambda pid, s: flag[pid])
     files += run(P, lambda pid: made[pid][0], args, out / "groups")
     assert any("profile_groups_LAD_proximal_pc1" in f.name for f in files)
+    assert choose_quantiles(np.arange(9.0)) == [7, 4, 1]
+    ids_h, Xh = segment_grids(P, 0, 0.0, (0.0, 0.5))
+    assert len(ids_h) and Xh.shape[1] == cc.GRID_N
+    rng = np.random.default_rng(5)
+    Dm = pd.DataFrame({"age": rng.normal(57, 9, len(made)), "sbp": rng.normal(135, 18, len(made)),
+                       "tc": rng.normal(5.6, 1, len(made)), "hdl": rng.normal(1.6, 0.4, len(made)),
+                       "male": rng.integers(0, 2, len(made)).astype(float), "smoking": rng.integers(0, 2, len(made)).astype(float)},
+                      index=list(made))
+    args = argparse.Namespace(segment="proximal", artery="LAD", smooth=0.0, portion=(0.0, 0.5), word="obstructive",
+                              renderer=renderer, frame="segment")
+    files += run_quantiles(P, lambda pid: made[pid][0], args, out / "quantiles", lambda pid, s: flag[pid], Dm)
+    assert any("profile_quantiles_LAD_proximal_0-0.5_pc1" in f.name for f in files)
     assert all(f.stat().st_size > 0 for f in files)
     print(f"profile_extremes_3d: all checks passed ({out})")
 
@@ -465,6 +600,10 @@ def main():
     ap.add_argument("--groups", default=None, choices=("obstructive", "any"),
                     help="exaggerated group pair from baseline_plaque_geometry (its rows in --rows)")
     ap.add_argument("--alpha", type=float, default=0.05, help="--groups: draw the segments with score-test p below it")
+    ap.add_argument("--quantiles", action="store_true",
+                    help="with --groups, --artery and --segment: three participants per group at score quantiles")
+    ap.add_argument("--portion", type=float, nargs=2, default=(0.0, 1.0), metavar=("A", "B"),
+                    help="--quantiles: the fraction A..B of the segment's arc length (0 0.5: the first half)")
     ap.add_argument("--renderer", default="matplotlib", choices=("matplotlib", "pyvista"),
                     help="matplotlib: the renderer and view of Figure 1.1 (default); pyvista: off-screen OpenGL")
     args, _ = ap.parse_known_args()
@@ -505,6 +644,14 @@ def main():
     _, D = bpg.groups(bl, tracer_io.tracer_ids(), kind["min_rank"], kind["sick"])
     flags = {s: bpg.group_of(D, (s,)) for s in ct.SEGS}
     group_of = lambda pid, s: flags[s].get(str(pid), np.nan)  # noqa: E731
+    if args.quantiles:
+        if args.artery in (None, "all") or args.segment == "all":
+            raise SystemExit("--quantiles needs one --artery and one --segment")
+        files = run_quantiles(by_art[args.artery], geo_of_artery(args.artery),
+                              argparse.Namespace(**{**vars(args), "word": kind["sick"], "portion": tuple(args.portion)}),
+                              rows / "profile_extremes", group_of, D)
+        print("written:", ", ".join(str(f) for f in files))
+        return
     arteries = ct.ARTERIES if args.artery in (None, "all") else (args.artery,)
     for artery in arteries:
         for seg in (PARTS if args.segment == "all" else (args.segment,)):
