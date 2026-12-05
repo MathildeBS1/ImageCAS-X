@@ -28,6 +28,10 @@ profile is kept to PROFILE_LENGTH, so every allowed warp reaches LENGTH, and the
 affine warp is used a little beyond the stretch it was fitted on). Step 9 is one model each for the pLAD and the mLAD part
 of the window, split at the mean registered pLAD/mLAD boundary.
 
+Recorded 2026-12-05 (step 10), from the fourth diagnostics run alone, before any follow-up outcome is linked: rotation
+yes, window 11-53 registered mm (90% of 1,653 LADs, 1,488 kept), split at the mean pLAD/mLAD boundary 24.5 mm;
+similarity 0.908 -> 0.957 (SD 0.097 -> 0.040). Run: --analyse --window 11,53.
+
 Steps (the user's numbering), for the LAD (collect still reads the LAD, LCx and RCA):
   1  --collect: every participant of baseline_plaque_geometry.groups for either definition (plaque-free, or plaque
      of any grade in the nine segments; tracer files and the six risk factors), the artery from split_trunks.split on
@@ -73,6 +77,7 @@ import argparse
 import os
 import sys
 import tempfile
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -497,6 +502,47 @@ def plot_diagnostics(res, folder, tag=""):
     fig.tight_layout()
     files += save_pdf(fig, folder, f"registration_warps{tag}")
     plt.close(fig)
+    for a, r in res.items():  # the curvature profile before and after (aggregates: median, 10-90%, mean)
+        cv, W = r["curves"], r["reg"]["warps"]
+        G = np.arange(0.0, LENGTH + 1e-9, STEP)
+        vals = np.full((2, len(cv), len(G)), np.nan)
+        for i, (c, (m, p)) in enumerate(zip(cv, W)):
+            pos, kappa = c["prof"]
+            for j, u in enumerate((G, (G - p) / m)):
+                ok = (u >= pos[0]) & (u <= pos[-1])
+                vals[j, i, ok] = np.degrees(np.interp(u[ok], pos, kappa))
+        fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.7), sharey=True)
+        bounds = ((np.mean([c["pm"] for c in cv]), np.mean([c["md"] for c in cv])),
+                  (np.mean(r["pm_reg"]), np.mean(r["md_reg"])))
+        for j, lab in enumerate(("before: mm from the ostium", "after: registered mm")):
+            ax = axes[j]
+            cc.style(ax)
+            n = (~np.isnan(vals[j])).sum(0)
+            ok = n >= max(10, 0.1 * len(cv))
+            with np.errstate(all="ignore"), warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)  # columns no curve covers
+                lo, me, hi = (np.nanquantile(vals[j], q, axis=0) for q in (0.1, 0.5, 0.9))
+                mu = np.nanmean(vals[j], axis=0)
+            ax.fill_between(G[ok], lo[ok], hi[ok], color=SERIES[j], alpha=0.3, lw=0, label="10-90%")
+            ax.plot(G[ok], me[ok], color=SERIES[j], lw=1.0, label="median")
+            ax.plot(G[ok], mu[ok], color=INK, lw=1.0, ls="--", label="mean")
+            for b in bounds[j]:
+                if b < LENGTH:
+                    ax.axvline(b, color=INK2, lw=0.5, ls=":")
+            ax.set_title(f"{label(a)}, {lab}", fontsize=7.5, color=INK, loc="left")
+            ax.set_xlabel("mm", fontsize=8, color=INK2)
+            axes[2].plot(G[ok], mu[ok], color=SERIES[j], lw=1.4, label=("before", "after")[j])
+        axes[0].set_ylabel("curvature (degrees/mm)", fontsize=8, color=INK2)
+        axes[0].legend(fontsize=6.5, frameon=False)
+        cc.style(axes[2])
+        axes[2].set_title("mean curvature, before and after", fontsize=7.5, color=INK, loc="left")
+        axes[2].set_xlabel("mm", fontsize=8, color=INK2)
+        axes[2].legend(fontsize=6.5, frameon=False)
+        fig.suptitle("Segment boundaries dotted (mean). Sharper peaks after = bends lined up across people.",
+                     fontsize=7, color=INK2, x=0.02, ha="left")
+        fig.tight_layout()
+        files += save_pdf(fig, folder, f"registration_curvature_{label(a)}{tag}")
+        plt.close(fig)
     return files
 
 
