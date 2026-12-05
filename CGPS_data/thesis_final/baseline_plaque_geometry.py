@@ -26,13 +26,14 @@ Design:
               no FU is needed, so the plaque-free group is every plaque-free participant with tracer files, not only
               the analysed cohort.
   features    cohort_tables.participant, unchanged: the LM bifurcation angle, a = ln(D_LCx/D_LAD) and the average
-              curvature T of each of the nine segments. Rows already saved by cohort_tables (--ct-rows) are reused.
-  part 1      one logistic regression per feature (11), on the groups of its comparison: obstructive (1) vs
+              curvature T of the proximal and mid LAD. Rows already saved by cohort_tables (--ct-rows) are reused.
+  part 1      one logistic regression per feature (4), on the groups of its comparison: obstructive (1) vs
               plaque-free (0) ~ feature + age, systolic
               BP, total and HDL cholesterol (each centred and divided by its SD) + male + current smoking. The angle and
               T centred and per SD; |a| divided by its SD, not centred (as the main bifurcation model). OR per SD with
               Wald 95% CI, two-sided LR test against the model without the feature (q = 1). Complete cases per
-              model. p values unadjusted for the 11 tests.
+              model. p values unadjusted for the 4 tests. The curvature only in the pLAD and mLAD (user, 2026-12-05:
+              the only segments with many participants with obstructive plaque).
   part 2      on the groups of each segment's comparison, the curvature profiles of the proximal and mid LAD (fpca_options.seg_grids: segment ends aligned, 50
               grid values in degrees/mm, no smoothing; a segment under 10 mm or with fewer than five profile points is
               left out, as Methods 05). Each grid value is regressed by least squares on the group and the six risk
@@ -84,9 +85,10 @@ import fpca_options as fo  # noqa: E402
 from figure_colours import INK, INK2  # noqa: E402
 
 GROUPS = ("plaque-free", "obstructive in the segment")
-COMPARE = {"angle": ct.BIF_SEGS, "asym": ct.BIF_SEGS, **{f"T_{s}": (s,) for s in ct.SEGS}}  # segments where obstructive counts
+CURV_SEGS = ("plad", "mlad")  # the segments with many obstructive participants (user, 2026-12-05)
+COMPARE = {"angle": ct.BIF_SEGS, "asym": ct.BIF_SEGS, **{f"T_{s}": (s,) for s in CURV_SEGS}}  # segments where obstructive counts
 FEATURES = {"angle": "LM bifurcation angle (degrees)", "asym": r"LAD/LCx asymmetry \|a\|",
-            **{f"T_{s}": f"curvature {cc.SEG_SHORT[s]} (degrees/mm)" for s in ct.SEGS}}
+            **{f"T_{s}": f"curvature {cc.SEG_SHORT[s]} (degrees/mm)" for s in CURV_SEGS}}
 FPCA_SEGS = {"plad": ("LAD", 0), "mlad": ("LAD", 1)}
 CONT = ("age", "sbp", "tc", "hdl")
 from cgps_stats import MIN_CELL  # noqa: E402
@@ -319,8 +321,8 @@ def report(flow, D, part1, part2, perm, boot):
 # ---------------------------------------------------------------- figure
 
 PLOT_NAMES = {"angle": "LM bifurcation angle", "asym": "LAD/LCx asymmetry $|a|$",
-              **{f"T_{s}": f"curvature, {cc.SEG_SHORT[s]}" for s in ct.SEGS}}
-PLOT_UNITS = {"angle": "degrees", "asym": "$|a|$", **{f"T_{s}": "degrees/mm" for s in ct.SEGS}}
+              **{f"T_{s}": f"curvature, {cc.SEG_SHORT[s]}" for s in CURV_SEGS}}
+PLOT_UNITS = {"angle": "degrees", "asym": "$|a|$", **{f"T_{s}": "degrees/mm" for s in CURV_SEGS}}
 
 
 def plot_features(part1, folder):
@@ -332,7 +334,7 @@ def plot_features(part1, folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     cols = cc.group_colours(2)
-    fig, axes = plt.subplots(3, 4, figsize=(7.2, 7.8))
+    fig, axes = plt.subplots(1, len(part1), figsize=(7.2, 3.3), squeeze=False)
     for ax, (col, r) in zip(axes.flat, part1.items()):
         cc.style(ax)
         segs = " or ".join(cc.SEG_SHORT[s] for s in COMPARE[col])
@@ -350,11 +352,9 @@ def plot_features(part1, folder):
                f"{np.exp(r['b'] + 1.96 * r['se']):.2f})\n$p$ {fmt_p_tex(r['p'])}" if "b" in r else \
                f"obstructive in {segs}\nnot fitted"
         ax.text(0, 1.02, stat, transform=ax.transAxes, fontsize=6.5, color=INK2, ha="left", va="bottom")
-    key = axes.flat[-1]
-    key.axis("off")
-    key.text(0, 0.5, "Mean with 95% CI,\nunadjusted.\n\nOR per SD of the\nfeature, adjusted for\nthe six risk "
-             "factors;\np from the LR test.", fontsize=7, color=INK2, va="center")
-    fig.tight_layout()
+    fig.text(0.5, 0.01, "Mean with 95% CI, unadjusted. OR per SD of the feature, adjusted for the six risk factors; "
+             "p from the LR test.", fontsize=7, color=INK2, ha="center", va="bottom")
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
     files = cc.save(fig, folder, "baseline_feature_groups")
     plt.close(fig)
     return files
