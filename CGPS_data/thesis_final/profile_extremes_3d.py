@@ -64,9 +64,15 @@ bottom ... and do the same for healthy, also have the score below as usual"): on
 curves cut to the fraction a..b of its arc length (--portion 0 0.5: the first half), over the participants of the
 segment's comparison (as --groups). In each group the participants whose scores are closest to the group's 87.5th,
 50th and 12.5th percentiles (the middle of the top quarter, the median, the middle of the bottom quarter). Figure
-profile_quantiles_<artery>_<segment>_<a>-<b>_pc1[_any]: a row of three views per group (plaque, then plaque-free), each
-with its curve underneath as in the other figures; the first-score test p of the cut curves (score_test, q = 1) and
+profile_quantiles_<artery>_<segment>_<a>-<b>_pc1[_any]: six views, a column of three on top of each other per group
+(plaque left, plaque-free right), and under each column that group's curve plot, with that group's three curves (minus their own means) in light,
+middle and dark shades of the segment colour, matching the view titles, over the cohort mean and mean +- 2 sqrt(lambda)
+phi (2026-12-05, user: "6 arteries and 2 plots"); the first-score test p of the cut curves (score_test, q = 1) and
 the group mean scores in the title. The views show the whole segment in its colour; the curve is the cut part only.
+Examples (after baseline_plaque_geometry.py has saved its rows):
+    the first half of the dRCA:  --groups obstructive --quantiles --artery RCA --segment distal --portion 0 0.5
+    the first third of the mLAD: --groups obstructive --quantiles --artery LAD --segment mid --portion 0 0.3333
+(--groups any for any plaque; the interval scan's fraction column gives --portion).
 """
 import argparse
 import sys
@@ -336,58 +342,63 @@ def figure(views, curves, zs, fit, comp, labels, part, artery_label, folder, ste
 PART_LABEL = {v: k for k, v in PARTS.items()}
 
 
-def curve_panel(ax, x, z, mu, step, colour):
-    """One participant's curve (minus its own mean) with the cohort mean, mean +- 2 sqrt(lambda) phi and the part of
-    the curve the component accounts for (as figure)."""
-    t = np.linspace(0, 1, len(x))
+def quantile_colours(part):
+    """Three shades of the segment's colour, light to dark: top quarter, median, bottom quarter."""
+    return [cc.tint(SERIES[part], 0.35), SERIES[part], cc.darken(SERIES[part], 0.5)]
+
+
+def curves_panel(ax, xs, zs, mu, step, cols):
+    """Three participants' curves (each minus its own mean) over the cohort mean and mean +- 2 sqrt(lambda) phi."""
+    t = np.linspace(0, 1, len(mu))
     ax.plot(t, mu + 2 * step, color=INK2, lw=0.8, ls=(0, (1, 1.5)), label=r"mean $+ 2\sqrt{\lambda_1}\,\phi_1$")
     ax.plot(t, mu - 2 * step, color=INK2, lw=0.8, ls=(0, (4, 2)), label=r"mean $- 2\sqrt{\lambda_1}\,\phi_1$")
     ax.plot(t, mu, color=INK2, lw=0.9, label="cohort mean")
-    ax.plot(t, mu + z * step, color=cc.darken(colour, 0.45), lw=1.0, ls=(0, (5, 1.5)), label=r"mean $+$ its component 1")
-    ax.plot(t, x - x.mean(), color=cc.darken(colour, 0.15), lw=1.4, label="this participant")
+    for x, z, c, q in zip(xs, zs, cols, QUANT_NAMES):
+        ax.plot(t, x - x.mean(), color=c, lw=1.5, label=q)  # the score is in the view's title
     cc.style(ax)
     ax.tick_params(labelsize=6.5)
 
 
 def figure_quantiles(views, curves, zs, fit, groups_lab, part, artery_label, portion, head, folder, stem):
-    """Two rows (one per group) of three views, each with its curve underneath."""
+    """Six views (a row of three per group, the plaque group first) and two curve plots, one per group, each with the
+    group's three curves in the shades of its views' titles (user, 2026-12-05: "6 arteries and 2 plots")."""
     import matplotlib.pyplot as plt
+    import textwrap
     from matplotlib.image import imread
 
     cc.setup_mpl()
     mu, V, lam = fit
     step = np.sqrt(lam[0]) * V[0]
-    seg = SERIES[part]
-    fig = plt.figure(figsize=(7.2, 9.4))
-    gs = fig.add_gridspec(4, 3, height_ratios=(2.3, 1.25, 2.3, 1.25), hspace=0.45, wspace=0.12, bottom=0.09, top=0.93)
-    first = None
-    for g in range(2):
+    cols = quantile_colours(part)
+    fig = plt.figure(figsize=(7.2, 11.0))
+    gs = fig.add_gridspec(4, 2, height_ratios=(2.0, 2.0, 2.0, 1.9), hspace=0.32, wspace=0.18, bottom=0.08, top=0.93)
+    for g in range(2):  # one column per group, its three views on top of each other
         for c in range(3):
             i = 3 * g + c
-            ax = fig.add_subplot(gs[2 * g, c])
+            ax = fig.add_subplot(gs[c, g])
             img = imread(views[i])
-            rows, cols = np.where((img[..., :3] < 0.995).any(axis=2))
+            rows, cs = np.where((img[..., :3] < 0.995).any(axis=2))
             if len(rows):
-                img = img[max(rows.min() - 20, 0):rows.max() + 20, max(cols.min() - 20, 0):cols.max() + 20]
+                img = img[max(rows.min() - 20, 0):rows.max() + 20, max(cs.min() - 20, 0):cs.max() + 20]
             ax.imshow(img)
             ax.set_axis_off()
-            ax.set_title(f"{groups_lab[g]}, {QUANT_NAMES[c]}" if c == 0 else QUANT_NAMES[c], fontsize=8, color=INK,
-                         loc="left")
-            axc = fig.add_subplot(gs[2 * g + 1, c], sharey=first)
-            first = first or axc
-            curve_panel(axc, curves[i], zs[i], mu, step, seg)
-            axc.set_title(f"score ${zs[i]:+.1f}$ SD, average {curves[i].mean():.1f} degrees/mm", fontsize=6.5,
-                          color=INK2, loc="left")
-            if c == 0:
-                axc.set_ylabel("Curvature minus\nown mean (degrees/mm)", fontsize=7, color=INK2)
-            else:
-                axc.tick_params(labelleft=False)
-            axc.set_xlabel(f"$t$ along the {portion} of the {PART_LABEL[part]} {artery_label}", fontsize=6.5,
-                           color=INK2)
-    import textwrap
+            ax.set_title((f"{groups_lab[g]}\n" if c == 0 else "\n") + f"{QUANT_NAMES[c]}, score ${zs[i]:+.1f}$ SD",
+                         fontsize=7.5, color=cc.darken(cols[c], 0.2), loc="left")
+    first = None
+    for g in range(2):  # the two curve plots side by side, each under its group's column
+        ax = fig.add_subplot(gs[3, g], sharey=first)
+        first = first or ax
+        curves_panel(ax, curves[3 * g:3 * g + 3], zs[3 * g:3 * g + 3], mu, step, cols)
+        ax.set_xlabel(f"$t$ along the {portion} of the {PART_LABEL[part]} {artery_label}", fontsize=7, color=INK2)
+        if g == 0:
+            ax.set_ylabel("Curvature minus\nown mean (degrees/mm)", fontsize=7, color=INK2)
+        else:
+            ax.tick_params(labelleft=False)
+        ax.set_title(groups_lab[g], fontsize=8, color=INK, loc="left")
+    h, lab = ax.get_legend_handles_labels()
+    fig.legend(h, lab[:3] + list(QUANT_NAMES), fontsize=6.5, frameon=False, ncol=3, loc="lower center",
+               bbox_to_anchor=(0.5, 0.0))
     fig.suptitle("\n".join(textwrap.wrap(head, 120)), fontsize=8, color=INK2, x=0.02, ha="left")
-    h, lab = first.get_legend_handles_labels()
-    fig.legend(h, lab, fontsize=6.5, frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 0.0))
     files = cc.save(fig, folder, stem)
     plt.close(fig)
     return files
