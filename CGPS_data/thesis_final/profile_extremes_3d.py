@@ -43,6 +43,17 @@ gives the participant's average curvature, the mean of the 50 grid values that w
 the cohort mean of these averages (2026-12-04, user: "add their average curvature to the plot"), and its score with
 the share of its shape that is the component, xi_k^2 / ||x - mu||^2 of the curve minus its own mean (as
 curvature_covariates.shares; 2026-12-04, user: "how much of that shape the artery contains"). Single participants: check with the data rules before copying it off the server.
+
+--groups obstructive|any (2026-12-05, user: "overstatement promotes understanding: take one in the high group from the
+low from the sick"): an exaggerated illustration of the shape-score result of baseline_plaque_geometry.py (part 3).
+The profiles, groups and FPCA are those of that script: its saved rows (--rows, default
+<OUT_DIR>/baseline_plaque_geometry), the participants of the segment's comparison (plaque-free against plaque in the
+segment, obstructive or any grade, baseline_plaque_geometry.groups and group_of), and one FPCA over both groups. The
+group with plaque leans to one side of the component (the sign of its mean score minus the plaque-free mean); the
+figure shows the participant with plaque whose score is closest to that side's --sd, and the plaque-free participant
+closest to the opposite side. It shows the direction of the difference at its most visible, not a typical pair: the
+two groups overlap, and the mean shift is printed to the terminal. Files profile_groups_<artery>_<segment>_pc<k>
+(_any for any plaque).
 """
 import argparse
 import sys
@@ -86,6 +97,17 @@ def choose(z, pick="sd", sd=2.0):
     if pick == "extreme":
         return int(np.argmax(z)), int(np.argmin(z))
     return int(np.argmin(np.abs(z - sd))), int(np.argmin(np.abs(z + sd)))
+
+
+def choose_groups(z, y, sd=2.0):
+    """Row indices (high, low) for --groups: the participant with plaque (y = 1) closest to the side its group leans
+    to (+-sd), the plaque-free one (y = 0) closest to the other side; and whether the plaque group leans low."""
+    z, y = np.asarray(z, float), np.asarray(y, float)
+    low = z[y == 1].mean() < z[y == 0].mean()
+    sick, healthy = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
+    s = sick[np.argmin(np.abs(z[sick] - (-sd if low else sd)))]
+    h = healthy[np.argmin(np.abs(z[healthy] - (sd if low else -sd)))]
+    return (h, s, True) if low else (s, h, False)
 
 
 # ---------------------------------------------------------------- geometry and colours
@@ -295,12 +317,26 @@ def run(P, geo_of, args, folder):
 
     part, comp = PARTS[args.segment], int(args.component) - 1
     ids, X = segment_grids(P, part, args.smooth)
+    groups = getattr(args, "group_of", None)
+    if groups is not None:  # --groups: only the participants of the segment's comparison
+        y = np.array([groups(pid, ct.NAMES[args.artery][part]) for pid in ids], float)
+        keep = ~np.isnan(y)
+        ids, X, y = [i for i, k in zip(ids, keep) if k], X[keep], y[keep]
     mu, V, lam, fve, Z = cc.fpca(X, max(cc.K, comp + 1))
-    hi, lo = choose(Z[:, comp], args.pick, args.sd)
-    picks = [(ids[hi], Z[hi, comp]), (ids[lo], Z[lo, comp])]
+    if groups is None:
+        hi, lo = choose(Z[:, comp], args.pick, args.sd)
+        picks = [(ids[hi], Z[hi, comp]), (ids[lo], Z[lo, comp])]
+        labels = [f"Component {comp + 1} score ${z:+.1f}$ SD" for _, z in picks]
+    else:
+        hi, lo, sick_low = choose_groups(Z[:, comp], y, args.sd)
+        picks = [(ids[hi], Z[hi, comp]), (ids[lo], Z[lo, comp])]
+        names = ("plaque-free", f"{args.word} in the {cc.SEG_SHORT[ct.NAMES[args.artery][part]]}")
+        names = (names[0], names[1]) if sick_low else (names[1], names[0])
+        labels = [f"{nm[0].upper() + nm[1:]}, score ${z:+.1f}$ SD" for nm, (_, z) in zip(names, picks)]
+        print(f"group mean scores: plaque-free {Z[y == 0, comp].mean():+.2f}, {args.word} {Z[y == 1, comp].mean():+.2f} "
+              f"(n {int((y == 0).sum())} / {int((y == 1).sum())})")
     for name, (pid, z) in zip(("high", "low"), picks):
         print(f"{name}: id {pid}, component {comp + 1} score {z:+.2f} SD")
-    labels = [f"Component {comp + 1} score ${z:+.1f}$ SD" for _, z in picks]
     geos = [geo_of(pid) for pid, _ in picks]
     kappas, cbar = [None, None], None
     if args.colour == "curvature":
@@ -313,6 +349,9 @@ def run(P, geo_of, args, folder):
         cbar = (curvature_map(part), Normalize(*np.percentile(inside, (2, 98))))
     folder.mkdir(parents=True, exist_ok=True)
     stem = f"profile_extremes_{ct.ARTERY_LABEL[args.artery]}_{args.segment}_pc{comp + 1}"
+    if groups is not None:
+        stem = f"profile_groups_{ct.ARTERY_LABEL[args.artery]}_{args.segment}_pc{comp + 1}" + \
+            ("_any" if args.word == "plaque" else "")
     draw = render if getattr(args, "renderer", "matplotlib") == "pyvista" else render_mpl
     extra = {} if draw is render else {"frame": getattr(args, "frame", "segment"), "zoom": part}
     views = [draw(g, folder / f"{stem}_{n}.png", part if cbar else None, k, *(cbar or (None, None)), **extra)
@@ -357,6 +396,10 @@ def check(renderer="matplotlib"):
     import tempfile
     assert choose(np.array([0.1, 2.1, -1.9, 3.5, -4.0])) == (1, 2)
     assert choose(np.array([0.1, 2.1, -1.9, 3.5, -4.0]), "extreme") == (3, 4)
+    zg, yg = np.array([2.1, 1.0, -0.5, -2.2, -1.9, 2.0]), np.array([0, 0, 1, 1, 1, 1])
+    assert choose_groups(zg, yg) == (0, 4, True) or choose_groups(zg, yg) == (0, 3, True)
+    hi_, lo_, low_ = choose_groups(-zg, yg)
+    assert not low_ and yg[hi_] == 1 and yg[lo_] == 0, "plaque group leaning high: the sick one is shown high"
     s = np.array([0.0, 10.0, 20.0, 30.0])
     assert list(segment_of(s, 10.0, 25.0)) == [0, 1, 1, 2]
     Y = np.c_[np.arange(10.0), np.zeros(10), np.zeros(10)]
@@ -388,6 +431,12 @@ def check(renderer="matplotlib"):
             args = argparse.Namespace(segment=seg, component=k, smooth=0.0, pick="sd", sd=2.0, colour=colour,
                                       artery="LAD", renderer=renderer, frame="segment")
             files += run(P, lambda pid: made[pid][0], args, out / colour)
+    flag = {pid: float(i % 3 == 0) for i, pid in enumerate(made)}  # a made-up group split
+    args = argparse.Namespace(segment="proximal", component="1", smooth=0.0, pick="sd", sd=2.0, colour="segment",
+                              artery="LAD", renderer=renderer, frame="segment", word="obstructive",
+                              group_of=lambda pid, s: flag[pid])
+    files += run(P, lambda pid: made[pid][0], args, out / "groups")
+    assert any("profile_groups_LAD_proximal_pc1" in f.name for f in files)
     assert all(f.stat().st_size > 0 for f in files)
     print(f"profile_extremes_3d: all checks passed ({out})")
 
@@ -409,6 +458,8 @@ def main():
     ap.add_argument("--colour", default="segment", choices=("segment", "curvature"))
     ap.add_argument("--frame", default="segment", choices=("segment", "artery", "tree"),
                     help="the view frames the segment of the FPCA (default), the artery, or the whole tree")
+    ap.add_argument("--groups", default=None, choices=("obstructive", "any"),
+                    help="exaggerated group pair from baseline_plaque_geometry (its rows in --rows)")
     ap.add_argument("--renderer", default="matplotlib", choices=("matplotlib", "pyvista"),
                     help="matplotlib: the renderer and view of Figure 1.1 (default); pyvista: off-screen OpenGL")
     args, _ = ap.parse_known_args()
@@ -417,7 +468,16 @@ def main():
         return
     from cgps_stats import OUT_DIR
 
-    rows = Path(args.rows or Path(OUT_DIR) / "fpca_options")
+    rows = Path(args.rows or Path(OUT_DIR) / ("baseline_plaque_geometry" if args.groups else "fpca_options"))
+    if args.groups:
+        import baseline_plaque_geometry as bpg
+        import tracer_io
+        kind = bpg.KINDS[args.groups]
+        bl, _ = ct.load_sheets()
+        _, D = bpg.groups(bl, tracer_io.tracer_ids(), kind["min_rank"], kind["sick"])
+        flags = {s: bpg.group_of(D, (s,)) for s in ct.SEGS}
+        args.group_of = lambda pid, s: flags[s].get(str(pid), np.nan)
+        args.word = kind["sick"]
     prof = pd.read_csv(rows / "profiles.csv", dtype={"id": str})
     meta = pd.read_csv(rows / "boundaries.csv", dtype={"id": str})
     P = fo.by_artery(prof, meta)[args.artery]
