@@ -5,7 +5,7 @@ registered curvature profiles and their relation to plaque at baseline.
                                                                                            #   diagnose, with and without rotation
     python CGPS_data/thesis_final/registration.py --collect [--workers 8] [--limit N]      # server: read the trees
     python CGPS_data/thesis_final/registration.py --diagnose [--rotate]                    # no group data read
-    python CGPS_data/thesis_final/registration.py --analyse --window LAD=a,b CX=a,b RCA=a,b [--rotate] [--k 3]
+    python CGPS_data/thesis_final/registration.py --analyse --window a,b [--rotate] [--k 3]   # the LAD window
     python CGPS_data/thesis_final/registration.py --check                                  # synthetic, needs no data
 
 Written 2026-12-05 (user: the ten steps "Following Sangalli et al. (2009) Section 3"; plan hashed-toasting-wren).
@@ -14,7 +14,14 @@ Carotid Artery.pdf, Sections 2-4. A baseline exploration: the groups are plaque 
 is read. The choices (bandwidth, window, rotation) are made from --diagnose, which reads no group or plaque data, and
 must be recorded (root CLAUDE.md, dated; Methods 05 when written) before any follow-up outcome is linked.
 
-Steps (the user's numbering), per artery (LAD, LCx, RCA):
+Changed 2026-12-05 after the first server run (diagnostics only, no plaque data seen): the warps ran away (m 0.14 to
+6.1, p down to -212 mm; the per-step bounds compound over 30 iterations), curves shrank onto 10 mm of overlap, the
+every-curve stop was never met, and the windows collapsed (LCx 1.8 mm at 95%). Now: the LAD only, its first LENGTH
+mm (the pLAD and mLAD, user: where the obstructive events are), the whole warp bounded (M_RANGE, P_MAX), the overlap at
+least MIN_SHARE of the curve, and a stop on the median gain. Step 9 is one model each for the pLAD and the mLAD part
+of the window, split at the mean registered pLAD/mLAD boundary.
+
+Steps (the user's numbering), for the LAD (collect still reads the LAD, LCx and RCA):
   1  --collect: every participant of baseline_plaque_geometry.groups for either definition (plaque-free, or plaque
      of any grade in the nine segments; tracer files and the six risk factors), the artery from split_trunks.split on
      the tracer tree (points Y, arc length s from the ostium, boundaries pm, md) and the cohort's curvature profile
@@ -31,8 +38,9 @@ Steps (the user's numbering), per artery (LAD, LCx, RCA):
      with tricube weights over the nearest 20% of the samples, on the samples pooled into STEP mm bins, mean and
      count, which keeps it fast; their "gaussian" is read as the least-squares family); M step, each curve shifted
      by at most 5 mm and stretched by at most 10% to maximise its similarity with the reference (their per-step
-     bounds); then all warps rescaled to mean m = 1 and mean p = 0 (their (5)). Stop when every curve's similarity
-     gains less than 0.01 (theirs; --max-iter as a guard).
+     bounds), the whole warp kept within M_RANGE and P_MAX and the overlap at least MIN_SHARE of the curve (added);
+     then all warps rescaled to mean m = 1 and mean p = 0 (their (5)). Stop when the median curve's similarity gains
+     less than 0.01 (theirs is every curve; --max-iter as a guard).
   5  --diagnose: similarity before and after (Sangalli: mean 0.80 -> 0.93, SD 0.11 -> 0.03), m and p, iterations;
      with --rotate a rigid rotation of each curve's derivatives onto the reference (Kabsch on the paired tangent
      vectors over the overlap, every iteration) before the warp: not in Sangalli (their index is invariant to a
@@ -74,7 +82,12 @@ STEP = 0.5          # grid step in mm
 BW, DEGREE = 3.0, 4  # Sangalli: local polynomial degree 4, bandwidth 3
 SPAN = 0.20         # Sangalli: loess span 20%
 MAX_SHIFT, MAX_STRETCH = 5.0, 0.10  # Sangalli: per M step, +-5 mm and +-10%
-TOL = 0.01          # Sangalli: stop when every similarity gains less than 0.01
+TOL = 0.01          # Sangalli: stop at gains below 0.01 (here the median curve's gain, see register)
+M_RANGE, P_MAX = (0.8, 1.25), 10.0  # bounds on the whole warp, not only on each step (2026-12-05, see below)
+MIN_SHARE = 0.80    # the overlap with the reference must hold this share of the curve's own warped stretch
+ARTERIES = ("LAD",)  # registered (2026-12-05, user: pLAD and mLAD only, where the obstructive events are)
+LENGTH = 65.0       # mm from the ostium registered and analysed: the pLAD and mLAD (mean mid/distal boundary 53 mm)
+PARTS = {"pLAD": ("plad",), "mLAD": ("mlad",)}  # step 9: one model each, split at the mean registered pm boundary
 MIN_OVERLAP = 10.0  # mm of overlap needed for a similarity
 MIN_REF = 5         # curves needed in a bin for the reference there
 COVERAGE = (1.0, 0.95, 0.90)
@@ -111,7 +124,7 @@ def warped(curve, m, p, S, R=None):
 def similarity(G1, ok1, G0, ok0, step=STEP):
     """Sangalli's index (2): the mean over x, y, z of the uncentred correlation of the derivatives on the overlap."""
     ov = ok1 & ok0
-    if ov.sum() * step < MIN_OVERLAP:
+    if ov.sum() * step < MIN_OVERLAP or ov.sum() < MIN_SHARE * ok1.sum():
         return np.nan
     a, b = G1[ov], G0[ov]
     den = np.sqrt((a ** 2).sum(0) * (b ** 2).sum(0))
@@ -166,7 +179,10 @@ def best_step(curve, m, p, S, G0, ok0, R=None):
     from scipy.optimize import minimize
 
     def neg(x):
-        r = similarity(*warped(curve, x[0] * m, x[0] * p + x[1], S, R), G0, ok0)
+        mm, pp = x[0] * m, x[0] * p + x[1]
+        if not (M_RANGE[0] <= mm <= M_RANGE[1] and abs(pp) <= P_MAX):  # the whole warp stays plausible
+            return 1.0
+        r = similarity(*warped(curve, mm, pp, S, R), G0, ok0)
         return 1.0 if np.isnan(r) else -r
     cand = [(a, b) for a in np.linspace(1 - MAX_STRETCH, 1 + MAX_STRETCH, 5)
             for b in np.linspace(-MAX_SHIFT, MAX_SHIFT, 11)]
@@ -174,6 +190,8 @@ def best_step(curve, m, p, S, G0, ok0, R=None):
     res = minimize(neg, x0, method="Powell",
                    bounds=[(1 - MAX_STRETCH, 1 + MAX_STRETCH), (-MAX_SHIFT, MAX_SHIFT)],
                    options={"xtol": 1e-3, "ftol": 1e-6})
+    if min(res.fun, neg(x0)) >= 1.0:  # no allowed step with a similarity: keep the warp
+        return 1.0, 0.0, np.nan
     x = res.x if res.fun <= neg(x0) else np.asarray(x0)
     return x[0], x[1], -min(res.fun, neg(x0))
 
@@ -208,8 +226,8 @@ def register(curves, rotate=False, max_iter=30, verbose=False):
         gain = sim - history[-1]
         history.append(sim)
         if verbose:
-            print(f"  iteration {it + 1}: mean similarity {np.nanmean(sim):.3f}, largest gain {np.nanmax(gain):.4f}")
-        if np.all(np.nan_to_num(gain, nan=0.0) < TOL):
+            print(f"  iteration {it + 1}: mean similarity {np.nanmean(sim):.3f}, median gain {np.nanmedian(gain):.4f}")
+        if np.nanmedian(gain) < TOL:  # the median curve gains < TOL (every curve: never met in 1,600 LADs, 2026-12-05)
             break
     return {"warps": warps, "rots": rots, "history": history, "S": S, "ref": G0}
 
@@ -331,14 +349,24 @@ def curves_of(cl, pr, bd, artery):
     B = bd[bd["artery"] == artery].set_index("id")
     out = []
     for pid, g in cl[cl["artery"] == artery].groupby("id"):
-        if pid not in P or len(P[pid][0]) < cc.MIN_POINTS or len(g) < 20:
+        g = g[g["s"] <= LENGTH]
+        if pid not in P or len(g) < 20:
+            continue
+        pos, kappa = P[pid]
+        cut = pos <= LENGTH
+        if cut.sum() < cc.MIN_POINTS:
             continue
         grid, G = smooth_derivatives(g["s"].to_numpy(float), g[["x", "y", "z"]].to_numpy(float))
-        out.append({"id": pid, "grid": grid, "G": G, "prof": P[pid], "pm": B.at[pid, "pm"], "md": B.at[pid, "md"]})
+        out.append({"id": pid, "grid": grid, "G": G, "prof": (pos[cut], kappa[cut]), "pm": B.at[pid, "pm"],
+                    "md": B.at[pid, "md"]})
     return out
 
 
 # ---------------------------------------------------------------- reports and figures
+
+def label(a):
+    return ct.ARTERY_LABEL.get(a, a)
+
 
 def fmt_ms(x):
     x = np.asarray(x, float)
@@ -350,8 +378,10 @@ def diagnostics_report(res, rotate):
     from cgps_stats import count
     L = ["# Registration diagnostics (Sangalli et al. 2009, Section 3)\n",
          f"No group or plaque data read. Smoothing: local polynomial degree {DEGREE}, Gaussian kernel, bandwidth {BW} mm. "
-         f"Loess span {100 * SPAN:.0f}%. Per step at most +-{MAX_SHIFT:g} mm and +-{100 * MAX_STRETCH:.0f}%; mean m = 1, "
-         f"mean p = 0; stop at gains < {TOL}. Rotation: {'yes (Kabsch, a deviation from Sangalli)' if rotate else 'no'}. "
+         f"Loess span {100 * SPAN:.0f}%. LAD only, first {LENGTH:g} mm from the ostium. Per step at most +-{MAX_SHIFT:g} mm "
+         f"and +-{100 * MAX_STRETCH:.0f}%; whole warp m in {M_RANGE[0]}-{M_RANGE[1]}, |p| <= {P_MAX:g} mm; overlap with the "
+         f"reference at least {100 * MIN_SHARE:.0f}% of the curve; mean m = 1, mean p = 0; stop when the median gain "
+         f"< {TOL}. Rotation: {'yes (Kabsch, a deviation from Sangalli)' if rotate else 'no'}. "
          "Sangalli: similarity mean (SD) 0.80 (0.11) before, 0.93 (0.03) after five iterations. The index is an "
          "uncentred correlation, so a coordinate whose derivative keeps one sign along the artery (an artery heading "
          "steadily one way) gives a high similarity whatever the alignment; read the derivative figure, not only the "
@@ -360,27 +390,32 @@ def diagnostics_report(res, rotate):
     for a, r in res.items():
         h = r["reg"]["history"]
         w = r["reg"]["warps"]
-        rows.append((ct.ARTERY_LABEL[a], count(len(w)), len(h) - 1, fmt_ms(h[0]), fmt_ms(h[-1]),
+        rows.append((label(a), count(len(w)), len(h) - 1, fmt_ms(h[0]), fmt_ms(h[-1]),
                      f"{w[:, 0].mean():.3f} ({w[:, 0].std(ddof=1):.3f}), {w[:, 0].min():.2f} to {w[:, 0].max():.2f}",
                      f"{w[:, 1].mean():.2f} ({w[:, 1].std(ddof=1):.2f}), {w[:, 1].min():.1f} to {w[:, 1].max():.1f}"))
     L += ["## Similarity and warps\n"]
+    L += [f"Still gaining >= {TOL} in the last iteration: " + ", ".join(
+        f"{label(a)} {100 * np.nanmean((r['reg']['history'][-1] - r['reg']['history'][-2]) >= TOL):.1f}% of curves"
+        for a, r in res.items() if len(r["reg"]["history"]) > 1) + ".\n"]
     L += ct.md_table(["artery", "curves", "iterations", "similarity before, mean (SD)", "similarity after, mean (SD)",
                       "m, mean (SD), range", "p mm, mean (SD), range"], rows)
     L += ["## Window (registered mm from the ostium) by coverage, from lengths only\n"]
     trows = []
     for a, r in res.items():
         for cov, s0, s1, n in r["windows"]:
-            trows.append((ct.ARTERY_LABEL[a], f"{100 * cov:.0f}%", f"{s0:.1f}" if s1 > s0 else "-",
+            trows.append((label(a), f"{100 * cov:.0f}%", f"{s0:.1f}" if s1 > s0 else "-",
                           f"{s1:.1f}" if s1 > s0 else "-", f"{max(s1 - s0, 0):.1f}", count(n)))
     L += ct.md_table(["artery", "curves covering", "start", "end", "length mm", "curves kept"], trows)
     L += ["## Mean registered segment boundaries (mm from the ostium)\n"]
     L += ct.md_table(["artery", "proximal/mid", "mid/distal"],
-                     [(ct.ARTERY_LABEL[a], f"{np.mean(r['pm_reg']):.1f}", f"{np.mean(r['md_reg']):.1f}")
+                     [(label(a), f"{np.mean(r['pm_reg']):.1f}", f"{np.mean(r['md_reg']):.1f}")
                       for a, r in res.items()])
     L += ["## To record before the follow-up outcome is linked (step 10)\n",
           f"Registration (Sangalli 2009 §3): bandwidth {BW} mm, degree {DEGREE}, loess span {100 * SPAN:.0f}%, "
-          f"+-{MAX_SHIFT:g} mm / +-{100 * MAX_STRETCH:.0f}% per step, rotation {'yes' if rotate else 'no'}; window per "
-          "artery: LAD a-b, LCx a-b, RCA a-b mm (fill in from the table above); date.\n"]
+          f"+-{MAX_SHIFT:g} mm / +-{100 * MAX_STRETCH:.0f}% per step, whole warp m {M_RANGE[0]}-{M_RANGE[1]} and |p| <= "
+          f"{P_MAX:g} mm, overlap >= {100 * MIN_SHARE:.0f}%, median-gain stop, LAD first {LENGTH:g} mm, rotation "
+          f"{'yes' if rotate else 'no'}; window LAD a-b mm (fill in from the table above), split at the mean pLAD/mLAD "
+          "boundary; date.\n"]
     return "\n".join(L)
 
 
@@ -419,11 +454,11 @@ def plot_diagnostics(res, folder, tag=""):
                     ax.plot(S[okr], reg["ref"][okr, k], color=INK, lw=0.8, ls="--")
                 ax.set_ylabel(("x'", "y'", "z'")[k], fontsize=8, color=INK2)
                 if k == 0:
-                    ax.set_title(f"{ct.ARTERY_LABEL[a]}, {lab} registration (median, 10-90%; dashed: reference)",
+                    ax.set_title(f"{label(a)}, {lab} registration (median, 10-90%; dashed: reference)",
                                  fontsize=7.5, color=INK, loc="left")
             axes[2, col].set_xlabel("mm from the ostium", fontsize=8, color=INK2)
         fig.tight_layout()
-        files += save_pdf(fig, folder, f"registration_derivatives_{ct.ARTERY_LABEL[a]}{tag}")
+        files += save_pdf(fig, folder, f"registration_derivatives_{label(a)}{tag}")
         plt.close(fig)
     fig, axes = plt.subplots(1, len(res), figsize=(7.2, 2.8), squeeze=False)
     for ax, (a, r) in zip(axes[0], res.items()):
@@ -431,7 +466,7 @@ def plot_diagnostics(res, folder, tag=""):
         h = [x[~np.isnan(x)] for x in r["reg"]["history"]]
         ax.boxplot(h, showfliers=False, widths=0.6)
         ax.set_xticks(range(1, len(h) + 1), ["before"] + [str(i) for i in range(1, len(h))], fontsize=6.5)
-        ax.set_title(ct.ARTERY_LABEL[a], fontsize=8.5, color=INK, loc="left")
+        ax.set_title(label(a), fontsize=8.5, color=INK, loc="left")
         ax.set_xlabel("iteration", fontsize=8, color=INK2)
     axes[0, 0].set_ylabel("similarity to the reference", fontsize=8, color=INK2)
     fig.tight_layout()
@@ -448,7 +483,7 @@ def plot_diagnostics(res, folder, tag=""):
             ax.bar(edges[:-1], cnt, width=np.diff(edges), align="edge", color=SERIES[j], alpha=0.8)
             ax.set_xlabel(lab, fontsize=8, color=INK2)
             if k == 0:
-                ax.set_title(ct.ARTERY_LABEL[a], fontsize=8.5, color=INK, loc="left")
+                ax.set_title(label(a), fontsize=8.5, color=INK, loc="left")
     fig.tight_layout()
     files += save_pdf(fig, folder, f"registration_warps{tag}")
     plt.close(fig)
@@ -460,11 +495,12 @@ def analysis_report(out, k):
     import baseline_plaque_geometry as bpg
     from cgps_stats import count
     L = [f"# Registered curvature: plaque-free vs {bpg.W['title']}\n",
-         "Registration following Sangalli et al. (2009) Section 3 (registration.py). Plaque in any segment of the artery "
-         f"against plaque-free; BL data only. FPCA (A) around the sample mean (Sangalli), (B) each curve minus its own "
+         "Registration following Sangalli et al. (2009) Section 3 (registration.py), first "
+         f"{LENGTH:g} mm of the LAD. The window is split at the mean registered pLAD/mLAD boundary; each part is its own "
+         f"model, plaque in that segment against plaque-free; BL data only. FPCA (A) around the sample mean (Sangalli), (B) each curve minus its own "
          f"mean with the window's average curvature in the base. K = {k}. Phase: the warp's stretch m and shift p.\n"]
     for a, r in out.items():
-        L.append(f"## {ct.ARTERY_LABEL[a]}: window {r['window'][0]:.1f}-{r['window'][1]:.1f} mm, plaque-free "
+        L.append(f"## {label(a)}: window {r['window'][0]:.1f}-{r['window'][1]:.1f} mm, plaque-free "
                  f"{count(r['n'][0])}, {bpg.W['sick']} {count(r['n'][1])}\n")
         if "A" not in r:
             L.append(f"Not tested: fewer than {bpg.FPCA_MIN} curves in a group.\n")
@@ -514,10 +550,10 @@ def plot_analysis(out, k, folder):
                 ax.set_title(f"{v}, component {j + 1} ({100 * fve[j]:.0f}%)", fontsize=7.5, color=INK, loc="left")
                 if row == 1:
                     ax.set_xlabel("registered mm from the ostium", fontsize=7, color=INK2)
-        fig.suptitle(f"{ct.ARTERY_LABEL[a]}: mean (grey) +- 2 sqrt(lambda) phi (dotted +, dashed -); boundaries dotted",
+        fig.suptitle(f"{label(a)}: mean (grey) +- 2 sqrt(lambda) phi (dotted +, dashed -); boundaries dotted",
                      fontsize=7.5, color=INK2, x=0.02, ha="left")
         fig.tight_layout()
-        files += save_pdf(fig, folder, f"registration_modes_{ct.ARTERY_LABEL[a]}{bpg.W['suffix']}")
+        files += save_pdf(fig, folder, f"registration_modes_{label(a)}{bpg.W['suffix']}")
         plt.close(fig)
     arts = [a for a in out if "A" in out[a]]
     if arts:
@@ -540,8 +576,8 @@ def plot_analysis(out, k, folder):
                             ax.errorbar([j + off], [m_], yerr=[[m_ - lo], [hi - m_]], fmt="o", ms=3.5, color=cols[g],
                                         ecolor=cols[g], elinewidth=1.1, capsize=0)
                 ax.set_xticks(range(len(labs)), labs, fontsize=7)
-                ax.set_title(f"{ct.ARTERY_LABEL[a]}, {title}", fontsize=7.5, color=INK, loc="left")
-        fig.suptitle(f"Light: plaque-free, dark: {bpg.W['sick']} in the artery; mean with 95% CI", fontsize=7.5,
+                ax.set_title(f"{label(a)}, {title}", fontsize=7.5, color=INK, loc="left")
+        fig.suptitle(f"Light: plaque-free, dark: {bpg.W['sick']} in the segment; mean with 95% CI", fontsize=7.5,
                      color=INK2, x=0.02, ha="left")
         fig.tight_layout()
         files += save_pdf(fig, folder, f"registration_scores{bpg.W['suffix']}")
@@ -553,12 +589,12 @@ def plot_analysis(out, k, folder):
 
 def diagnose(cl, pr, bd, rotate, max_iter, verbose=True):
     res = {}
-    for a in ct.ARTERIES:
+    for a in ARTERIES:
         cv = curves_of(cl, pr, bd, a)
         if len(cv) < 10:
             continue
         if verbose:
-            print(f"{ct.ARTERY_LABEL[a]}: {len(cv)} curves")
+            print(f"{label(a)}: {len(cv)} curves")
         reg = register(cv, rotate, max_iter, verbose)
         res[a] = {"curves": cv, "reg": reg, "windows": window_table([c["prof"] for c in cv], reg["warps"]),
                   "pm_reg": [m * c["pm"] + p for c, (m, p) in zip(cv, reg["warps"])],
@@ -569,22 +605,27 @@ def diagnose(cl, pr, bd, rotate, max_iter, verbose=True):
 def analyse(res, D, windows, k):
     import baseline_plaque_geometry as bpg
     out = {}
-    for a, r in res.items():
-        if a not in windows:
+    r = res.get("LAD")
+    if r is None or "LAD" not in windows:
+        return out
+    cv, W = r["curves"], r["reg"]["warps"]
+    w0, w1 = windows["LAD"]
+    pm = float(np.mean(r["pm_reg"]))
+    for part, segs, win in (("pLAD", PARTS["pLAD"], (w0, min(pm, w1))), ("mLAD", PARTS["mLAD"], (max(pm, w0), w1))):
+        if win[1] - win[0] < 5:
             continue
-        cv, W = r["curves"], r["reg"]["warps"]
-        keep, X, grid = registered_curvature([c["prof"] for c in cv], W, windows[a])
+        keep, X, grid = registered_curvature([c["prof"] for c in cv], W, win)
         ids = [cv[i]["id"] for i in keep]
-        y = bpg.group_of(D, ct.NAMES[a]).reindex(ids).to_numpy(float)
+        y = bpg.group_of(D, segs).reindex(ids).to_numpy(float)
         ok = ~np.isnan(y)
         n = (int((y[ok] == 0).sum()), int((y[ok] == 1).sum()))
-        o = {"window": windows[a], "n": n, "grid": grid,
-             "boundaries": (float(np.mean(r["pm_reg"])), float(np.mean(r["md_reg"])))}
+        o = {"window": win, "n": n, "grid": grid,
+             "boundaries": (pm, float(np.mean(r["md_reg"])))}
         if min(n) >= bpg.FPCA_MIN:
             d = D.loc[[i for i, g in zip(ids, ok) if g]]
             for v in ("A", "B"):
                 o[v] = tests(X[ok], y[ok], d, W[keep][ok], k, v)
-        out[a] = o
+        out[part] = o
     return out
 
 
@@ -661,6 +702,8 @@ def check():
     a, oka = warped(cur, 1.0, 0.0, S)
     assert abs(similarity(a, oka, a, oka) - 1) < 1e-9
     assert abs(similarity(a * [2.0, 1.0, 0.5], oka, a, oka) - 1) < 1e-9
+    short = oka & (S > 60)                                    # the reference covers only the curve's last 20 mm
+    assert np.isnan(similarity(a, oka, a, short))            # < MIN_SHARE of the curve: no similarity, no shrink-to-fit
     # 3 registration recovers known warps up to the global normalisation
     cl, pr, bd, D, truth = synthetic_rows(n=40, seed=2)
     cv = curves_of(cl, pr, bd, "LAD")
@@ -671,6 +714,7 @@ def check():
     assert np.corrcoef(truth[:, 0], est[:, 0])[0, 1] > 0.95, np.corrcoef(truth[:, 0], est[:, 0])
     assert np.corrcoef(truth[:, 1], est[:, 1])[0, 1] > 0.95, np.corrcoef(truth[:, 1], est[:, 1])
     assert abs(est[:, 0].mean() - 1) < 1e-9 and abs(est[:, 1].mean()) < 1e-9
+    assert np.all((est[:, 0] > M_RANGE[0] - 0.05) & (est[:, 0] < M_RANGE[1] + 0.05) & (np.abs(est[:, 1]) < P_MAX + 1))
     h = reg["history"]
     assert np.nanmean(h[-1]) > 0.95 and np.nanmean(h[-1]) > np.nanmean(h[0]) and len(h) - 1 < 30, \
         (np.nanmean(h[0]), np.nanmean(h[-1]), len(h))
@@ -692,7 +736,7 @@ def check():
         res = diagnose(cl_a, pr_a, bd_a, False, 20, verbose=False)
         win = res["LAD"]["windows"][0]
         out = analyse(res, D_a, {"LAD": (win[1], win[2])}, 3)
-        amp, ph = out["LAD"]["A"]
+        amp, ph = out["mLAD"]["A"]  # the planted bend (template 40 mm) lies in the mLAD part
         if part == "phase":
             assert ph["p"] < 0.001, (kind, ph["p"])
         else:
@@ -722,7 +766,7 @@ def parse_windows(items):
     names = {"LAD": "LAD", "CX": "CX", "LCX": "CX", "RCA": "RCA"}
     out = {}
     for it in items or []:
-        a, rng_ = it.split("=")
+        a, rng_ = it.split("=") if "=" in it else ("LAD", it)
         lo, hi = (float(x) for x in rng_.split(","))
         out[names[a.upper()]] = (lo, hi)
     return out
@@ -734,7 +778,7 @@ def main():
     ap.add_argument("--collect", action="store_true", help="server: read the tracer trees of the participants")
     ap.add_argument("--diagnose", action="store_true", help="register and report, reading no group data")
     ap.add_argument("--analyse", action="store_true", help="FPCA and tests in the chosen windows")
-    ap.add_argument("--window", nargs="*", help="per artery, e.g. LAD=5,60 CX=5,45 RCA=5,70 (registered mm)")
+    ap.add_argument("--window", nargs="*", help="the LAD window in registered mm, e.g. 8,55 (or LAD=8,55)")
     ap.add_argument("--rotate", action="store_true", help="rigid rotation onto the reference (a deviation)")
     ap.add_argument("--k", type=int, default=3, help="FPCA components tested")
     ap.add_argument("--max-iter", type=int, default=30)
