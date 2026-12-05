@@ -44,19 +44,20 @@ Design:
               a / SD(a) (signed, not centred) and angle x that term. Two-sided LR test, q = 2; ORs of the two added
               terms with Wald 95% CI. With signed a the angle's effect can change sign with which branch is wider,
               which a product with |a| cannot show (root CLAUDE.md).
-  part 2      on the groups of each segment's comparison, the curvature profiles of the proximal, mid and distal LAD (FPCA_SEGS; the dLAD added 2026-12-05, user:
-              "include also dLAD") (fpca_options.seg_grids: segment ends aligned, 50
+  part 2      on the groups of each segment's comparison, the curvature profiles of all nine segments (FPCA_SEGS; pLAD and mLAD, then the dLAD, then all nine
+              on 2026-12-05, user: "make the fpca on all the segments and inclue the first 5 components")
+              (fpca_options.seg_grids: segment ends aligned, 50
               grid values in degrees/mm, no smoothing; a segment under 10 mm or with fewer than five profile points is
               left out, as Methods 05). Each grid value is regressed by least squares on the group and the six risk
               factors over both groups, and the risk-factor part is subtracted (the group difference stays). Then an
-              FPCA in each group separately (curvature_covariates.fpca: each curve minus its own mean, K = FPCA_K = 3); the
+              FPCA in each group separately (curvature_covariates.fpca: each curve minus its own mean, K = FPCA_K = 5); the
               obstructive eigenfunctions are given the sign of the plaque-free ones (sign of their inner product).
-              Similarity of component k: |cos| between the two groups' eigenfunctions; of the first three together:
-              the mean squared cosine of the principal angles between the two 3-dimensional spans. Components with
+              Similarity of component k: |cos| between the two groups' eigenfunctions; of the first five together:
+              the mean squared cosine of the principal angles between the two 5-dimensional spans. Components with
               close eigenvalues can swap order, so the best-matching obstructive component of each plaque-free
               component is reported too. Test: --perm permutations of the group labels (sizes fixed), residualising
               and both FPCAs redone each time; p = (1 + shuffles with similarity <= observed) / (1 + perm), one per
-              component (nine in all) and one for the span (descriptive). Band: --boot bootstrap samples within each
+              component (45 in all) and one for the span (descriptive). Band: --boot bootstrap samples within each
               group, every component given the sign of the group's own fit, pointwise 2.5th-97.5th percentiles.
 
 Caveats (also in the report): in the obstructive group the lumen is narrowed, which acts on the diameters of the
@@ -66,19 +67,20 @@ compared after the disease is present, so nothing here says that geometry preced
 
   part 3      (2026-12-05, user: the component shapes are much the same in both groups; "can we test something with
               the shapes and the association to either group?" then "yes add it") do the groups sit at different
-              places along shared shapes? Per segment (pLAD, mLAD, dLAD), on the groups of its comparison: one FPCA over
-              both groups together (curvature_covariates.fpca; the group is not used), K = FPCA_K = 3 (user,
-              2026-12-05; briefly 2), scores divided by
+              places along shared shapes? Per segment (all nine), on the groups of its comparison: one FPCA over
+              both groups together (curvature_covariates.fpca; the group is not used), K = FPCA_K = 5 (user,
+              2026-12-05), scores divided by
               sqrt(lambda) and then by their SD. Logistic regression obstructive vs plaque-free: base = the six risk
               factors + the segment's average curvature (mean of its 50 grid values, centred, per SD); extended adds
-              the three scores. Two-sided LR test, q = 3; OR per SD of each score with Wald 95% CI. Each curve is
+              the five scores. Two-sided LR test, q = 5; OR per SD of each score with Wald 95% CI. Each curve is
               centred before the FPCA, so the scores describe where the segment bends and the average curvature how
               much (as the curvature profile model, Methods 05). Per group the mean score with its t 95% CI.
 
 Figures (PDF and PNG in --rows; aggregates only, no participant curve or dot), n of each group in every panel:
-  baseline_fpca_shapes     rows pLAD, mLAD and dLAD, columns components 1-3, the two groups' eigenfunctions overlaid with
+  baseline_fpca_shapes_<artery>  one per artery (LAD, LCx, RCA): rows its proximal, mid and distal segment, columns
+                           components 1-5, the two groups' eigenfunctions overlaid with
                            their bands.
-  baseline_fpca_scores     rows pLAD, mLAD and dLAD: the shared eigenfunctions (part 3), and each group's mean score per
+  baseline_fpca_scores_<artery>  one per artery, rows its three segments: the shared eigenfunctions (part 3), and each group's mean score per
                            component with its 95% CI, the OR per SD of each score and the LR p.
   baseline_feature_groups  one panel per feature of part 1: each group's unadjusted mean with its t 95% CI, the
                            adjusted OR per SD and LR p above the panel; a fifth panel for part 1b: the angle's OR
@@ -111,7 +113,8 @@ import association_models as am  # noqa: E402
 import cohort_tables as ct  # noqa: E402
 import curvature_covariates as cc  # noqa: E402
 import fpca_options as fo  # noqa: E402
-from figure_colours import INK, INK2  # noqa: E402
+from cgps_stats import MIN_CELL  # noqa: E402
+from figure_colours import INK, INK2, PALETTE, SERIES  # noqa: E402
 
 KINDS = {  # the two definitions of the group with plaque; every comparison is run for both (user, 2026-12-05)
     "obstructive": dict(min_rank=3, sick="obstructive", Sick="Obstructive", plaque="obstructive plaque",
@@ -130,11 +133,12 @@ CURV_SEGS = ("plad", "mlad")  # the segments with many obstructive participants 
 COMPARE = {"angle": ct.BIF_SEGS, "asym": ct.BIF_SEGS, **{f"T_{s}": (s,) for s in CURV_SEGS}}  # segments where obstructive counts
 FEATURES = {"angle": "LM bifurcation angle (degrees)", "asym": r"LAD/LCx asymmetry \|a\|",
             **{f"T_{s}": f"curvature {cc.SEG_SHORT[s]} (degrees/mm)" for s in CURV_SEGS}}
-FPCA_SEGS = {"plad": ("LAD", 0), "mlad": ("LAD", 1), "dlad": ("LAD", 2)}  # dLAD added 2026-12-05 (user)
+FPCA_SEGS = {s: (a, i) for a in ct.ARTERIES for i, s in enumerate(ct.NAMES[a])}  # all nine (user, 2026-12-05)
+COMP_COLOURS = (*SERIES, PALETTE[2], PALETTE[4])  # components 1-5: the thesis series, then green and blue
 CONT = ("age", "sbp", "tc", "hdl")
-FPCA_K = 3  # components in parts 2 and 3 (user, 2026-12-05: 3, briefly 2, then "go back to 3")
+FPCA_K = 5  # components in parts 2 and 3 (user, 2026-12-05: 3, briefly 2, then 3, then "the first 5 components")
+FPCA_MIN = max(MIN_CELL, FPCA_K + 1)  # curves per group: the disclosure rule, and more curves than components
 ANGLE_AT = (-1.0, 0.0, 1.0)  # signed a in SD units at which the angle's OR is shown (wider LAD, equal, wider LCx)
-from cgps_stats import MIN_CELL  # noqa: E402
 MODERATE = 3  # rank of "moderate" in hoe10y_qc.GRADES (none, minimal, mild, moderate, severe, occlusion)
 
 
@@ -327,7 +331,7 @@ def fpca_part(D, grids, perm, boot):
         X, d, g = seg_rows(D, grids, seg)
         n = (int((g == 0).sum()), int((g == 1).sum()))
         out[seg] = {"n": n}
-        if min(n) < MIN_CELL:
+        if min(n) < FPCA_MIN:
             continue
         res = perm_test(X, g, risk_matrix(d), perm)
         res["bands"] = [bands(res["Xr"][g == gv], res["V"][gv], boot, seed=gv) for gv in (0, 1)]
@@ -357,7 +361,7 @@ def score_part(D, grids):
     for seg in FPCA_SEGS:
         X, d, g = seg_rows(D, grids, seg)
         n = (int((g == 0).sum()), int((g == 1).sum()))
-        out[seg] = {"n": n} | (score_test(X, g, d) if min(n) >= MIN_CELL else {})
+        out[seg] = {"n": n} | (score_test(X, g, d) if min(n) >= FPCA_MIN else {})
     return out
 
 
@@ -415,7 +419,7 @@ def report(flow, D, part1, part2, part3, perm, boot):
     else:
         L.append("Not fitted: fewer than two participants in a group.\n")
 
-    L += ["## 2. Curvature profile shapes, FPCA fitted in each group (pLAD, mLAD, dLAD)\n",
+    L += ["## 2. Curvature profile shapes, FPCA fitted in each group (all nine segments)\n",
           f"Plaque-free vs {W['sick']} in that segment. Curves residualised on the six risk factors (group kept), each minus its own mean; FPCA per group, K = {FPCA_K}. "
           f"|cos| 1 = same shape. Permutation p over {perm} shuffles of the group labels (small: the shapes differ "
           f"more than by chance). Bands in the figure: {boot} bootstrap samples within each group.\n"]
@@ -424,7 +428,8 @@ def report(flow, D, part1, part2, part3, perm, boot):
                  f"{cc.SEG_SHORT[seg]} n = "
                  f"{count_of(r['n'][1], sum(r['n']))})\n")
         if "V" not in r:
-            L.append(f"Not fitted: a group has fewer than {MIN_CELL} curves (disclosure rule).\n")
+            L.append(f"Not fitted: a group has fewer than {FPCA_MIN} curves (disclosure rule, and more curves than "
+                     "components).\n")
             continue
         if min(r["n"]) < cc.GRID_N:
             L.append(f"A group has fewer than {cc.GRID_N} curves, the number of grid points: its eigenfunctions are "
@@ -438,7 +443,7 @@ def report(flow, D, part1, part2, part3, perm, boot):
         L.append(f"First {FPCA_K} components together: mean squared principal cosine {r['span']:.2f}, permutation p "
                  f"{fmt_p(r['p_span'])} (descriptive).\n")
 
-    L += ["## 3. Shape scores on shared components, adjusted (pLAD, mLAD, dLAD)\n",
+    L += ["## 3. Shape scores on shared components, adjusted (all nine segments)\n",
           f"One FPCA over both groups (the group not used), K = {FPCA_K}. Logistic regression {W['sick']} in the "
           f"segment vs plaque-free ~ the six risk factors + the segment's average curvature (per SD) + the first "
           f"{FPCA_K} scores (per SD). Two-sided LR test of the scores, q = {FPCA_K}. Mean score per group "
@@ -447,7 +452,8 @@ def report(flow, D, part1, part2, part3, perm, boot):
         L.append(f"### {cc.SEG_SHORT[seg]} (plaque-free n = {count_of(r['n'][0], sum(r['n']))}, {W['sick']} in the "
                  f"{cc.SEG_SHORT[seg]} n = {count_of(r['n'][1], sum(r['n']))})\n")
         if "lr" not in r:
-            L.append(f"Not fitted: a group has fewer than {MIN_CELL} curves (disclosure rule).\n")
+            L.append(f"Not fitted: a group has fewer than {FPCA_MIN} curves (disclosure rule, and more curves than "
+                     "components).\n")
             continue
         L += ct.md_table(["component", "FVE, %", "plaque-free, mean score (95% CI)", f"{W['sick']}, mean score (95% CI)",
                           "adjusted OR per SD (95% CI)"],
@@ -546,15 +552,19 @@ def plot_features(part1, folder):
 
 
 def plot_scores(part3, folder):
-    """Per segment: the shared eigenfunctions, and each group's mean score per component with its 95% CI."""
+    """One figure per artery; per segment the shared eigenfunctions, and each group's mean score per component."""
+    return [f for a in ct.ARTERIES for f in plot_scores_artery({s: part3[s] for s in ct.NAMES[a] if s in part3},
+                                                               folder, ct.ARTERY_LABEL[a])]
+
+
+def plot_scores_artery(part3, folder, artery):
     import matplotlib.pyplot as plt
     from cgps_stats import count
-    from figure_colours import SERIES
     cc.setup_mpl()
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     cols = cc.group_colours(2)
-    fig, axes = plt.subplots(len(FPCA_SEGS), 2, figsize=(7.2, 2.5 * len(FPCA_SEGS)), squeeze=False,
+    fig, axes = plt.subplots(len(part3), 2, figsize=(7.2, 2.7 * len(part3)), squeeze=False,
                              gridspec_kw={"width_ratios": (1.2, 1)})
     t = np.linspace(0, 1, cc.GRID_N)
     for i, (seg, r) in enumerate(part3.items()):
@@ -567,8 +577,8 @@ def plot_scores(part3, folder):
             continue
         a.axhline(0, color=INK2, lw=0.4, ls=":")
         for j in range(FPCA_K):
-            a.plot(t, r["V"][j], color=SERIES[j], lw=1.4, label=f"component {j + 1} ({100 * r['fve'][j]:.0f}%)")
-        a.legend(fontsize=6.5, frameon=False, loc="best")
+            a.plot(t, r["V"][j], color=COMP_COLOURS[j], lw=1.4, label=f"component {j + 1} ({100 * r['fve'][j]:.0f}%)")
+        a.legend(fontsize=6, frameon=False, loc="best", ncol=2, handlelength=1.2, columnspacing=0.8)
         a.set_ylabel("eigenfunction", fontsize=8, color=INK2)
         a.text(0, 1.02, f"$n$ = {count(r['n'][0])} plaque-free / {count(r['n'][1])} {W['sick']}\n"
                f"LR test of the {FPCA_K} scores: $p$ {fmt_p_tex(r['p'])}", transform=a.transAxes, fontsize=6.5,
@@ -577,60 +587,67 @@ def plot_scores(part3, folder):
         for gv, off in ((0, -0.12), (1, 0.12)):
             for j, (n_, m, lo, hi) in enumerate(r["means"][gv]):
                 if n_ >= MIN_CELL:
-                    c = SERIES[j] if gv == 0 else cc.darken(SERIES[j], 0.45)  # the component's colour; darker: plaque
+                    c = COMP_COLOURS[j] if gv == 0 else cc.darken(COMP_COLOURS[j], 0.45)  # the component's colour; darker: plaque
                     b.errorbar([j + off], [m], yerr=[[m - lo], [hi - m]], fmt="o", ms=4, color=c, ecolor=c,
                                elinewidth=1.2, capsize=0)
-        b.set_xticks(range(FPCA_K), [f"comp. {j + 1}\nOR {np.exp(r['b'][j]):.2f}" for j in range(FPCA_K)],
+        b.set_xticks(range(FPCA_K), [f"{j + 1}\nOR {np.exp(r['b'][j]):.2f}" for j in range(FPCA_K)],
                      fontsize=6.5)
         b.set_xlim(-0.5, FPCA_K - 0.5)
         b.set_ylabel("score (SD units)", fontsize=8, color=INK2)
         b.text(0, 1.02, f"left: plaque-free, right (darker): {W['group']}", transform=b.transAxes, fontsize=6.5,
                color=INK2, ha="left", va="bottom")
-        if i == len(FPCA_SEGS) - 1:
+        if i == len(part3) - 1:
             a.set_xlabel("position along the segment, $t$", fontsize=8.5, color=INK2)
+            b.set_xlabel("component", fontsize=8.5, color=INK2)
     fig.text(0.5, 0.01, "Mean score in the colour of its component: plaque-free in that colour, with plaque in a darker "
              "shade.\nOR per SD of each score, adjusted for the six risk factors and the average curvature.",
              fontsize=7, color=INK2, ha="center", va="bottom")
     fig.tight_layout(rect=(0, 0.04, 1, 1))
-    files = cc.save(fig, folder, "baseline_fpca_scores" + W["suffix"])
+    files = cc.save(fig, folder, f"baseline_fpca_scores_{artery}" + W["suffix"])
     plt.close(fig)
     return files
 
 
 def plot(part2, folder):
+    """One figure per artery: rows its three segments, columns the components, both groups' eigenfunctions."""
+    return [f for a in ct.ARTERIES for f in plot_artery({s: part2[s] for s in ct.NAMES[a] if s in part2},
+                                                        folder, ct.ARTERY_LABEL[a])]
+
+
+def plot_artery(part2, folder, artery):
     import matplotlib.pyplot as plt
     from cgps_stats import count
     cc.setup_mpl()
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     cols = cc.group_colours(2)
-    fig, axes = plt.subplots(len(FPCA_SEGS), FPCA_K, figsize=(7.2, 2.45 * len(FPCA_SEGS)), sharex=True,
-                             squeeze=False)
+    fig, axes = plt.subplots(len(part2), FPCA_K, figsize=(7.2, 2.3 * len(part2)), sharex=True, squeeze=False)
     t = np.linspace(0, 1, cc.GRID_N)
     for i, (seg, r) in enumerate(part2.items()):
         for k in range(FPCA_K):
             ax = axes[i, k]
             cc.style(ax)
             ax.axhline(0, color=INK2, lw=0.4, ls=":")
-            ax.set_title(f"{cc.SEG_SHORT[seg]}, component {k + 1}", fontsize=8.5, color=INK, loc="left", pad=20)
+            ax.set_title(f"{cc.SEG_SHORT[seg]}, comp. {k + 1}", fontsize=8, color=INK, loc="left", pad=27)
             if "V" not in r:
                 continue
             for gv in (0, 1):
                 lo, hi = r["bands"][gv][0][k], r["bands"][gv][1][k]
                 ax.fill_between(t, lo, hi, color=cols[gv], alpha=0.25, lw=0)
                 ax.plot(t, r["V"][gv][k], color=cols[gv], lw=1.4, label=("plaque-free", W["group"])[gv])
-            ax.text(0, 1.02, f"$n$ = {count(r['n'][0])} / {count(r['n'][1])}, "
+            ax.text(0, 1.02, f"$n$ = {count(r['n'][0])} / {count(r['n'][1])}\n"
                     f"FVE {100 * r['fve'][0][k]:.0f}% / {100 * r['fve'][1][k]:.0f}%\n"
                     f"$|\\cos|$ = {r['cos'][k]:.2f}, $p$ {fmt_p_tex(r['p'][k])}", transform=ax.transAxes,
-                    fontsize=6.5, color=INK2, ha="left", va="bottom")
-            if i == len(FPCA_SEGS) - 1:
-                ax.set_xlabel("position along the segment, $t$", fontsize=8.5, color=INK2)
+                    fontsize=5.5, color=INK2, ha="left", va="bottom")
+            ax.tick_params(labelsize=6.5)
+            if i == len(part2) - 1:
+                ax.set_xlabel("$t$", fontsize=8, color=INK2)
             if k == 0:
-                ax.set_ylabel("eigenfunction", fontsize=8.5, color=INK2)
+                ax.set_ylabel("eigenfunction", fontsize=8, color=INK2)
     handles, labels = next((ax.get_legend_handles_labels() for ax in axes.flat if ax.lines[1:]), ([], []))
     fig.legend(handles, labels, loc="lower center", ncol=2, fontsize=7.5, frameon=False, bbox_to_anchor=(0.5, 0.0))
     fig.tight_layout(rect=(0, 0.05, 1, 1))
-    files = cc.save(fig, folder, "baseline_fpca_shapes" + W["suffix"])
+    files = cc.save(fig, folder, f"baseline_fpca_shapes_{artery}" + W["suffix"])
     plt.close(fig)
     return files
 
@@ -786,7 +803,7 @@ def check():
             text = report(flow, Ds, part1, part2, part3, 99, 50)
             files = plot(part2, tmp) + plot_features(part1, tmp) + plot_scores(part3, tmp)
             assert all(f.exists() for f in files) and all(f.stem.endswith(W["suffix"]) for f in files)
-        assert len(list(Path(tmp).glob("*.png"))) == 6
+        assert len(list(Path(tmp).glob("*.png"))) == 2 * (1 + 2 * len(ct.ARTERIES))
         use("obstructive")
     print(text)
     print("\nall checks passed")
