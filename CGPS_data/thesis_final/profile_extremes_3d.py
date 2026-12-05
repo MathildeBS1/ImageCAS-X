@@ -91,9 +91,10 @@ MARGIN = 8.0  # mm around the framed segment or artery in the view
 
 # ---------------------------------------------------------------- curves and choice (pure)
 
-def segment_grids(profiles, part, sd, portion=(0.0, 1.0)):
+def segment_grids(profiles, part, sd, portion=(0.0, 1.0), min_length=cc.MIN_LENGTH):
     """(ids, grid matrix, raw curves) of one segment, cut and gridded exactly as fpca_options.curves; portion keeps
-    the fraction a..b of the segment's arc length (default the whole segment)."""
+    the fraction a..b of the segment's arc length (default the whole segment); a cut curve shorter than min_length mm
+    (default 10, as fpca_options.usable) or with fewer than five points is left out."""
     ids, rows = [], []
     for pos, kappa, pm, md, pid in profiles:
         k = fo.smooth(pos, kappa, sd)
@@ -102,7 +103,7 @@ def segment_grids(profiles, part, sd, portion=(0.0, 1.0)):
         if portion != (0.0, 1.0) and m.any():
             p0, p1 = pos[m][0], pos[m][-1]
             m &= (pos >= p0 + portion[0] * (p1 - p0)) & (pos <= p0 + portion[1] * (p1 - p0))
-        if not fo.usable(pos[m]):
+        if m.sum() < cc.MIN_POINTS or pos[m][-1] - pos[m][0] < min_length:
             continue
         rows.append(fo.to_grid(pos[m], k[m], (pos[m][0], pos[m][-1]), (0.0, 1.0)))
         ids.append(pid)
