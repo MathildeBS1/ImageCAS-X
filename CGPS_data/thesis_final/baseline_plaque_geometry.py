@@ -50,14 +50,14 @@ Design:
               grid values in degrees/mm, no smoothing; a segment under 10 mm or with fewer than five profile points is
               left out, as Methods 05). Each grid value is regressed by least squares on the group and the six risk
               factors over both groups, and the risk-factor part is subtracted (the group difference stays). Then an
-              FPCA in each group separately (curvature_covariates.fpca: each curve minus its own mean, K = FPCA_K = 5); the
+              FPCA in each group separately (curvature_covariates.fpca: each curve minus its own mean, K = FPCA_K = 1); the
               obstructive eigenfunctions are given the sign of the plaque-free ones (sign of their inner product).
-              Similarity of component k: |cos| between the two groups' eigenfunctions; of the first five together:
-              the mean squared cosine of the principal angles between the two 5-dimensional spans. Components with
+              Similarity of component k: |cos| between the two groups' eigenfunctions; of the first FPCA_K together:
+              the mean squared cosine of the principal angles between the two FPCA_K-dimensional spans (with one component: cos^2). Components with
               close eigenvalues can swap order, so the best-matching obstructive component of each plaque-free
               component is reported too. Test: --perm permutations of the group labels (sizes fixed), residualising
               and both FPCAs redone each time; p = (1 + shuffles with similarity <= observed) / (1 + perm), one per
-              component (45 in all) and one for the span (descriptive). Band: --boot bootstrap samples within each
+              component (nine in all with K = 1) and one for the span (descriptive). Band: --boot bootstrap samples within each
               group, every component given the sign of the group's own fit, pointwise 2.5th-97.5th percentiles.
 
 Caveats (also in the report): in the obstructive group the lumen is narrowed, which acts on the diameters of the
@@ -68,17 +68,29 @@ compared after the disease is present, so nothing here says that geometry preced
   part 3      (2026-12-05, user: the component shapes are much the same in both groups; "can we test something with
               the shapes and the association to either group?" then "yes add it") do the groups sit at different
               places along shared shapes? Per segment (all nine), on the groups of its comparison: one FPCA over
-              both groups together (curvature_covariates.fpca; the group is not used), K = FPCA_K = 5 (user,
-              2026-12-05), scores divided by
+              both groups together (curvature_covariates.fpca; the group is not used), K = FPCA_K = 1 (user,
+              2026-12-05; was 3, 2, 3, 5), scores divided by
               sqrt(lambda) and then by their SD. Logistic regression obstructive vs plaque-free: base = the six risk
               factors + the segment's average curvature (mean of its 50 grid values, centred, per SD); extended adds
-              the five scores. Two-sided LR test, q = 5; OR per SD of each score with Wald 95% CI. Each curve is
+              the FPCA_K scores. Two-sided LR test, q = FPCA_K (1); OR per SD of each score with Wald 95% CI. Each curve is
               centred before the FPCA, so the scores describe where the segment bends and the average curvature how
               much (as the curvature profile model, Methods 05). Per group the mean score with its t 95% CI.
 
-Figures (PDF and PNG in --rows; aggregates only, no participant curve or dot), n of each group in every panel:
+  part 4      (2026-12-05, user: "make a test to see if the curvature association direction differ between the
+              segments") one model over the comparisons of all segments: a row per participant and segment s where
+              the participant is plaque-free (y = 0) or has plaque in s (y = 1), and a curvature T_s. Segments with
+              fewer than MIN_CELL participants in either group are left out. Logistic regression on these rows:
+              segment intercepts + the six risk factors + curvature (centred and per SD within segment), one slope
+              per segment; standard errors clustered by participant (sandwich), since a plaque-free participant
+              enters up to nine rows. No person random intercept: every participant's rows are all 0 or all 1, so a
+              random intercept would absorb the outcome. Wald test that all segment slopes are equal, q = segments
+              - 1: do the curvature ORs differ between the segments (in size or direction)? Per segment the OR per SD
+              with 95% CI, and the common OR from the model with one slope (same clustered errors). Figure baseline_curvature_segments: the ORs per segment beside the
+              common one.
+
+Figures (PDF only in --rows, user 2026-12-05; aggregates only, no participant curve or dot), n of each group in every panel:
   baseline_fpca_shapes_<artery>  one per artery (LAD, LCx, RCA): rows its proximal, mid and distal segment, columns
-                           components 1-5, the two groups' eigenfunctions overlaid with
+                           the first FPCA_K components, the two groups' eigenfunctions overlaid with
                            their bands.
   baseline_fpca_scores_<artery>  one per artery, rows its three segments: the shared eigenfunctions (part 3), and each group's mean score per
                            component with its 95% CI, the OR per SD of each score and the LR p.
@@ -136,7 +148,8 @@ FEATURES = {"angle": "LM bifurcation angle (degrees)", "asym": r"LAD/LCx asymmet
 FPCA_SEGS = {s: (a, i) for a in ct.ARTERIES for i, s in enumerate(ct.NAMES[a])}  # all nine (user, 2026-12-05)
 COMP_COLOURS = (*SERIES, PALETTE[2], PALETTE[4])  # components 1-5: the thesis series, then green and blue
 CONT = ("age", "sbp", "tc", "hdl")
-FPCA_K = 5  # components in parts 2 and 3 (user, 2026-12-05: 3, briefly 2, then 3, then "the first 5 components")
+FPCA_K = 1  # components in parts 2 and 3 (user, 2026-12-05: 3, 2, 3, 5, then "only be the first components": 1)
+SCORES = "first score" if FPCA_K == 1 else f"first {FPCA_K} scores"  # wording in report and figure
 FPCA_MIN = max(MIN_CELL, FPCA_K + 1)  # curves per group: the disclosure rule, and more curves than components
 ANGLE_AT = (-1.0, 0.0, 1.0)  # signed a in SD units at which the angle's OR is shown (wider LAD, equal, wider LCx)
 MODERATE = 3  # rank of "moderate" in hoe10y_qc.GRADES (none, minimal, mild, moderate, severe, occlusion)
@@ -249,6 +262,60 @@ def interaction_test(D):
         est = f1["beta"][ia] + az * f1["beta"][ii]
         se = np.sqrt(cov[ia, ia] + az ** 2 * cov[ii, ii] + 2 * az * cov[ia, ii])
         out["angle_at"].append((az, np.exp(est), np.exp(est - 1.96 * se), np.exp(est + 1.96 * se)))
+    return out
+
+
+def segment_rows(D):
+    """Long rows (id, seg, y, z, risk factors) of part 4, sorted by participant: per segment with MIN_CELL in each
+    group, the plaque-free (0) and those with plaque in it (1) that have its curvature; z = T_s centred and per SD."""
+    rows = []
+    for s in ct.SEGS:
+        col = f"T_{s}"
+        if col not in D:
+            continue
+        y = group_of(D, (s,))
+        d = D[y.notna() & D[col].notna()].assign(y=y, seg=s)
+        if min(int((d["y"] == 1).sum()), int((d["y"] == 0).sum())) < MIN_CELL:
+            continue
+        rows.append(d.assign(z=(d[col] - d[col].mean()) / d[col].std())[["seg", "y", "z", *ct.RISK]])
+    L = pd.concat(rows).rename_axis("id").reset_index()
+    order = {s: i for i, s in enumerate(ct.SEGS)}
+    return L.assign(o=L["seg"].map(order)).sort_values(["id", "o"], kind="stable").drop(columns="o")
+
+
+def clustered(X, y, ids):
+    """Logistic regression by Newton steps with standard errors clustered by participant (sandwich):
+    (beta, covariance)."""
+    f = am.fit_glm(X, y)
+    pr = expit(X @ f["beta"])
+    bread = np.linalg.pinv(X.T @ (X * (pr * (1 - pr))[:, None]))
+    U = pd.DataFrame(X * (y - pr)[:, None]).groupby(np.asarray(ids)).sum().to_numpy()
+    return f["beta"], bread @ (U.T @ U) @ bread
+
+
+def curvature_by_segment(D):
+    """Part 4: one curvature slope per segment on the stacked rows, clustered errors; Wald test of equal slopes."""
+    from scipy.stats import chi2
+    L = segment_rows(D)
+    segs = [s for s in ct.SEGS if s in set(L["seg"])]
+    out = {"segs": segs, "n": {s: (int(((L["seg"] == s) & (L["y"] == 0)).sum()),
+                                   int(((L["seg"] == s) & (L["y"] == 1)).sum())) for s in segs}}
+    if len(segs) < 2:
+        return out
+    k = len(segs)
+    S = np.column_stack([(L["seg"] == s).to_numpy(float) for s in segs])
+    base = np.column_stack([S, risk_matrix(L)])
+    z, y, ids = L["z"].to_numpy(float), L["y"].to_numpy(float), L["id"].to_numpy()
+    b0, V0 = clustered(np.column_stack([base, z]), y, ids)
+    b1, V1 = clustered(np.column_stack([base, S * z[:, None]]), y, ids)
+    b, V = b1[-k:], V1[-k:, -k:]
+    C = np.column_stack([-np.ones(k - 1), np.eye(k - 1)])  # each slope minus the first
+    d = C @ b
+    out["wald"] = float(d @ np.linalg.solve(C @ V @ C.T, d))
+    out["p"], out["q"] = float(chi2.sf(out["wald"], k - 1)), k - 1
+    out["common"] = (b0[-1], float(np.sqrt(V0[-1, -1])))
+    out["by_seg"] = {s: (b[i], float(np.sqrt(V[i, i]))) for i, s in enumerate(segs)}
+    out["n_people"] = int(L["id"].nunique())
     return out
 
 
@@ -445,8 +512,8 @@ def report(flow, D, part1, part2, part3, perm, boot):
 
     L += ["## 3. Shape scores on shared components, adjusted (all nine segments)\n",
           f"One FPCA over both groups (the group not used), K = {FPCA_K}. Logistic regression {W['sick']} in the "
-          f"segment vs plaque-free ~ the six risk factors + the segment's average curvature (per SD) + the first "
-          f"{FPCA_K} scores (per SD). Two-sided LR test of the scores, q = {FPCA_K}. Mean score per group "
+          f"segment vs plaque-free ~ the six risk factors + the segment's average curvature (per SD) + the "
+          f"{SCORES} (per SD). Two-sided LR test of the {SCORES}, q = {FPCA_K}. Mean score per group "
           "unadjusted, with t 95% CI.\n"]
     for seg, r in part3.items():
         L.append(f"### {cc.SEG_SHORT[seg]} (plaque-free n = {count_of(r['n'][0], sum(r['n']))}, {W['sick']} in the "
@@ -461,14 +528,78 @@ def report(flow, D, part1, part2, part3, perm, boot):
                            *(f"{m:.2f} ({lo:.2f} to {hi:.2f})" for _, m, lo, hi in (r["means"][0][j], r["means"][1][j])),
                            am.or_ci(r["b"][j], r["se"][j])) for j in range(FPCA_K)])
         L.append(f"LR = {r['lr']:.2f}, q = {FPCA_K}, p = {fmt_p(r['p'])}.\n")
+
+    r = part1["curv by segment"]
+    L += ["## 4. Does the curvature association differ between the segments?\n",
+          f"One logistic regression over the comparisons of the segments (a row per participant and segment: "
+          f"plaque-free = 0, {W['sick']} in that segment = 1), segment intercepts + the six risk factors + curvature "
+          "per SD within segment, one slope per segment; standard errors clustered by participant. Wald test that "
+          "all slopes are equal, q = segments - 1. Segments with fewer than MIN_CELL in either group are left out.\n"]
+    if "wald" in r:
+        L += ct.md_table(["segment", "plaque-free", W["sick"], "OR per SD (95% CI)"],
+                         [(cc.SEG_SHORT[s], count(r["n"][s][0]), count(r["n"][s][1]), am.or_ci(*r["by_seg"][s]))
+                          for s in r["segs"]])
+        L.append(f"Common OR per SD: {am.or_ci(*r['common'])}. Equal slopes: Wald = {r['wald']:.2f}, q = {r['q']}, "
+                 f"p = {fmt_p(r['p'])}. {r['n_people']} participants.\n")
+    else:
+        L.append("Not fitted: fewer than two segments with enough participants.\n")
     return "\n".join(L)
 
 
 # ---------------------------------------------------------------- figure
 
+def save_pdf(fig, folder, name):
+    """The figure as PDF only (user, 2026-12-05: "dont save both pdf and png")."""
+    out = Path(folder) / f"{name}.pdf"
+    fig.savefig(out)
+    return [out]
+
+
 PLOT_NAMES = {"angle": "LM bifurcation angle", "asym": "LAD/LCx asymmetry $|a|$",
               **{f"T_{s}": f"curvature, {cc.SEG_SHORT[s]}" for s in CURV_SEGS}}
 PLOT_UNITS = {"angle": "degrees", "asym": "$|a|$", **{f"T_{s}": "degrees/mm" for s in CURV_SEGS}}
+
+
+def plot_segments(part1, folder):
+    """Part 4: the curvature OR per SD of each segment with its 95% CI, the common OR and the LR p."""
+    import matplotlib.pyplot as plt
+    from cgps_stats import count
+    cc.setup_mpl()
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    r = part1["curv by segment"]
+    fig, ax = plt.subplots(figsize=(4.6, 3.6))
+    cc.style(ax)
+    ax.axvline(1, color=INK2, lw=0.5, ls=":")
+    if "wald" in r:
+        segs = r["segs"]
+        y = np.arange(len(segs))[::-1]
+        b0, s0 = r["common"]
+        ax.axvspan(np.exp(b0 - 1.96 * s0), np.exp(b0 + 1.96 * s0), color=INK2, alpha=0.08, lw=0)
+        ax.axvline(np.exp(b0), color=INK2, lw=0.8, ls="--")
+        for yi, sg in zip(y, segs):
+            b, se = r["by_seg"][sg]
+            c = cc.group_colours(2)[1]
+            ax.errorbar([np.exp(b)], [yi], xerr=[[np.exp(b) - np.exp(b - 1.96 * se)], [np.exp(b + 1.96 * se) - np.exp(b)]],
+                        fmt="o", ms=4, color=c, ecolor=c, elinewidth=1.2, capsize=0)
+        ax.set_yticks(y, [f"{cc.SEG_SHORT[sg]}  ($n$ = {count(r['n'][sg][0])} / {count(r['n'][sg][1])})" for sg in segs],
+                      fontsize=7)
+        ax.set_xscale("log")
+        lo, hi = ax.get_xlim()
+        ax.set_xticks([v for v in (0.25, 0.5, 0.7, 0.85, 1, 1.2, 1.5, 2, 3, 4) if lo <= v <= hi])
+        ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+        ax.xaxis.set_minor_formatter(plt.NullFormatter())
+        stat = f"common OR {np.exp(b0):.2f} (dashed, band 95% CI)\nsame OR in every segment: Wald test $p$ {fmt_p_tex(r['p'])} " \
+               f"($q$ = {r['q']})"
+    else:
+        stat = "not fitted"
+    ax.set_xlabel("OR per SD of curvature (log scale)", fontsize=8, color=INK2)
+    ax.set_title(f"Curvature and {W['plaque']} by segment", fontsize=8.5, color=INK, loc="left", pad=24)
+    ax.text(0, 1.02, stat, transform=ax.transAxes, fontsize=6.5, color=INK2, ha="left", va="bottom")
+    fig.tight_layout()
+    files = save_pdf(fig, folder, "baseline_curvature_segments" + W["suffix"])
+    plt.close(fig)
+    return files
 
 
 def plot_features(part1, folder):
@@ -546,7 +677,7 @@ def plot_features(part1, folder):
              "(wider LAD, equal, wider LCx); p of signed a and angle x signed a (q = 2).", fontsize=6, color=INK2,
              ha="center", va="bottom")
     fig.tight_layout(rect=(0, 0.04, 1, 1))
-    files = cc.save(fig, folder, "baseline_feature_groups" + W["suffix"])
+    files = save_pdf(fig, folder, "baseline_feature_groups" + W["suffix"])
     plt.close(fig)
     return files
 
@@ -581,7 +712,7 @@ def plot_scores_artery(part3, folder, artery):
         a.legend(fontsize=6, frameon=False, loc="best", ncol=2, handlelength=1.2, columnspacing=0.8)
         a.set_ylabel("eigenfunction", fontsize=8, color=INK2)
         a.text(0, 1.02, f"$n$ = {count(r['n'][0])} plaque-free / {count(r['n'][1])} {W['sick']}\n"
-               f"LR test of the {FPCA_K} scores: $p$ {fmt_p_tex(r['p'])}", transform=a.transAxes, fontsize=6.5,
+               f"LR test of the {SCORES}: $p$ {fmt_p_tex(r['p'])}", transform=a.transAxes, fontsize=6.5,
                color=INK2, ha="left", va="bottom")
         b.axhline(0, color=INK2, lw=0.4, ls=":")
         for gv, off in ((0, -0.12), (1, 0.12)):
@@ -603,7 +734,7 @@ def plot_scores_artery(part3, folder, artery):
              "shade.\nOR per SD of each score, adjusted for the six risk factors and the average curvature.",
              fontsize=7, color=INK2, ha="center", va="bottom")
     fig.tight_layout(rect=(0, 0.04, 1, 1))
-    files = cc.save(fig, folder, f"baseline_fpca_scores_{artery}" + W["suffix"])
+    files = save_pdf(fig, folder, f"baseline_fpca_scores_{artery}" + W["suffix"])
     plt.close(fig)
     return files
 
@@ -621,7 +752,8 @@ def plot_artery(part2, folder, artery):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     cols = cc.group_colours(2)
-    fig, axes = plt.subplots(len(part2), FPCA_K, figsize=(7.2, 2.3 * len(part2)), sharex=True, squeeze=False)
+    fig, axes = plt.subplots(len(part2), FPCA_K, figsize=(min(7.2, 1.8 + 1.8 * FPCA_K), 2.3 * len(part2)),
+                             sharex=True, squeeze=False)
     t = np.linspace(0, 1, cc.GRID_N)
     for i, (seg, r) in enumerate(part2.items()):
         for k in range(FPCA_K):
@@ -647,7 +779,7 @@ def plot_artery(part2, folder, artery):
     handles, labels = next((ax.get_legend_handles_labels() for ax in axes.flat if ax.lines[1:]), ([], []))
     fig.legend(handles, labels, loc="lower center", ncol=2, fontsize=7.5, frameon=False, bbox_to_anchor=(0.5, 0.0))
     fig.tight_layout(rect=(0, 0.05, 1, 1))
-    files = cc.save(fig, folder, f"baseline_fpca_shapes_{artery}" + W["suffix"])
+    files = save_pdf(fig, folder, f"baseline_fpca_shapes_{artery}" + W["suffix"])
     plt.close(fig)
     return files
 
@@ -655,7 +787,8 @@ def plot_artery(part2, folder, artery):
 # ---------------------------------------------------------------- run
 
 def analyse(D, grids, perm, boot):
-    part1 = {col: adjusted_test(D, col) for col in FEATURES} | {"angle x a": interaction_test(D)}
+    part1 = {col: adjusted_test(D, col) for col in FEATURES} | {"angle x a": interaction_test(D),
+                                                                 "curv by segment": curvature_by_segment(D)}
     return part1, fpca_part(D, grids, perm, boot), score_part(D, grids)
 
 
@@ -675,7 +808,8 @@ def feature_rows(D, ct_rows, workers, limit):
 
 def merged(D, F):
     F = F.assign(id=F["id"].astype(str)).drop_duplicates("id").set_index("id")
-    cols = [c for c in FEATURES if c in F]
+    cols = [c for c in [*FEATURES, *(f"T_{s}" for s in ct.SEGS)] if c in F]
+    cols = list(dict.fromkeys(cols))
     return D.join(F[cols], how="inner")
 
 
@@ -773,6 +907,22 @@ def check():
     Xn, dn, g_n = seg_rows(*synthetic(seed=4), "plad")
     assert score_test(Xn, g_n, dn)["p"] > 0.01
 
+    # part 4: opposite curvature slopes in the LAD and RCA are found; one common slope is not rejected
+    def seg_sim(slopes, seed, n=1500):
+        rng = np.random.default_rng(seed)
+        Dh = synthetic(seed=seed, n=n)[0]
+        b = rng.normal(0, 0.8, n)  # person effect
+        for s in ct.SEGS:
+            zt = (Dh[f"T_{s}"] - Dh[f"T_{s}"].mean()) / Dh[f"T_{s}"].std()
+            Dh[f"obs_{s}"] = (rng.random(n) < expit(-2.5 + b + slopes[s] * zt)).astype(float)
+        Dh["clean"] = (Dh[[f"obs_{s}" for s in ct.SEGS]].sum(axis=1) == 0).astype(float)
+        return Dh
+    het = curvature_by_segment(seg_sim({s: (0.7 if s in ct.NAMES["LAD"] else -0.7 if s in ct.NAMES["RCA"] else 0.0)
+                                         for s in ct.SEGS}, 21))
+    assert het["p"] < 0.001 and np.exp(het["by_seg"]["plad"][0]) > 1 > np.exp(het["by_seg"]["prca"][0]), het["p"]
+    hom = curvature_by_segment(seg_sim({s: 0.5 for s in ct.SEGS}, 22))
+    assert hom["p"] > 0.01 and np.exp(hom["common"][0]) > 1.3, (hom["p"], np.exp(hom["common"][0]))
+
     # residualising removes a planted risk-factor effect on the curves, keeps the group effect
     X, ids = grids[("LAD", 0)]
     g = D["group"].to_numpy(float)
@@ -801,9 +951,9 @@ def check():
         for kind in KINDS:
             use(kind)
             text = report(flow, Ds, part1, part2, part3, 99, 50)
-            files = plot(part2, tmp) + plot_features(part1, tmp) + plot_scores(part3, tmp)
+            files = plot(part2, tmp) + plot_features(part1, tmp) + plot_scores(part3, tmp) + plot_segments(part1, tmp)
             assert all(f.exists() for f in files) and all(f.stem.endswith(W["suffix"]) for f in files)
-        assert len(list(Path(tmp).glob("*.png"))) == 2 * (1 + 2 * len(ct.ARTERIES))
+        assert len(list(Path(tmp).glob("*.pdf"))) == 2 * (2 + 2 * len(ct.ARTERIES))
         use("obstructive")
     print(text)
     print("\nall checks passed")
@@ -853,7 +1003,7 @@ def main():
         out = Path(args.out)
         out = out.with_name(out.stem + W["suffix"] + out.suffix)
         out.write_text(text, encoding="utf-8")
-        files = plot(part2, rows) + plot_features(part1, rows) + plot_scores(part3, rows)
+        files = plot(part2, rows) + plot_features(part1, rows) + plot_scores(part3, rows) + plot_segments(part1, rows)
         print(text)
         print(f"written to {out}; rows and figures in {rows} ({', '.join(f.name for f in files)})")
 
