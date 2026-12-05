@@ -52,13 +52,17 @@ asymmetry (5-10 mm from O) directly and can act on the centerline skeletonised f
 can be the plaque's effect on the measurement rather than a difference in the underlying geometry. The groups are
 compared after the disease is present, so nothing here says that geometry precedes plaque.
 
-Figure baseline_fpca_shapes (PDF and PNG in --rows; eigenfunctions and bands only, no participant curve): rows pLAD
-and mLAD, columns components 1-3, the two groups' eigenfunctions overlaid with their bands.
+Figures (PDF and PNG in --rows; aggregates only, no participant curve or dot), n of each group in every panel:
+  baseline_fpca_shapes     rows pLAD and mLAD, columns components 1-3, the two groups' eigenfunctions overlaid with
+                           their bands.
+  baseline_feature_groups  one panel per feature of part 1: each group's unadjusted mean with its t 95% CI, the
+                           adjusted OR per SD and LR p above the panel.
 
 Feature rows and profiles (individual data) are saved in --rows (baseline_features.csv, profiles.csv,
 boundaries.csv; stay on the server); --from-rows rebuilds the report and figure from them. Writes
 baseline_plaque_geometry.md next to this script: aggregates only, counts 1-4 shown as <5 (cgps_stats), a mean only from
-MIN_CELL values, an FPCA only for a group of at least GRID_N curves.
+MIN_CELL values. The FPCA is fitted whatever the number of obstructive curves (user, 2026-12-05), but needs MIN_CELL
+curves in each group: fewer would let an eigenfunction show a single participant's curve (disclosure rule).
 """
 import argparse
 import os
@@ -85,6 +89,7 @@ FEATURES = {"angle": "LM bifurcation angle (degrees)", "asym": r"LAD/LCx asymmet
             **{f"T_{s}": f"curvature {cc.SEG_SHORT[s]} (degrees/mm)" for s in ct.SEGS}}
 FPCA_SEGS = {"plad": ("LAD", 0), "mlad": ("LAD", 1)}
 CONT = ("age", "sbp", "tc", "hdl")
+from cgps_stats import MIN_CELL  # noqa: E402
 MODERATE = 3  # rank of "moderate" in hoe10y_qc.GRADES (none, minimal, mild, moderate, severe, occlusion)
 
 
@@ -171,6 +176,12 @@ def residualise(X, g, R):
     return X - R @ coef[2:]
 
 
+def _fpca(X, k):
+    """curvature_covariates.fpca without the warning for a zero eigenvalue in a small group (scores unused)."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return cc.fpca(X, k)
+
+
 def align(V, ref):
     """V with each row given the sign of its inner product with the same row of ref."""
     return V * np.where(np.sum(V * ref, axis=1) < 0, -1.0, 1.0)[:, None]
@@ -186,7 +197,7 @@ def similarity(V0, V1):
 def group_fpca(X, g, R, k=cc.K):
     """Residualise, then an FPCA in each group; the obstructive components aligned to the plaque-free ones."""
     Xr = residualise(X, g, R)
-    f = [cc.fpca(Xr[g == gv], k) for gv in (0, 1)]
+    f = [_fpca(Xr[g == gv], k) for gv in (0, 1)]
     V0, V1 = f[0][1], align(f[1][1], f[0][1])
     cos, best, span = similarity(V0, V1)
     return {"Xr": Xr, "V": (V0, V1), "lam": (f[0][2], f[1][2]), "fve": (f[0][3], f[1][3]),
@@ -202,7 +213,7 @@ def perm_test(X, g, R, perm, seed=0, k=cc.K):
     for b in range(perm):
         gb = rng.permutation(g)
         Xr = residualise(X, gb, R)
-        V0, V1 = (cc.fpca(Xr[gb == gv], k)[1] for gv in (0, 1))
+        V0, V1 = (_fpca(Xr[gb == gv], k)[1] for gv in (0, 1))
         cos[b], _, span[b] = similarity(V0, V1)
     p = (1 + (cos <= obs["cos"][None]).sum(axis=0)) / (1 + perm)
     return obs | {"p": p, "p_span": (1 + int((span <= obs["span"]).sum())) / (1 + perm)}
@@ -214,7 +225,7 @@ def bands(Xr, V, boot, seed=0, k=cc.K):
     rng = np.random.default_rng(seed)
     B = np.empty((boot, k, Xr.shape[1]))
     for b in range(boot):
-        B[b] = align(cc.fpca(Xr[rng.integers(0, len(Xr), len(Xr))], k)[1], V)
+        B[b] = align(_fpca(Xr[rng.integers(0, len(Xr), len(Xr))], k)[1], V)
     return np.percentile(B, [2.5, 97.5], axis=0)
 
 
@@ -231,7 +242,7 @@ def fpca_part(D, grids, perm, boot):
         g = y.dropna().to_numpy(float)
         n = (int((g == 0).sum()), int((g == 1).sum()))
         out[seg] = {"n": n}
-        if min(n) < cc.GRID_N:
+        if min(n) < MIN_CELL:
             continue
         res = perm_test(X, g, risk_matrix(d), perm)
         res["bands"] = [bands(res["Xr"][g == gv], res["V"][gv], boot, seed=gv) for gv in (0, 1)]
@@ -243,6 +254,17 @@ def fpca_part(D, grids, perm, boot):
 
 def fmt_p(p):
     return "" if p is None or np.isnan(p) else (f"{p:.3f}" if p >= 0.001 else "<0.001")
+
+
+def fmt_p_tex(p):
+    """'= 0.012' or '< 0.001' for a figure (cmr10 has no '<' glyph, so it goes through mathtext)."""
+    t = fmt_p(p)
+    return f"$<$ {t[1:]}" if t.startswith("<") else f"= {t}"
+
+
+def shown(col, x):
+    """The feature in the units of the report and figure: curvature in degrees/mm, the asymmetry as |a|."""
+    return np.degrees(x) if col.startswith("T_") else (x.abs() if col == "asym" else x)
 
 
 def report(flow, D, part1, part2, perm, boot):
@@ -261,9 +283,8 @@ def report(flow, D, part1, part2, perm, boot):
     rows = []
     for col, name in FEATURES.items():
         r = part1[col]
-        conv = (lambda x: np.degrees(x)) if col.startswith("T_") else (lambda x: x.abs() if col == "asym" else x)
         nd = 3 if col.startswith("T_") or col == "asym" else 1
-        means = [ct.mean_sd(conv(x), nd) for x in r["x"]]
+        means = [ct.mean_sd(shown(col, x), nd) for x in r["x"]]
         rows.append((name, " or ".join(cc.SEG_SHORT[s] for s in COMPARE[col]), r["n"], ct.n_pct(r["k"], r["n"]), *means,
                      am.or_ci(r["b"], r["se"]) if "b" in r else "", f"{r['lr']:.2f}" if "lr" in r else "",
                      fmt_p(r.get("p"))))
@@ -279,10 +300,11 @@ def report(flow, D, part1, part2, perm, boot):
                  f"{cc.SEG_SHORT[seg]} n = "
                  f"{count_of(r['n'][1], sum(r['n']))})\n")
         if "V" not in r:
-            L.append(f"Not fitted: a group has fewer than {cc.GRID_N} curves.\n")
+            L.append(f"Not fitted: a group has fewer than {MIN_CELL} curves (disclosure rule).\n")
             continue
-        if min(r["n"]) < 2 * cc.GRID_N:
-            L.append(f"A group has fewer than {2 * cc.GRID_N} curves: its eigenfunctions are noisy.\n")
+        if min(r["n"]) < cc.GRID_N:
+            L.append(f"A group has fewer than {cc.GRID_N} curves, the number of grid points: its eigenfunctions are "
+                     "very noisy; read the bands.\n")
         L += ct.md_table(["component", "FVE plaque-free, %", "FVE obstructive, %", r"\|cos\|", "permutation p",
                           r"best-matching obstructive component (\|cos\|)"],
                          [(k + 1, f"{100 * r['fve'][0][k]:.1f}", f"{100 * r['fve'][1][k]:.1f}", f"{r['cos'][k]:.2f}",
@@ -296,8 +318,51 @@ def report(flow, D, part1, part2, perm, boot):
 
 # ---------------------------------------------------------------- figure
 
+PLOT_NAMES = {"angle": "LM bifurcation angle", "asym": "LAD/LCx asymmetry $|a|$",
+              **{f"T_{s}": f"curvature, {cc.SEG_SHORT[s]}" for s in ct.SEGS}}
+PLOT_UNITS = {"angle": "degrees", "asym": "$|a|$", **{f"T_{s}": "degrees/mm" for s in ct.SEGS}}
+
+
+def plot_features(part1, folder):
+    """One panel per feature of part 1: the mean of each group with its t 95% CI (unadjusted; only for a group of
+    MIN_CELL values), n under each group, and the adjusted OR per SD and LR p above the panel."""
+    import matplotlib.pyplot as plt
+    from cgps_stats import count
+    cc.setup_mpl()
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    cols = cc.group_colours(2)
+    fig, axes = plt.subplots(3, 4, figsize=(7.2, 7.8))
+    for ax, (col, r) in zip(axes.flat, part1.items()):
+        cc.style(ax)
+        segs = " or ".join(cc.SEG_SHORT[s] for s in COMPARE[col])
+        for gv, x in enumerate(r["x"]):
+            n, m, lo, hi = cc.mean_ci(shown(col, x))
+            if n >= MIN_CELL:
+                ax.errorbar([gv], [m], yerr=[[m - lo], [hi - m]], fmt="o", ms=4, color=cols[gv], ecolor=cols[gv],
+                            elinewidth=1.2, capsize=0)
+        ax.set_xticks([0, 1], [f"plaque-free\n$n$ = {count(len(r['x'][0]))}",
+                               f"obstructive\n$n$ = {count(len(r['x'][1]))}"], fontsize=6.5)
+        ax.set_xlim(-0.6, 1.6)
+        ax.set_ylabel(PLOT_UNITS[col], fontsize=7.5, color=INK2)
+        ax.set_title(PLOT_NAMES[col], fontsize=8.5, color=INK, loc="left", pad=27)
+        stat = f"obstructive in {segs}\nOR {np.exp(r['b']):.2f} ({np.exp(r['b'] - 1.96 * r['se']):.2f}-" \
+               f"{np.exp(r['b'] + 1.96 * r['se']):.2f})\n$p$ {fmt_p_tex(r['p'])}" if "b" in r else \
+               f"obstructive in {segs}\nnot fitted"
+        ax.text(0, 1.02, stat, transform=ax.transAxes, fontsize=6.5, color=INK2, ha="left", va="bottom")
+    key = axes.flat[-1]
+    key.axis("off")
+    key.text(0, 0.5, "Mean with 95% CI,\nunadjusted.\n\nOR per SD of the\nfeature, adjusted for\nthe six risk "
+             "factors;\np from the LR test.", fontsize=7, color=INK2, va="center")
+    fig.tight_layout()
+    files = cc.save(fig, folder, "baseline_feature_groups")
+    plt.close(fig)
+    return files
+
+
 def plot(part2, folder):
     import matplotlib.pyplot as plt
+    from cgps_stats import count
     cc.setup_mpl()
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -309,15 +374,16 @@ def plot(part2, folder):
             ax = axes[i, k]
             cc.style(ax)
             ax.axhline(0, color=INK2, lw=0.4, ls=":")
-            ax.set_title(f"{cc.SEG_SHORT[seg]}, component {k + 1}", fontsize=8.5, color=INK, loc="left", pad=12)
+            ax.set_title(f"{cc.SEG_SHORT[seg]}, component {k + 1}", fontsize=8.5, color=INK, loc="left", pad=20)
             if "V" not in r:
                 continue
             for gv in (0, 1):
                 lo, hi = r["bands"][gv][0][k], r["bands"][gv][1][k]
                 ax.fill_between(t, lo, hi, color=cols[gv], alpha=0.25, lw=0)
                 ax.plot(t, r["V"][gv][k], color=cols[gv], lw=1.4, label=GROUPS[gv])
-            ax.text(0, 1.02, f"FVE {100 * r['fve'][0][k]:.0f}% / {100 * r['fve'][1][k]:.0f}%, "
-                    f"$|\\cos|$ = {r['cos'][k]:.2f}, $p$ = {fmt_p(r['p'][k])}", transform=ax.transAxes,
+            ax.text(0, 1.02, f"$n$ = {count(r['n'][0])} / {count(r['n'][1])}, "
+                    f"FVE {100 * r['fve'][0][k]:.0f}% / {100 * r['fve'][1][k]:.0f}%\n"
+                    f"$|\\cos|$ = {r['cos'][k]:.2f}, $p$ {fmt_p_tex(r['p'][k])}", transform=ax.transAxes,
                     fontsize=6.5, color=INK2, ha="left", va="bottom")
             if i == len(FPCA_SEGS) - 1:
                 ax.set_xlabel("position along the segment, $t$", fontsize=8.5, color=INK2)
@@ -450,7 +516,7 @@ def check():
     part1, part2 = analyse(Ds, gs, 99, 50)
     text = report(flow, Ds, part1, part2, 99, 50)
     with tempfile.TemporaryDirectory() as tmp:
-        files = plot(part2, tmp)
+        files = plot(part2, tmp) + plot_features(part1, tmp)
         assert all(f.exists() for f in files)
     print(text)
     print("\nall checks passed")
@@ -493,7 +559,7 @@ def main():
     part1, part2 = analyse(D, grids, args.perm, args.boot)
     text = report(flow, D, part1, part2, args.perm, args.boot)
     Path(args.out).write_text(text, encoding="utf-8")
-    files = plot(part2, rows)
+    files = plot(part2, rows) + plot_features(part1, rows)
     print(text)
     print(f"written to {args.out}; rows and figure in {rows} ({', '.join(f.name for f in files)})")
 
