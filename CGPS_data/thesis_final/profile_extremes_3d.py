@@ -53,7 +53,10 @@ group with plaque leans to one side of the component (the sign of its mean score
 figure shows the participant with plaque whose score is closest to that side's --sd, and the plaque-free participant
 closest to the opposite side. It shows the direction of the difference at its most visible, not a typical pair: the
 two groups overlap, and the mean shift is printed to the terminal. Files profile_groups_<artery>_<segment>_pc<k>
-(_any for any plaque).
+(_any for any plaque). With --groups only component 1 is drawn, for every segment of every artery whose shape-score
+test (baseline_plaque_geometry.score_test, first component, q = 1, same participants) has p below --alpha (0.05);
+the p of every segment is printed (2026-12-05, user: "it should just be the first component ... in all segments where
+the significance level is below 0.05"). --artery and --segment then only narrow the search.
 """
 import argparse
 import sys
@@ -447,7 +450,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="made-up arteries; optional output folder after it")
     ap.add_argument("--rows", default=None, help="the fpca_options folder (profiles.csv, boundaries.csv); figures here")
-    ap.add_argument("--artery", default="LAD", choices=ct.ARTERIES)
+    ap.add_argument("--artery", default=None, choices=("all",) + tuple(ct.ARTERIES),
+                    help="default LAD; with --groups default all")
     ap.add_argument("--segment", default="all", choices=("all",) + tuple(PARTS),
                     help="all (default): one FPCA and one figure for each of the three segments")
     ap.add_argument("--component", default="all", choices=("all", "1", "2", "3"),
@@ -460,6 +464,7 @@ def main():
                     help="the view frames the segment of the FPCA (default), the artery, or the whole tree")
     ap.add_argument("--groups", default=None, choices=("obstructive", "any"),
                     help="exaggerated group pair from baseline_plaque_geometry (its rows in --rows)")
+    ap.add_argument("--alpha", type=float, default=0.05, help="--groups: draw the segments with score-test p below it")
     ap.add_argument("--renderer", default="matplotlib", choices=("matplotlib", "pyvista"),
                     help="matplotlib: the renderer and view of Figure 1.1 (default); pyvista: off-screen OpenGL")
     args, _ = ap.parse_known_args()
@@ -469,32 +474,57 @@ def main():
     from cgps_stats import OUT_DIR
 
     rows = Path(args.rows or Path(OUT_DIR) / ("baseline_plaque_geometry" if args.groups else "fpca_options"))
-    if args.groups:
-        import baseline_plaque_geometry as bpg
-        import tracer_io
-        kind = bpg.KINDS[args.groups]
-        bl, _ = ct.load_sheets()
-        _, D = bpg.groups(bl, tracer_io.tracer_ids(), kind["min_rank"], kind["sick"])
-        flags = {s: bpg.group_of(D, (s,)) for s in ct.SEGS}
-        args.group_of = lambda pid, s: flags[s].get(str(pid), np.nan)
-        args.word = kind["sick"]
     prof = pd.read_csv(rows / "profiles.csv", dtype={"id": str})
     meta = pd.read_csv(rows / "boundaries.csv", dtype={"id": str})
-    P = fo.by_artery(prof, meta)[args.artery]
+    by_art = fo.by_artery(prof, meta)
     files = []
     cache = {}
 
-    def geo_of(pid):  # a participant can be picked for several components
-        if pid not in cache:
-            cache[pid] = geometry(pid, args.artery)
-        return cache[pid]
+    def geo_of_artery(artery):
+        def geo_of(pid):  # a participant can be picked for several components
+            if (pid, artery) not in cache:
+                cache[(pid, artery)] = geometry(pid, artery)
+            return cache[(pid, artery)]
+        return geo_of
 
-    for seg in (PARTS if args.segment == "all" else (args.segment,)):
-        for k in (("1", "2", "3") if args.component == "all" else (args.component,)):
-            print(f"{seg} {ct.ARTERY_LABEL[args.artery]}, component {k}:")
-            files += run(P, geo_of, argparse.Namespace(**{**vars(args), "segment": seg, "component": k}),
+    if not args.groups:
+        artery = args.artery if args.artery not in (None, "all") else "LAD"
+        for seg in (PARTS if args.segment == "all" else (args.segment,)):
+            for k in (("1", "2", "3") if args.component == "all" else (args.component,)):
+                print(f"{seg} {ct.ARTERY_LABEL[artery]}, component {k}:")
+                files += run(by_art[artery], geo_of_artery(artery),
+                             argparse.Namespace(**{**vars(args), "artery": artery, "segment": seg, "component": k}),
+                             rows / "profile_extremes")
+        print("written:", ", ".join(str(f) for f in files))
+        return
+
+    import baseline_plaque_geometry as bpg
+    import tracer_io
+    kind = bpg.KINDS[args.groups]
+    bl, _ = ct.load_sheets()
+    _, D = bpg.groups(bl, tracer_io.tracer_ids(), kind["min_rank"], kind["sick"])
+    flags = {s: bpg.group_of(D, (s,)) for s in ct.SEGS}
+    group_of = lambda pid, s: flags[s].get(str(pid), np.nan)  # noqa: E731
+    arteries = ct.ARTERIES if args.artery in (None, "all") else (args.artery,)
+    for artery in arteries:
+        for seg in (PARTS if args.segment == "all" else (args.segment,)):
+            part, name = PARTS[seg], ct.NAMES[artery][PARTS[seg]]
+            ids, X = segment_grids(by_art[artery], part, args.smooth)
+            y = np.array([group_of(pid, name) for pid in ids], float)
+            keep = ~np.isnan(y)
+            n = (int((y[keep] == 0).sum()), int((y[keep] == 1).sum()))
+            if min(n) < bpg.FPCA_MIN:
+                print(f"{cc.SEG_SHORT[name]}: not tested (n {n[0]} / {n[1]})")
+                continue
+            p = bpg.score_test(X[keep], y[keep], D.loc[[i for i, k in zip(ids, keep) if k]], k=1)["p"]
+            print(f"{cc.SEG_SHORT[name]}: first-score test p = {p:.4f} (n {n[0]} / {n[1]})")
+            if p >= args.alpha:
+                continue
+            files += run(by_art[artery], geo_of_artery(artery),
+                         argparse.Namespace(**{**vars(args), "artery": artery, "segment": seg, "component": "1",
+                                               "group_of": group_of, "word": kind["sick"]}),
                          rows / "profile_extremes")
-    print("written:", ", ".join(str(f) for f in files))
+    print("written:", ", ".join(str(f) for f in files) if files else "nothing: no segment below --alpha")
 
 
 if __name__ == "__main__":
