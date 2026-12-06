@@ -30,8 +30,8 @@
 %      the model output is smoothed is asked in the \clarify. No citation on that sentence.
 %      CAREFUL: if the output centerlines are smoothed, sec:method-curvature ("no separate smoothing") must say so.
 %   Toshiba vs Siemens: message_kit.md (trained on Siemens, CGPS on an older Toshiba scanner).
-%   What the thesis reads: tracer_io.py reads coronary_{left,right}_centerline_ostium_pruned.vtk and
-%      lumen_surface_ostium_pruned.vtk. CAREFUL: tracer_io.py's docstring says the pruning cuts off the stub grown into
+%   What the thesis reads: helpers.py reads coronary_{left,right}_centerline_ostium_pruned.vtk and
+%      lumen_surface_ostium_pruned.vtk. CAREFUL: the reader's docstring (DOC_LABELS in s01_extraction.py) says the pruning cuts off the stub grown into
 %      the aorta; the draft's postprocessing removes components unreachable from the ostia. Both may hold (\clarify).
 % FIGURE WANTED: one example of CoronaryExplorer output (labelled centerline tree on the lumen surface), drawn from a
 %   public ImageCAS scan so no CGPS individual data leave the server.

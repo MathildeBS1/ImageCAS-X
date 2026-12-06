@@ -16,11 +16,11 @@
 %   sec:method-split already states the reason (boundaries may not agree with the reader's).
 % 2026-12-04 (user: "the new thing I'm predicting is plaque obstruction, defined as having plaque graded moderate or
 %   worse in the visual analysis"; plan generic-swimming-eagle): outcome -> incident obstructive coronary plaque,
-%   moderate or worse per segment (cohort_tables.MODERATE); cohort unchanged. The mild-or-worse sensitivity analysis is
+%   moderate or worse per segment (helpers.MODERATE); cohort unchanged. The mild-or-worse sensitivity analysis is
 %   REMOVED (user: "delete the sensitivity, only have obstruction as outcomes"): its table row, paragraph and \clarify
 %   gone; the subsection is now Secondary Analysis (label sec:method-sensitivity kept). "primary outcome" -> "outcome".
-%   CAREFUL: the event count at moderate or worse is not known yet (cohort_tables.py not rerun); the 2026-11-23 note
-%   below expected it to be rare. association_models.py skips a model with fewer than five events or non-events.
+%   CAREFUL: the event count at moderate or worse is not known yet (s04_statistical_model.py (cohort) not rerun); the 2026-11-23 note
+%   below expected it to be rare. s06_association_prediction.py (models) skips a model with fewer than five events or non-events.
 % 2026-12-01 (user: "simplest form while making the standard high enough to be a secondary main model"): opener
 %   names the curvature profile model as the secondary model and states its question (shape beyond the average
 %   curvature); its test is in sec:method-test and sec:method-fpca.
@@ -35,7 +35,7 @@
 %   sec:method-population one sentence that the outcome was observed at every cohort participant's follow-up scan, so
 %   it was analysed as binary with follow-up length as a covariate (answers the guide's pointer to the Lifetime Data
 %   Analysis paper, doi 10.1007/s10985-022-09564-6, NOT opened; CHECK it before citing or discussing it). True by
-%   cohort_tables.py: participants with no FU row are excluded with the image-quality step. REWORDED sec:method-cv:
+%   s04_statistical_model.py (cohort): participants with no FU row are excluded with the image-quality step. REWORDED sec:method-cv:
 %   the marginal risk of the curvature model now carries its reason (risks from the same model as the test), which
 %   answers the guide's suggestion of a model without the random intercept for prediction. Log loss: already dropped
 %   from the input technical_logit/03_prediction.tex (Brier only); technical/03_prediction.tex is not input.
@@ -45,7 +45,7 @@
 %   LR test of the thesis is named in one place. They stay OUT of tab:method-association: they ask a narrower question
 %   (shape beyond the risk factors and the average curvature, two segments only) and are secondary in the testing
 %   order (Methods 00 stage 5); as co-primary they would make four tests and invite a multiplicity question.
-% 2026-12-01 (user: specifications to an appendix, few changes in Methods): missing data (cohort_tables.models) added; 60-node result dropped (code run on simulated data
+% 2026-12-01 (user: specifications to an appendix, few changes in Methods): missing data (helpers.models) added; 60-node result dropped (code run on simulated data
 %   only; the check -> app:model-fitting); measurement-error sentence limited to the angle and curvature (not true for |a|);
 %   spline/VIF and fold stratification -> app:model-fitting; added value reported per model and C/Brier as differences
 %   with the range over repeats (cv_table), bootstrap \clarify resolved; mild \clarify trimmed (rule in the appendix).
@@ -265,7 +265,7 @@
 %   segment's deviation, two ORs, no test. The word "Mundlak" is not
 %   used in the text: CITATION WANTED (Mundlak 1978, Econometrica) before naming it.
 %   Every \clarify is now a question for the supervisor, except the CV one (cross-validation not yet coded). The two
-%   "not yet in the code" notes are removed: the code is CGPS_data/thesis_final/association_models.py (both models,
+%   "not yet in the code" notes are removed: the code is s06_association_prediction.py (models) (both models,
 %   base and extended, LR tests, Wald ORs, the four analyses of tab:method-secondary; --by segment for the open
 %   per-segment question). Not yet run on the real rows. What a difference from the main result would mean is a
 %   \todonote in the Discussion, not here (user).
@@ -273,10 +273,10 @@
 %   of the participant in the curvature model (complete cases); log length clipped at 1 mm in the code.
 % 2026-11-30 (user, plan serene-pondering-puzzle: "explain this better ... concise"): Mundlak paragraph of
 %   sec:method-sensitivity now says the two terms add up to the original one (replaced, nothing added) and that the
-%   within-segment standardisation comes first (association_models.curv_design), so segment type does not drive
+%   within-segment standardisation comes first (s06_association_prediction.curv_design), so segment type does not drive
 %   the mean or the deviation. CHECK on the name unchanged (Mundlak 1978 not in papers/).
 % 2026-11-30 (user: "update the code and remove the clarify. explain it better while keeping it concise"): the
-%   cross-validation is now in association_models.cross_validate (10 person folds stratified on the participant
+%   cross-validation is now in s06_association_prediction.cross_validate (10 person folds stratified on the participant
 %   outcome, 50 repeats, training-fold standardisation, marginal segment risk over 40 nodes, within-segment C per
 %   segment and pooled over the pairs, calibration slope and offset intercept, Brier, back-to-back histograms of
 %   repeat 0). Checked on simulated data only. The \clarify on the missing code removed; the C-statistic sentences
@@ -288,14 +288,14 @@
 % 2026-11-30 (user, plan serene-pondering-puzzle: "more concise, easy understanding on the first read"): the
 %   between/within sentences of sec:method-test (4 -> 3) and the Mundlak paragraph of sec:method-sensitivity (4 -> 3)
 %   rewritten. Dropped "compares segments with the same random intercept", which read as within-only. Mundlak ORs now
-%   "per within-segment SD of curvature": association_models.curv_design does not re-standardise the mean or the
+%   "per within-segment SD of curvature": s06_association_prediction.curv_design does not re-standardise the mean or the
 %   deviation.
 % 2026-11-30 (user: "make it clearer in the text"): sec:method-covariates and sec:method-test now say what the
-%   within-segment standardisation means (association_models.curv_design: mean and SD over participants per segment),
+%   within-segment standardisation means (s06_association_prediction.curv_design: mean and SD over participants per segment),
 %   and the between/within sentence says both contrasts are in that standardised curvature. The old covariates
 %   sentence ("SD within each segment rather than over the participants") was wrong: the SD is over participants.
 % 2026-11-30 (user: "make the code for the check and add as few lines as needed"): two sentences in sec:method-test,
-%   before the dependence assumption, on the model checks of association_models.model_checks: per continuous covariate
+%   before the dependence assumption, on the model checks of s06_association_prediction.model_checks: per continuous covariate
 %   of the extended main models (four risk factors, log follow-up; angle and |a|, or log length and curvature) the
 %   nonlinear term of a 3-knot restricted cubic spline (10/50/90th percentiles over the model's rows), LR test q = 1;
 %   VIF of every non-intercept column. Resolves the "linearity check" item of the NOT DONE line of 2026-11-23.

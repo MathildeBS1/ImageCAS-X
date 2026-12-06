@@ -10,7 +10,7 @@
 %   full drafts in git, commit e4eb857). Says only what all features are computed on; does not
 %   repeat why these five (sec:method-selection), why per segment (sec:method-split) or how they
 %   enter the model (sec:method-models).
-% Start point checked against CGPS_data/split_trunks.py (split, l.244-249): the LAD and LCx paths
+% Start point checked against helpers.start_at_bifurcation (called by split): the LAD and LCx paths
 %   start at the LM bifurcation, or just after the labelled LM when the other artery is missing;
 %   only the RCA starts at the ostium. "The end of the left main" covers both cases. This resolves
 %   the \clarify of the retired draft.
@@ -94,26 +94,26 @@
 %   lumen taper" -> "Curvature and lumen taper"; table row -> "Curvature (segment average)". The
 %   tortuosity index (sec:method-curvature-other) is a different measure; see the 05a header.
 % 2026-11-10: table row "mean turning angle per millimetre" -> "average curvature", after 05a moved
-%   to the three-point circle curvature (thesis_final/curvature_feature.py). The note above that
-%   thesis_final/ holds only turning_feature.py and split_check.py is now curvature_feature.py and
-%   split_check.py.
+%   to the three-point circle curvature (helpers.py). The note above that
+%   thesis_final/ holds only turning_feature.py and s01_extraction.py (split_check) is now helpers.py and
+%   s01_extraction.py (split_check).
 % 2026-11-11 (daugther_ration_plan.md): the two LM->daughter ratios replaced by the daughter asymmetry
 %   ln(D_LCx / D_LAD) and Finet's ratio D_LM / (D_LAD + D_LCx) (sec:method-ratio); sentence 4 and the
 %   table row changed. Still five features. Both ratio features are per participant and enter the
 %   proximal LAD and LCx rows like the angle.
 % 2026-11-13 (user: update the notes to how the features are described now). Current definitions, each
 %   checked against its module in CGPS_data/thesis_final/ (README.md lists them):
-%   - Curvature: mean Menger curvature over 5 mm chords per segment, mm^-1 (curvature_feature.py, 05a);
+%   - Curvature: mean Menger curvature over 5 mm chords per segment, mm^-1 (helpers.py, 05a);
 %     all nine segments.
 %   - Bifurcation angle: LAD-LCx, theta = arccos(u_LAD . u_LCx), u the least-squares line through the
-%     eleven points at 5 to 10 mm from O (bifurcation_angle.py, 05b); pLAD and pLCx.
+%     eleven points at 5 to 10 mm from O (helpers.py, 05b); pLAD and pLCx.
 %   - Daughter asymmetry ln(D_LCx / D_LAD) and Finet's ratio D_LM / (D_LAD + D_LCx); D the median
 %     area-equivalent diameter, 5 to 10 mm from O for the LAD and LCx, first 2 mm from the ostium for
-%     the LM (daughter_ratio.py, 05c); pLAD and pLCx. Secondary angle x asymmetry term: sec:method-models.
+%     the LM (helpers.py, 05c); pLAD and pLCx. Secondary angle x asymmetry term: sec:method-models.
 %   - Lumen taper: tau = -10 b, b the Theil-Sen slope of ln D on arc length per segment; first 3 mm and
 %     points within 2 median radii of side-branch origins dropped; missing under 10 mm kept length
 %     (taper_feature.py, 05d, text still to be written); all nine segments.
-%   Open: the tracer contour format is unknown (daughter_ratio.tracer_rings raises), so the ratios and
+%   Open: the tracer contour format is unknown (s02_features.tracer_rings raises), so the ratios and
 %   taper are untested on data. progression_who_pooled.py still computes the angle with the old Medis
 %   function and has no ratios or new taper, so the model and this chapter disagree until it calls
 %   tree_angle, tree_ratios and tree_taper.

@@ -1,4 +1,4 @@
-% 2026-12-01 (user: specifications to an appendix, few changes in Methods): "arterie" fixed; one sentence: profile on the whole artery, then divided (curvature_feature.artery_curvature).
+% 2026-12-01 (user: specifications to an appendix, few changes in Methods): "arterie" fixed; one sentence: profile on the whole artery, then divided (helpers.artery_curvature).
 % RENUMBERED 2026-11-16 (user: "rename the files also"): methodology files follow the reading order.
 %   Old -> new: 05 features -> 03 (05a/05b/05c -> 03a/03b/03c), 06 feature validity -> 04,
 %   03 statistical model (before that 03_prediction_model) -> 05, 04 model size -> 06; 07 unchanged.
@@ -9,9 +9,9 @@
 %   model size section was retired, the count was out of date (three features) and no limit is claimed.
 % Methods, subsection of sec:method-features: the curvature feature only. The general feature
 % introduction and why curvature was kept belong to 03_features.tex and sec:method-selection.
-% Implementation (since 2026-11-10): CGPS_data/thesis_final/curvature_feature.py (chord_point,
+% Implementation (since 2026-11-10): helpers.py (chord_point,
 % curvature_profile, segment_mean, segment_curvature; CHORD = 5 mm, no smoothing) on each artery of
-% split_trunks.split. Until 2026-11-09: turning_feature.py, running profile_thesis and _at_chord of
+% helpers.split. Until 2026-11-09: turning_feature.py, running profile_thesis and _at_chord of
 % tortuosity/curvature.py with kappa = theta / l. Checked against the code line by line on 2026-11-10.
 % Figure: content/methodology/figures/turning_feature_schematic.py (made-up artery, run through the
 %   same code; moved from outdated/thesis_retired/methodology/ 2026-11-09).
@@ -27,7 +27,7 @@
 %   individuals and the relation was weak; keep "although weakly", never "predicts plaque".
 % Smoothing resolved 2026-11-27 (user, from Kit): the tracer does not smooth its centerlines. Sentence added
 %   after the 5 mm scale sentence: the 5 mm distance sets the scale, so no separate smoothing was applied
-%   (curvature_feature.py: no smoothing of the points). "Chord" (user's word) written as "distance between
+%   (helpers.py: no smoothing of the points). "Chord" (user's word) written as "distance between
 %   the points", since the text no longer defines chords.
 % CHECK: CGPS_data/thesis_final/README.md pointer to this file fixed 2026-11-09.
 % Spelling British (normalised, neighbouring, millimetre), as in the Literature Review; Methods 02b
@@ -201,7 +201,7 @@
 %   and the summed chord angles of a polygon on a curve give its total curvature, so theta / l is a
 %   discrete curvature at the 5 mm scale. Its one bias: on a circle of radius R the chord angle is
 %   2 asin(l / 2R), so theta / l overestimates 1/R by +18.2% at R = 3 mm, +4.7% at 5 mm, +1.1% at
-%   10 mm, +0.3% at 20 mm, +0.1% at 40 mm (curvature_feature.py --check). Changed:
+%   10 mm, +0.3% at 20 mm, +0.1% at 40 mm (s02_features.py (curvature) --check). Changed:
 %   - kappa is now the inverse radius of the circle through B, P and F (Menger curvature),
 %     kappa = 2 sin(theta / 2) / l: exact on circles of every radius (check: 1/R to 1e-4), 0.1092 vs
 %     0.1096 on a helix (theta / l: 0.1106), same positive bias from point noise on a straight line
@@ -220,7 +220,7 @@
 %     steps cut the bends; the trapezoid weighting itself does not depend on density.
 %   - "As every angle also spans chords of the same length" -> "every value rests on chords ...".
 %   - Caption of fig:method-turning: "turning-angle profile" -> "curvature profile". Both figures
-%     regenerated from curvature_feature.py; panel B/C shows kappa = 2 sin(theta/2)/l.
+%     regenerated from helpers.py; panel B/C shows kappa = 2 sin(theta/2)/l.
 %   Not used: curvature from a smoothing spline, |r' x r''| / |r'|^3, since its smoothing parameter
 %   plays the role of the chord, its two derivatives amplify point errors, and taking the absolute
 %   value gives the same positive noise bias. Not stated in the text (counterfactual rule); it could
@@ -230,7 +230,7 @@
 %   CHECK: 07_curvature_fpca.tex (sec:method-fpca) must call the profile the curvature profile in
 %   mm^-1 when written; its header was updated. CHECK: progression_who_pooled.py takes its turning
 %   values from progression_turning.build (respaced chord_resample, theta / l), not from
-%   curvature_feature.py; the model and this text disagree until that script calls segment_curvature.
+%   helpers.py; the model and this text disagree until that script calls segment_curvature.
 % 2026-11-10 (user: Aida guide over the whole subsection, easy on a first read, like the
 %   "Let x_i(t) denote ..." opening of sec:tech-fpca). Facts, cites, equations and labels unchanged.
 %   - Opener: new "To ensure that every angle covers the same length of artery, ... chords of a fixed
@@ -296,7 +296,7 @@
 %   Mathematics 307) covers Menger curvature in complex analysis, far from this use. The formula
 %   R = abc / (4A) for the circumradius is classical triangle geometry and needs no further source.
 % 2026-11-10 (user: "switch the code and the text to just have mengers formula. does menger work in
-%   3d?"): the turning angle is gone from text and code. curvature_feature.py now computes kappa with
+%   3d?"): the turning angle is gone from text and code. helpers.py now computes kappa with
 %   menger_curvature, 4A / (product of the three sides), 4A = 2 |a x b| in 3D; values identical to
 %   the former 2 sin(theta/2)/l to about 1e-16 mm^-1 on three test shapes (scratchpad check). Text:
 %   the turning-angle paragraph, eq:method-turn (atan2), the reduction to 2 sin(theta/2)/l and the
@@ -320,7 +320,7 @@
 %   the where sentence of eq:method-tl that s_last - s_first is the length of the segment that has
 %   curvature values, and one sentence that arc length is the running sum of the distances between
 %   consecutive centerline points from the ostium (RCA) or the left main bifurcation (LAD, LCx).
-%   Checked against split_trunks.split (s = cumulative edge lengths along the artery path; LAD and LCx
+%   Checked against helpers.split (s = cumulative edge lengths along the artery path; LAD and LCx
 %   paths cut at the common LM node, or just after the labelled LM when the other artery is missing,
 %   see the 03_features notes) and curvature_profile (same cumulative sum when s is not given).
 % 2026-11-10 (user: the curvature definition sentence repeats the next paragraph; "do it"): the
@@ -411,7 +411,7 @@
 %   fixes: ", the distance along the centerline" added to the where sentence (arc length is first
 %   used here and needs its meaning); "therefore" removed (the sentence it followed from is gone);
 %   "this length" -> "the length s_last - s_first it covers" (no antecedent left). The origin of s
-%   (ostium / LM bifurcation) is no longer stated; it cancels in T, and split_trunks.split holds it.
+%   (ostium / LM bifurcation) is no longer stated; it cancels in T, and helpers.split holds it.
 % 2026-11-10 (user: trapezoid sentence easier to understand): split in two, what the rule does
 %   (joins neighbouring profile points with straight lines and adds the areas beneath them) and what
 %   follows from it (each stretch counts by its length, not by how many points it holds). Replaces
@@ -432,12 +432,12 @@
 %   0.023, 0.032 mm^-1). Replaces fig:method-turning (turning_feature_schematic) as the only figure;
 %   both old scripts stay on disk, out of the text. Panel references remapped: opener cites the
 %   figure, B for placing B_i and F_i, A and C for the circle sentence, D for profile and T.
-% 2026-11-18 (code review): the LAD and LCx of split_trunks.split start at O, so their profiles have no
+% 2026-11-18 (code review): the LAD and LCx of helpers.split start at O, so their profiles have no
 %   value in the first 5 mm (no chord point behind) and the proximal LAD/LCx averages start about 5 mm
 %   from the LM bifurcation (pRCA: from the ostium). One sentence added after the "whole artery" sentence.
 %   A proximal segment shorter than about 6 mm then has fewer than two profile points and is missing (the
 %   existing missing sentence covers it). progression_who_pooled.py now uses this module
-%   (curvature_feature.artery_curvature) instead of the turning-angle mean_T5.
+%   (helpers.artery_curvature) instead of the turning-angle mean_T5.
 % 2026-11-19 (user: replace fig:method-curvature with the new figure, no panel letters): figure now from
 %   figures/curvature_steps_figure.py (same style as the plane-cut figure of sec:method-ratio; made-up planar
 %   artery, real code: chord_point, menger_curvature, curvature_profile, segment_mean). Panels: kappa = 1/R;
@@ -447,7 +447,7 @@
 %   references (A to D) in the text are removed; the opener cites the figure once. curvature_figure.py stays
 %   on disk, out of the text.
 % 2026-11-20 (user: rewrite to the tone and length of 02a/02b and to the current code, which does not respace
-%   the points). Checked against curvature_feature.py (chord_point, menger_curvature, curvature_profile,
+%   the points). Checked against helpers.py (chord_point, menger_curvature, curvature_profile,
 %   segment_mean, CHORD = 5 mm) and tracer_probe.md (steps median about 0.48 mm, 95th pct 0.5 mm). Removed:
 %   the "despite the uneven spacing" reason for the 5 mm points (from the respacing era; the tracer points are
 %   used as given, no respacing, no smoothing), the "any three points lie in one plane" sentence, the long
@@ -464,7 +464,7 @@
 %   steps follow ("The method starts at ..."). New scale paragraph: the 5 mm distance, not the point spacing, sets
 %   the scale and the noise sensitivity (error of about 2 delta / l^2 at the centre point), so the tracer points
 %   are used as given. Arc-length sentence restored after eq:method-tl (segment_mean, trapezoid over arc length).
-%   curvature_feature.py --check: T spread 1.9% across mean spacings 0.125 to 0.5 mm (not in the text; for
+%   s02_features.py (curvature) --check: T spread 1.9% across mean spacings 0.125 to 0.5 mm (not in the text; for
 %   sec:method-validity-accuracy if written). Code unchanged.
 %   Citations reopened in important_papers/: vanzandwijk2019curvature (s10278-019-00300-5.pdf, p. 483: "Local
 %   curvature was defined as reverse radius ... calculated using Menger's formula (Eq. 1), at every 5 mm";
@@ -482,7 +482,7 @@
 % 2026-11-21 (user: put the 1/R derivation in the thesis): three sentences after the where sentence of
 %   eq:method-profile: law of sines d_1 / sin(gamma) = 2R and A = d_2 d_3 sin(gamma) / 2 give R = d_1 d_2 d_3 / (4A).
 %   Sides named d_1 to d_3 (a is the daughter asymmetry of sec:method-ratio). Classical triangle geometry, uncited.
-%   Numerically: curvature_feature.py --check gives 1/R to 1e-4 on circles of radius 3 to 40 mm.
+%   Numerically: s02_features.py (curvature) --check gives 1/R to 1e-4 on circles of radius 3 to 40 mm.
 % 2026-11-21 (user: the old circles of 20, 10 and 5 mm as one illustration, and one with 1/R, the two 5 mm points and
 %   the averaging): two figures, both from figures/curvature_steps_figure.py. New fig:method-curvature-radius
 %   (curvature_radius_figure, after panel A of curvature_figure.py, user's choice), cited at the circle sentence.

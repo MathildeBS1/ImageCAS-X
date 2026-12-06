@@ -11,7 +11,7 @@
 %   extracted automatically, a clinician reviewed and edited only the segments with plaque; as in
 %   sec:method-medis-pairs), and that part of the clarify is removed. "Fewer than five were plaque-free" -> one
 %   (counts below five as the number, user 2026-11-26). Clarify cut to what is still open. The completeness of the
-%   Medis LAD, LCx and RCA is owned by Methods/Results (split_trunks.full_artery, medis_compare.md).
+%   Medis LAD, LCx and RCA is owned by Methods/Results (helpers.full_artery, medis_compare.md).
 % 2026-11-28 (supervisor notes, notes.md): the software named in full, QAngio CT (Medis Medical Systems, NL), at its
 %   one introduction here; everywhere else "Medis" stays as the short name of the data.
 % 2026-11-29 (user): rewritten as one data set holding both centerlines and contours, in the style of 01 and 02.
@@ -27,11 +27,11 @@
 %   location, number of segments with plaque and worst stenosis grade were similar to those of the participants with
 %   a tree." (medis_missing_plaque.md). The link by study identifier is in the caption of tab:data-overview.
 % 2026-11-29 (user: "make it 599 everywhere"): the one plaque-free participant with a Medis tree is left out of the
-%   thesis; 600 -> 599 here and in tab:data-overview. CHECK: medis_compare.py still runs on all 600 trees
+%   thesis; 600 -> 599 here and in tab:data-overview. CHECK: s03_reliability.py (medis) still runs on all 600 trees
 %   (medis_compare.md: "Medis trees 600, with a tracer pair 600"); drop that participant there and rerun before
 %   the Medis results are reported, so every count starts from 599.
 % 2026-11-29 (user): only the lumen contours are named. The delivery also holds outer-wall contours for the same
-%   segments, but no analysis uses them (medis_compare.py reads the Medis lumen only).
+%   segments, but no analysis uses them (s03_reliability.py (medis) reads the Medis lumen only).
 \subsection{Medis Centerlines and Contours}
 \label{sec:data-medis}
 

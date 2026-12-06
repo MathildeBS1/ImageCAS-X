@@ -76,7 +76,7 @@
 %   ... to discussion"; from a conversation on Methods sec:method-test, line "It draws on two kinds of differences").
 %   How to read the curvature odds ratio of the main model against the participant mean and deviation:
 % - One standardisation only: each segment against the same segment in the other participants (mean and SD over
-%   participants per segment, association_models.curv_design). Nothing is standardised within a participant.
+%   participants per segment, s06_association_prediction.curv_design). Nothing is standardised within a participant.
 % - Every row keeps its own curvature and its own outcome. The single beta is fitted on all rows, so any two rows with
 %   different curvature and different outcome inform it: rows of two participants (between) and rows of one
 %   participant (within). Made-up example, standardised values:
@@ -148,12 +148,12 @@ Most participants who developed obstructive plaque had it in the LAD, the LCx or
 % - Bends in the bifurcation angle (moved 2026-11-11 from Methods sec:method-angle, 05b). The
 %   direction of each artery is a line fitted over 5 to 10 mm from O, so a bend within that stretch
 %   also enters theta: on two arteries leaving 60 deg apart and curving away on 30 mm circles, the
-%   fitted angle is 88.6 deg (bifurcation_angle.py --check; appendix app:angle-origin). The angle
+%   fitted angle is 88.6 deg (s02_features.py (angle) --check; appendix app:angle-origin). The angle
 %   therefore mixes the opening of the bifurcation with the early curvature of the arteries. Cardiac
 %   phase also matters: the left main angle varies by about 11 deg between systole and diastole
 %   (Girasis et al. 2010, SYNTAX substudy, 3D QCA; CITATION WANTED, not in refs.bib, full text not read).
 % - Registration of the profiles (added 2026-12-05, user: "write the registration sentence into the discussion").
-%   Source: CGPS_data/thesis_final/registration.py, run on the server 2026-12-05 (registration_diagnostics.md,
+%   Source: s05_curvature_profile.py (registration), run on the server 2026-12-05 (registration_diagnostics.md,
 %   registration_analysis.md, registration_analysis_any.md; settings recorded in the script's docstring before the
 %   outcome was linked). An exploration on the baseline scans, participants with and without plaque at baseline; not
 %   part of the prespecified models. 1,653 = LADs registered; similarity 0.908 -> 0.957 (not in the prose). The

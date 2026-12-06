@@ -2,7 +2,7 @@
 %   outdated/thesis_retired/appendix/icc_2026-12-05.tex. Three of its points moved here: the ICC(3,1) form (koo2016icc
 %   Table 3, re-checked 2026-12-05 in papers/: "Two-way mixed effects, consistency, single rater/measurement"); the
 %   plaque-at-baseline caveat with the spread dependence (koo2016icc, section "ICC Interpretation", read 2026-11-21);
-%   the participant bootstrap (medis_compare.reliability, boot = 2000). Cut: the mean-square formulas and the Koo
+%   the participant bootstrap (s03_reliability.reliability, boot = 2000). Cut: the mean-square formulas and the Koo
 %   and Li bands (Results does not use them).
 % 2026-12-01 (user: specifications to an appendix, few changes in Methods): two sentences on the pairs (same functions, same-vessel check, shared stretch, full Medis artery);
 %   the rules themselves -> app:medis-pairs. Asymmetry restriction now as the code: Medis lumen at all 11 cuts of both.
@@ -15,11 +15,11 @@
 % (sec:data-medis). Methods only; the counts, bias, limits and ICCs go to Results.
 % 2026-11-21 (user: complete rewrite from weekly/week12/week12.tex; one line before two; say from the start that
 %   features are compared; ICC(3,1) beside the other measures, details in the appendix): rewritten from week 12 and
-%   the docstring of CGPS_data/thesis_final/medis_compare.py. Replaced the retired design of 2026-11-18 (curvature
+%   the docstring of s03_reliability.py (medis). Replaced the retired design of 2026-11-18 (curvature
 %   cut to the shared stretch, tracer cut at the first and last Medis contour with schaap2009cat08), which the
 %   code no longer does (honest reference, root CLAUDE.md, 2026-11-19). "Semi-manual" stays out (how Medis was
 %   made is open). Earlier history: git log of 01b_medis_reference.tex / 04a_medis_reference.tex.
-% Code steps behind each sentence: tree_features (same functions on both trees), split_trunks.full_artery and
+% Code steps behind each sentence: tree_features (same functions on both trees), helpers.full_artery and
 %   reference_rows (full Medis artery, at least the shortest tracer artery of its kind), shared_stretch and
 %   artery_offset (MIN_SHARED 10 mm, MAX_OFFSET 2 mm, 90th percentile both ways), near_o (first DEPTHS[-1] = 10 mm
 %   of each daughter from its own O against the other tree's left main and daughter), shared_curvature (shared
@@ -27,10 +27,10 @@
 %   participants), icc (consistency form = ICC(3,1); the code also gives ICC(A,1), left out of the text, user
 %   2026-11-21). The asymmetry is compared as |a|, the model feature (week 12; the code also reports a).
 % koo2016icc read 2026-11-21 (papers/, PMC full text): Table 3 gives ICC(3,1) as "two-way mixed effects,
-%   consistency, single rater/measurement", (MSR - MSE) / (MSR + (k - 1) MSE), the form in medis_compare.icc.
+%   consistency, single rater/measurement", (MSR - MSE) / (MSR + (k - 1) MSE), the form in s03_reliability.icc.
 % CHECK / CITATION WANTED: limits of agreement (Bland and Altman 1986); no PDF in papers/ and no bib entry.
 % 2026-11-25 (user: limits of agreement instead of the SD of the differences in the Results tables): the summary
-%   sentence now defines the bias and the limits of agreement (bias +- 1.96 SD, as medis_compare.agreement). The
+%   sentence now defines the bias and the limits of agreement (bias +- 1.96 SD, as s03_reliability.agreement). The
 %   limits sentence still needs Bland and Altman 1986 (CHECK above): put the PDF in papers/ before it is cited.
 % han2012twisted read 2026-11-25 (papers/, PMC printout): the buckling sentence of sec:method-validity-groups rests
 %   on "Artery Buckling under Lumen Pressure" (lumen pressure above a critical value makes the artery buckle; in
@@ -51,12 +51,12 @@
 %   agreement therefore gives an indirect estimate of the quality of the tracer" (said by the heading and the last
 %   sentence), the full ICC form name (stated in app:icc), the separate "Only the LAD, LCx and RCA" sentence (folded
 %   into the joining sentence). Added: one sentence on what the bias, the limits and the ICC mean, and the 10 mm that
-%   must remain for the shared-stretch curvature (shared_curvature). Checked against medis_compare.py docstring and
+%   must remain for the shared-stretch curvature (shared_curvature). Checked against s03_reliability.py (medis) docstring and
 %   constants (MIN_SHARED 10, MAX_OFFSET 2, CHORD 5, boot 2000) and appendix/icc.tex (consistency form: 1 when the
 %   methods differ by a constant shift). Labels sec:method-validity-{accuracy,definitions,sensitivity,groups,evidence,
 %   split,reading} dropped (no reference outside 03b); sec:method-validity now labels this section.
 % PLANNED, NOT WRITTEN (moved from 03b_feature_validity.tex, 2026-11-22). No code behind them except the --check
-%   runs on synthetic shapes in bifurcation_angle.py, curvature_feature.py and daughter_ratio.py. COSMIN taxonomy
+%   runs on synthetic shapes in helpers.py, helpers.py and helpers.py. COSMIN taxonomy
 %   (mokkink2010cosmin), QIBA terminology (kessler2015qib, raunig2015qib). Full draft: git commit e4eb857.
 %   - Technical accuracy on synthetic shapes: arcs, helices, sines, Y-tubes; smooth centerline displacement and
 %     radius perturbation incl. a bias growing as the vessel narrows; bias, linearity, error SD scaled by the
@@ -75,7 +75,7 @@
 % 2026-11-22 (user: /mathilde-writer rewrite): flow rewrite, same facts and numbers. User's own cut of the opening
 %   sentence ("A feature can only show ...") kept. New: "Medis is no ground truth either" and "On the tracer side,
 %   nothing changes" as short turn sentences; the short-fragment reason for the full-artery rule (14-27 mm fragments,
-%   see the 2026-11-19 note in medis_compare.py); the shared-stretch curvature as its own paragraph; the last sentence
+%   see the 2026-11-19 note in s03_reliability.py (medis)); the shared-stretch curvature as its own paragraph; the last sentence
 %   states that the distance of either method from the true geometry is unknown.
 % 2026-11-22 (user: "be aware of the usually used measures in machine learning for a segmentation task"): opening names
 %   the Dice similarity coefficient and the Hausdorff distance as the usual measures against a ground truth.
@@ -104,8 +104,8 @@
 %   opener left out (unclear; this section holds Medis only).
 % 2026-11-22 (user: "also mention the other indirect way and have the same group comparison in a subsection of its
 %   own"): opener names both checks; new subsection sec:method-validity-dominance from CGPS_data/thesis_final/
-%   dominance_check.py (set 2026-11-20, before the outcome was linked): plaque-free cohort, a from
-%   daughter_ratio.tree_asymmetry as in the cohort, BL ct_cag_dominance, diff_ci (bootstrap within each group,
+%   s03_reliability.py (dominance) (set 2026-11-20, before the outcome was linked): plaque-free cohort, a from
+%   helpers.tree_asymmetry as in the cohort, BL ct_cag_dominance, diff_ci (bootstrap within each group,
 %   boot 2000, permutation with as many relabellings), difference / SD of a. Numbers (dominance_check.md) go to
 %   Results. LCx size by dominance points back to sec:dominance (dodge1992diameter); no new citation. Not described:
 %   the |a|, D_LAD and D_LCx rows and the --cohort all row by baseline plaque.
@@ -113,22 +113,22 @@
 % 2026-11-22 (user: "concise and natural", depth of the feature sections): "two methods predicting" -> "two
 %   extractions" (Medis does not predict); "neither of them is ground truth" cut (the opener says it); curvature
 %   stated as compared per artery (the feature section defines it per segment); "referred to as the bias" -> bias
-%   named inline; label and ICC sentences split. Numbers re-checked against medis_compare.py (MIN_SHARED 10,
+%   named inline; label and ICC sentences split. Numbers re-checked against s03_reliability.py (medis) (MIN_SHARED 10,
 %   MAX_OFFSET 2, DEPTHS[-1] 10, CHORD 5, boot 2000).
 % 2026-11-22 (user: rewrite both subsections from the user's opening paragraph, "so it does not sound AI"; mathilde-writer):
 %   user's opener kept (typo fixed, "independent" cut: both extractions come from the same images); leftover draft
 %   lines removed; cohort named with a pointer to sec:method-population (defined later). Facts unchanged, checked
-%   against medis_compare.py (MIN_SHARED 10, MAX_OFFSET 2, near_o 10 mm, CHORD 5, boot 2000).
+%   against s03_reliability.py (medis) (MIN_SHARED 10, MAX_OFFSET 2, near_o 10 mm, CHORD 5, boot 2000).
 % 2026-11-22 (user: write the comparison from weekly/week12/week12.tex after the opening paragraph): per feature in
-%   the order of Methods 02 (angle, asymmetry, curvature); numbers left to Results. Rests on medis_compare.py:
+%   the order of Methods 02 (angle, asymmetry, curvature); numbers left to Results. Rests on s03_reliability.py (medis):
 %   tree_features, artery_offset (MIN_SHARED 10, MAX_OFFSET 2, 90th percentile both ways), near_o (DEPTHS[-1] 10 mm,
-%   other tree's left main + daughter), o_dist reported only, split_trunks.full_artery + reference_rows,
+%   other tree's left main + daughter), o_dist reported only, helpers.full_artery + reference_rows,
 %   shared_curvature (CHORD 5, >= 10 mm left), boot 2000 over participants. "Nearly all" after sec:data-medis (599/600).
 % 2026-11-22 (user: from the draft notes and week 12, concise, no new subsection): the notes replaced by two
 %   paragraphs, which pairs exist (contours only with plaque; centerlines whole tree) and bias / SD / ICC; label
 %   sec:method-medis-agreement (cited by app:icc) put back beside sec:method-medis-pairs. No numbers (Results).
 % 2026-11-22 (user: known-groups check, asymmetry only, same voice, methods only): sec:method-validity-dominance
-%   written from weekly/week12/week12.tex and the dominance_check.py docstring (plaque-free cohort, tree_asymmetry,
+%   written from weekly/week12/week12.tex and the s03_reliability.py (dominance) docstring (plaque-free cohort, tree_asymmetry,
 %   BL ct_cag_dominance, signed a, left - right, bootstrap within groups boot 2000, permutation test, expectations set
 %   2026-11-20 before the outcome was linked). Numbers (dominance_check.md) go to Results. Not described: the |a|
 %   row, missingness by group, the --cohort all run. Same day (user): general known-groups subsection
@@ -138,7 +138,7 @@
 %   text is kept under the heading "Known Groups".
 % 2026-11-22 (user: /article-flow, known groups from outdated/thesis_retired/methodology/06_feature_validity.tex, "the
 %   second way of indirectly measuring the reliability"; without it a null result cannot be told apart from a failed
-%   measurement): sec:method-validity-groups opener + sec:method-validity-dominance written. Rests on dominance_check.py
+%   measurement): sec:method-validity-groups opener + sec:method-validity-dominance written. Rests on s03_reliability.py (dominance)
 %   only (plaque-free cohort, tree_asymmetry with tracer_ostia and own lumen surface, BL ct_cag_dominance by first
 %   letter, "balanced" -> codominant, missing/unevaluable left out, signed a, left - right, diff_ci boot 2000 within
 %   groups + permutation 2000, difference / SD of a over all with a value, D_LAD and D_LCx rows, missingness by group;
@@ -172,7 +172,7 @@
 %   important for the asymmetry, fewest Medis pairs). The earlier closing and its hypertension sentence removed, so the
 %   CITATION WANTED for it lapses. The curvature-by-hypertension placeholder stays (user's); still no code behind it.
 % 2026-11-25 (user: "as concise as possible" in place of the hypertension placeholder): paragraph written from
-%   CGPS_data/thesis_final/hypertension_curvature.py (BL only since 2026-11-25): groups by hypertension_group (BL sys
+%   s03_reliability.py (hypertension) (BL only since 2026-11-25): groups by hypertension_group (BL sys
 %   >= 140 or dia >= 90 or med_antihypertensive_any, and FU demo_hypertension_deriv; normotensive: no treatment, sys
 %   < 130 and dia < 85, not hypertensive at FU), whole-artery mean curvature (artery_curvature over (0, end), so not
 %   the segment value T), z-score per artery averaged (tree_average), one test (adjusted_or: logistic, age, sex, BSA,

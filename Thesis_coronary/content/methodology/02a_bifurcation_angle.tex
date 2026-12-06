@@ -1,4 +1,4 @@
-% 2026-12-01 (user: specifications to an appendix, few changes in Methods): wording of the method sentence; missing rule gains "no shared centerline point" (bifurcation_angle.angle_with_reason); the two cites merged.
+% 2026-12-01 (user: specifications to an appendix, few changes in Methods): wording of the method sentence; missing rule gains "no shared centerline point" (helpers.angle_with_reason); the two cites merged.
 % CHECK: zhang2024curvature and cui2017bifurcation are not in papers/; whether each reports no association for all three
 %   angles of Other Angles was not verified.
 % 2026-11-30 (user, appendix check): pointer to app:angle-origin restored; it had been lost from the text.
@@ -10,9 +10,9 @@
 % Methods, subsection of sec:method-features: the bifurcation angle only. Which segments it enters
 % (proximal LAD and LCx) and why belong to 03_features.tex, how it enters the model to
 % sec:method-models.
-% Implementation (since 2026-11-10): CGPS_data/thesis_final/bifurcation_angle.py (point_at_depth, artery_direction,
+% Implementation (since 2026-11-10): helpers.py (point_at_depth, artery_direction,
 % angle_between, lm_angle, tree_angle; DEPTHS = 5 to 10 mm in 0.5 mm steps) on the LAD and LCx
-% arteries of split_trunks.split. Replaces who_where_readiness.lm_bifurcation_angle (Medis labels,
+% arteries of helpers.split. Replaces who_where_readiness.lm_bifurcation_angle (Medis labels,
 % centroid of points 2 to 8 mm, one bifurcation point per daughter; no published source).
 % Source: Medrano-Gracia et al. 2016 (medranogracia2016atlas), read in full 2026-11-10: "A bifurcation
 %   point was automatically calculated from the centrelines at the point where the centrelines split";
@@ -27,9 +27,9 @@
 % CHECK: how the "linear approximations" were fitted is not stated. Since 2026-11-11 the code fits a
 %   least-squares line to each artery's eleven points at 5 to 10 mm (artery_direction); keep "follows",
 %   never "replicates".
-% CHECK: the bifurcation point O is where the two paths part: the first point split_trunks.split gives
+% CHECK: the bifurcation point O is where the two paths part: the first point helpers.split gives
 %   both arteries (arc length 0), which the text calls "the last centerline point shared" (same point;
-%   checked against bifurcation_angle.py 2026-11-13). (split_trunks.split starts both there when their paths share a node; otherwise the paths start after
+%   checked against helpers.py 2026-11-13). (helpers.split starts both there when their paths share a node; otherwise the paths start after
 %   a labelled LM, the points differ and the angle is missing). How often this happens in the tracer
 %   trees is unknown until they are run.
 % OPEN: ramus intermedius. The tracer labels only the artery, so a ramus is not separated; the atlas
@@ -56,7 +56,7 @@
 %     exist without an LM; a second angle costs one more parameter in a block whose effective sample
 %     size is the number of people. Not stated in the text beyond sec:method-angle-other.
 %   - Direction of each artery: a least-squares line through its eleven points at 5 to 10 mm, replacing
-%     the mean of the angles of the lines from O. Synthetic check (bifurcation_angle.py --check): with
+%     the mean of the angles of the lines from O. Synthetic check (s02_features.py (angle) --check): with
 %     lines from O a true 75 deg reads 70.1 / 65.0 / 54.5 / 43.7 deg when O sits 0.5 / 1 / 2 / 3 mm
 %     upstream of the real split; the fitted line stays at 75.0. Costs: 4 to 5 times more sensitive to
 %     point noise, and bends in the stretch enter more (arteries curving apart from 60 deg: fit 88.6,
@@ -71,7 +71,7 @@
 % CHECK: the thesis-style skill named in the plan was not available in this session; the text follows
 %   the shape of 05a instead.
 % 2026-11-11: sec:method-ratio (05c) reuses the bifurcation point O and the 5 to 10 mm interval
-%   (daughter_ratio.DEPTHS), so angle and diameters describe the same stretch; keep the two in step.
+%   (helpers.ASYM_DEPTHS), so angle and diameters describe the same stretch; keep the two in step.
 % 2026-11-11 (user: no "The feature chosen", no First/Subsequently for short methods, true to the code
 %   but not every detail, flow between sentences, A++ thesis voice). Body rewritten as connected prose;
 %   facts, labels, cites and the equation unchanged. The reason for measuring away from O now opens the
@@ -108,12 +108,12 @@
 % 2026-11-18 (code review of the feature modules): "the angle also hardly depends on the exact position of
 %   O" holds in check() and Appendix A only for arteries straight over 5 to 10 mm; a misplaced O slides both
 %   windows along a bending artery. Split into two sentences, with the condition stated.
-%   split_trunks.split now cuts the LAD and LCx paths at their shared PREFIX (shared_prefix), not at a
+%   helpers.split now cuts the LAD and LCx paths at their shared PREFIX (shared_prefix), not at a
 %   count of all equal positions; the two paths come from one Dijkstra tree when they share a root, so
 %   the old count gave the same O on every tree seen so far, but the rule now matches "the last centerline
 %   point shared by the two arteries".
 % CHECK: on tracer trees (no "lm" label) the root is the most superior LAD/CX/unlabelled end
-%   (split_trunks.trunk_path). If a side-branch tip lies above the ostium, O is not the LM bifurcation.
+%   (helpers.trunk_path). If a side-branch tip lies above the ostium, O is not the LM bifurcation.
 %   Confirm on the first tracer trees.
 % 2026-11-19 (user: replace fig:method-angle with the new figure, no panel letters): figure now from
 %   figures/angle_steps_figure.py (same style as the plane-cut figure of sec:method-ratio; made-up planar
@@ -128,9 +128,9 @@
 %   first point of both the LAD and the LCx branch in 1,280 (78%); the LM branch ends about one 0.5 mm step
 %   before it (O is the LM's last point in 36 only); raw code at O is LM in 1,526 (92%), LCx 82, LAD 41; in
 %   about 13% the LM is stored in pieces and LM codes run a few mm into one daughter. O is defined by the paths
-%   (split_trunks.shared_prefix), not by labels, so the text now says "the last centerline point before the LAD
+%   (helpers.shared_prefix), not by labels, so the text now says "the last centerline point before the LAD
 %   and the LCx separate". The header line "the tracer labels only the artery" above is outdated: the tracer
-%   codes the LM and the side branches too (tracer_io.CODES).
+%   codes the LM and the side branches too (helpers.CODES).
 \subsection{Bifurcation Angle}
 \label{sec:method-angle}
 

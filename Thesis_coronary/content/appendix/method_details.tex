@@ -8,7 +8,7 @@
 %   ensures a more robust measurement than a single point" (PDF read 2026-11-11).
 %   Numbers: Table app-angle-tilt from a scratchpad numpy script (two straight arteries 75 deg apart, O 1 mm
 %   upstream along the left main axis, points at 2, 5, 10 mm from the true split): 50.4, 63.0, 68.5 deg.
-%   Table app-angle-offset and the bend case from CGPS_data/thesis_final/bifurcation_angle.py --check.
+%   Table app-angle-offset and the bend case from s02_features.py (angle) --check.
 %   CHECK: "a millimetre or more" is reasoning, not a measured tracer error; compare O on the tracer trees
 %   with the Medis bifurcation once both are available.
 % 2026-12-04 (user: "drop length for all models"): the log segment length cut from every model; "the log segment length"
@@ -18,16 +18,16 @@
 %   Methods does not need go to an appendix, with as few changes in Methods as possible). Methods points here from
 %   02a (app:angle-origin), 02b (app:cross-sections), 03 (app:medis-pairs) and 04 (app:model-fitting).
 % Code behind each section:
-%   cross-sections  CGPS_data/thesis_final/daughter_ratio.section and daughter_asymmetry: plane normal from the
+%   cross-sections  CGPS_data/thesis_final/helpers.section and daughter_asymmetry: plane normal from the
 %                   points TANGENT = 1 mm before and after; only the mesh within CUT_RADIUS = 10 mm; the smallest
 %                   closed loop around p; no diameter when the loop also encloses the other daughter's crossing or
 %                   the daughter ends before the cut; strict rule, all 11 cuts (stated in Methods 02b).
-%   medis-pairs     medis_compare.py: tree_features (same functions on both trees), split_trunks.full_artery and
+%   medis-pairs     s03_reliability.py (medis): tree_features (same functions on both trees), helpers.full_artery and
 %                   reference_rows; artery_offset (MIN_SHARED 10 mm, MAX_OFFSET 2 mm, 90th percentile both ways,
 %                   the larger); near_o (first DEPTHS[-1] = 10 mm of each daughter from its own O against the other
 %                   tree's LM and daughter, same limit); failing pairs -> one sensitivity row per feature; o_dist
 %                   reported; shared_curvature (less CHORD = 5 mm at each end, at least MIN_SHARED left).
-%   model-fitting   association_models.py: 30 nodes, extended curvature model refitted with 60 (run_models);
+%   model-fitting   s06_association_prediction.py (models): 30 nodes, extended curvature model refitted with 60 (run_models);
 %                   enough() with MIN_CELL = 5 (the disclosure limit, not a claim that five events suffice);
 %                   person_folds stratified on bif_y, or on plaque in any of the nine segments; model_checks
 %                   (rcs_term at the 10th/50th/90th percentiles, LINEARITY, vif), reported, covariates kept linear.

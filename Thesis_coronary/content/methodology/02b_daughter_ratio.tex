@@ -1,4 +1,4 @@
-% 2026-12-01 (user: specifications to an appendix, few changes in Methods): heading -> LAD/LCx Asymmetry; missing rule added (daughter_ratio.daughter_asymmetry, strict rule;
+% 2026-12-01 (user: specifications to an appendix, few changes in Methods): heading -> LAD/LCx Asymmetry; missing rule added (helpers.daughter_asymmetry, strict rule;
 %   tree_asymmetry gives nan wherever angle_with_reason does); what a clean cut is -> app:cross-sections.
 % RENUMBERED 2026-11-16 (user: "rename the files also"): methodology files follow the reading order.
 %   Old -> new: 05 features -> 03 (05a/05b/05c -> 03a/03b/03c), 06 feature validity -> 04,
@@ -23,14 +23,14 @@
 %   null); neither used LM->daughter ratios.
 % Murray's exponent 3, the pooled 2.39 (taylor2024murray) and 7/3 (huo2012scaling) are no longer
 %   needed here; the fact-ownership line for them in the content map (Thesis_coronary/CLAUDE.md) lapses.
-% Implementation: CGPS_data/thesis_final/daughter_ratio.py (contour_area, contour_diameter,
+% Implementation: helpers.py (contour_area, contour_diameter,
 %   reference_diameter, lm_ratios, tree_ratios; DEPTHS = (5, 10) mm, the interval of
-%   bifurcation_angle.DEPTHS). Checked against the text line by line 2026-11-11: window 5 to 10 mm
+%   helpers.DEPTHS). Checked against the text line by line 2026-11-11: window 5 to 10 mm
 %   from O, upstream for the LM; median over the points in the window; nan when the vessel does not
 %   reach 10 mm or fewer than 2 points have a diameter there; no shared O -> both nan; short LM ->
 %   Finet nan, asymmetry kept. Not in the text: the 3D polygon area (cross products about the centroid).
 % Figure: content/methodology/figures/surface_cut_figure.py since 2026-11-19 (user: replace fig:method-ratio;
-%   made-up lumen meshes run through daughter_ratio.section, contour_area, contour_diameter). The old
+%   made-up lumen meshes run through helpers.section, contour_area, contour_diameter). The old
 %   contour-based daughter_ratio_figure.py is no longer included. CAREFUL: the figure shows plane cuts of
 %   the lumen surface (the code since 2026-11-19), while the body text above still says the tracer gives a
 %   contour at each centerline point and states the two-contour missing rule; the body must be rewritten
@@ -38,7 +38,7 @@
 % 2026-11-19 (user: no panel letters, as fig:method-curvature and fig:method-angle): letters removed from
 %   surface_cut_figure.py, the panel references (B and C, D) cut from the text, the caption names the steps
 %   in order and now names p_i, p_{i+1}.
-% 2026-11-19 (user: rewrite the body to the surface cuts). Matches daughter_ratio.tree_asymmetry,
+% 2026-11-19 (user: rewrite the body to the surface cuts). Matches helpers.tree_asymmetry,
 %   daughter_asymmetry, surface_diameters and section (read 2026-11-19): the tracer lumen is a triangle mesh
 %   (lumen_probe.md), cut by the plane through the centerline point perpendicular to the centerline at the 11
 %   depths SECTION_DEPTHS (5 to 10 mm from O, every 0.5 mm); the closed loop enclosing the point is the
@@ -62,7 +62,7 @@
 % CHECK: 0.678 taken from the plan, not reread in Finet et al. this session. The plan's arithmetic
 %   "3.39 / (2.708 + 2.236)" gives 0.686, not 0.678 (a ratio of means is not a mean of ratios); the
 %   code check uses tubes of 3.39, 2.75 and 2.25 mm instead.
-% CHECK: tracer contour format unknown (daughter_ratio.tracer_rings raises), so "the tracer's lumen
+% CHECK: tracer contour format unknown (s02_features.tracer_rings raises), so "the tracer's lumen
 %   contour at each centerline point" is an assumption until the files are seen.
 % (2026-11-13: the earlier CHECK on a 5 to 10 mm LM window is void; the LM window is the first 2 mm
 %   from the ostium, see the 2026-11-11 entries below. Current definition: D = median area-equivalent
@@ -102,7 +102,7 @@
 %   only), and the positions behind their Finet's ratio are not stated. So the LM window upstream of O is
 %   this thesis's choice, not theirs; never write "following" for it.
 % 2026-11-11 (user: measure the LM at the ostium like the atlas; median over the first 2 mm, stated as a
-%   design choice extending the atlas). Code: daughter_ratio.LM_OSTIUM = (0, 2) mm from the ostium, the
+%   design choice extending the atlas). Code: helpers.LM_OSTIUM = (0, 2) mm from the ostium, the
 %   LM path no longer reversed; check() and the synthetic split_trunks tree confirm the window sits at the
 %   ostium end. Missing rule now LM < 2 mm or < 2 contours there. Supersedes the 5 to 10 mm upstream
 %   window and its CHECK above. The atlas Results give 3.7 mm at the ostium (abstract 3.5 +- 0.8 mm).
@@ -125,12 +125,12 @@
 %   only feature needing the LM diameter, the least certain of the three, and it goes missing for a short
 %   LM. Geometry block now 4 parameters (+1 secondary angle x asymmetry). The LM window, eq:method-finet,
 %   finet2008fractal and medranogracia2017bifurcation are out of the text; the notes above on them are
-%   history. daughter_ratio.py still returns "finet" (descriptive only, not in the model).
+%   history. helpers.py still returns "finet" (descriptive only, not in the model).
 % 2026-11-18 (user): the angle x asymmetry term DROPPED (Garcha p. 7: the angle's effect changes sign
 %   with which daughter is wider, so one product term does not test it); its sentence is cut. Geometry
 %   block 3 terms, no secondary product.
 % 2026-11-18 (user, plan approved): the asymmetry enters ONLY THE NARROWER DAUGHTER's proximal row as
-%   |a|, the wider one gets 0 (pLAD = max(a, 0), pCX = max(-a, 0); daughter_ratio.narrower_rows, checked
+%   |a|, the wider one gets 0 (pLAD = max(a, 0), pCX = max(-a, 0); s02_features.narrower_rows, checked
 %   in check()). eq:method-asymmetry keeps the signed a. Reason: Garcha p. 6 "ALWSS formation in the
 %   smaller-of-the-two branches", Fig. 4 caption (stated in sec:lit-wss, pointed back to, not cited
 %   again). Decided before the tracer cohort was linked to the outcome. Scaling (by SD, not centred)
@@ -143,18 +143,18 @@
 %   LCx (16.7% vs 6.8%, p. 7). Near-equal daughters give |a| near 0, so which one counts as narrower
 %   hardly matters.
 % 2026-11-18 (code review, user: fix the issues): the median was over the contour POINTS in the stretch,
-%   so densely sampled parts counted more. daughter_ratio.reference_diameter now reads D every 0.5 mm
-%   (STEP, the depths of bifurcation_angle.DEPTHS) by linear interpolation between contours and takes the
+%   so densely sampled parts counted more. helpers.reference_diameter now reads D every 0.5 mm
+%   (STEP, the depths of helpers.DEPTHS) by linear interpolation between contours and takes the
 %   median of those values; rule kept: nan below 2 contours in the stretch or a vessel short of 10 mm.
 %   check(): crowded points no longer pull the median. One sentence added after the stretch sentence.
-%   The left main path for Finet's ratio now uses split_trunks.shared_prefix, the rule split() uses for O.
+%   The left main path for Finet's ratio now uses helpers.shared_prefix, the rule split() uses for O.
 %   Missing asymmetry: complete cases (user, 2026-11-18), stated in sec:method-model-spec.
 % 2026-11-18 (user: two models; the angle and asymmetry go into a person-level cloglog GLM whose outcome is
 %   plaque in the proximal LAD or proximal LCx). The narrower-row coding is superseded: |a| enters the
 %   bifurcation model once per participant (per SD, not centred, sec:method-model-spec). The Garcha reason
 %   (low WSS in the narrower daughter) is kept for taking |a|. CAREFUL: the outcome covers both daughters,
 %   so the model no longer ties |a| to the narrower daughter's own segment; do not write that it does.
-%   CODE: daughter_ratio.narrower_rows and the asymmetry rows in progression_who_pooled.design() still use
+%   CODE: s02_features.narrower_rows and the asymmetry rows in progression_who_pooled.design() still use
 %   the old coding; no person-level GLM exists yet.
 % 2026-11-20 (user: write the reason for the ln into the section): one sentence after eq:method-asymmetry. A plain
 %   ratio puts "twice as wide" at 2 and 0.5 (distance 1 vs 0.5 from equal); the log puts both at ln 2 from 0,
@@ -165,7 +165,7 @@
 % 2026-11-20 (user, /plan approved: rewrite to the tone and depth of sec:method-angle). Opener names the feature and
 %   points to the angle's eleven points instead of restating the stretch; steps in order (cut, diameter, median,
 %   "Finally" the asymmetry); inserted clauses split; "referred to as a triangle mesh" dropped (term unused, the
-%   caption explains the area). Facts, labels, equations and cites unchanged; checked against daughter_ratio.py
+%   caption explains the area). Facts, labels, equations and cites unchanged; checked against helpers.py
 %   (SECTION_DEPTHS, contour_diameter, daughter_asymmetry strict rule, tree_asymmetry = the angle's rules).
 %   medranogracia2016atlas reopened (~/Downloads/web139_EIJ-D-16-00111_MedranoGraciaCR104.pdf, Computation: "From
 %   the area (A), effective radius (R) and diameter were determined (A = pi R^2)"): supports the diameter.
@@ -185,10 +185,10 @@
 % 2026-11-20 (user: follow the figure, explain first how the area was found): the body now runs in the order of the
 %   panels (cut, area, D, median). One sentence on the triangle-fan area added before eq:method-diameter (overrides the
 %   earlier "not in the text" note for it, by request); the "where A is ..." line folded into it. Matches
-%   daughter_ratio.contour_area (cross products about the vertex mean). Grammar of the circle sentence fixed.
+%   helpers.contour_area (cross products about the vertex mean). Grammar of the circle sentence fixed.
 % 2026-11-20 (user: write better and finish "Following the same idea ... the mean"): merged with the next sentence
 %   (placement of the cuts) into one reason-first sentence. "mean" not used: the code takes the median
-%   (daughter_ratio.tree_asymmetry, np.median), stated two sentences later; "robust" is on the banned list.
+%   (helpers.tree_asymmetry, np.median), stated two sentences later; "robust" is on the banned list.
 % 2026-11-20 (user): typos fixed ("rea-equivalent" -> "area-equivalent diameter was", "combing" -> "combining").
 %   Caption rewritten to the four-panel surface_cut_figure.py (mesh and plane, one cut triangle, the cut triangles
 %   with the fan from c, the circle of equal area); the panel with the eleven cuts and their medians was dropped

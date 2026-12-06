@@ -3,7 +3,7 @@
 % 2026-12-05 (review, reports/Technical background error check.md): calibration slope and intercept defined, since
 %   Methods 06 reports both and points here. Steyerberg Sec. 3 (re-read 2026-12-05): intercept a = "predictions are
 %   systematically too low or too high ('calibration-in-the-large')", slope b "should be 1". The intercept with the
-%   slope fixed at 1 is the code (association_models.calibration: logit(p) as an offset), uncited; "too extreme nor
+%   slope fixed at 1 is the code (s06_association_prediction.calibration: logit(p) as an offset), uncited; "too extreme nor
 %   too moderate" is our reading of b below or above 1, uncited. Brier: "penalises confidently wrong risks the most"
 %   -> "penalises large differences more than small ones" (the Brier penalty is bounded; "the most" had no comparison).
 %   Then (user: "make the optional edits"): ties counted as one half in the C-statistic (standard definition,

@@ -1,17 +1,17 @@
 % 2026-12-04 (user, plan generic-swimming-eagle): outcome -> incident obstructive coronary plaque (moderate or
 %   worse). Every outcome count (431/44.6%, 820, 234, 420/29) was for any grade and is now \mock{[n]} until
-%   cohort_tables.py is rerun on the server. Counts that do not depend on the outcome (flow, 966, 962, 7,884, 796)
+%   s04_statistical_model.py (cohort) is rerun on the server. Counts that do not depend on the outcome (flow, 966, 962, 7,884, 796)
 %   are kept. The missing-value directions are flagged with a \clarify. NOT FIXED: "could did so" (typo, user's text).
 % 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
 % Results 01: the study cohort (outline 2026-11-25, user; written with mock data 2026-11-25, user).
 % Owns the counts that Methods points to with sec:results-cohort (04_statistical_model, 05_curvature_fpca).
-% 2026-11-25: real numbers from CGPS_data/thesis_final/cohort_tables.py (cohort_tables.md: sections 1-5 =
+% 2026-11-25: real numbers from s04_statistical_model.py (cohort) (cohort_tables.md: sections 1-5 =
 %   flowchart, tab:results-missing, tab:results-characteristics, tab:results-location, tab:results-features)
 %   replace the mock data. Changed with them: the angle no longer matches its complete cases (25.2 vs 29.7%);
 %   the curvature differences are up to 9.1 points (pLAD) and rest on five or more segments with plaque; the
 %   no-tracer share is hidden by the server rule, so its sentence was cut; curvature does not increase from
 %   proximal to distal (LCx and RCA decrease). New row: 33 participants with a missing risk factor or follow-up.
-% Rules of cohort_tables.py (user, 2026-11-25): FU image quality = whole-scan flag (ct_cag_uneval or
+% Rules of s04_statistical_model.py (cohort) (user, 2026-11-25): FU image quality = whole-scan flag (ct_cag_uneval or
 %   ct_cag_incomplete); complete cases for curvature, the angle and the asymmetry.
 % Exclusions: a missing feature has an outcome, so the share who developed plaque is compared (sec:results-missing);
 %   poor follow-up image quality has no outcome, and its baseline comparison left with Table 1 (see below).
@@ -61,9 +61,9 @@
 %   cohort_tables.md section 3, and with them the image-quality group's baseline comparison.
 % tab:results-features: curvature in degrees per mm (user, 2026-11-26), 180/pi times the 1/mm value; converted here
 %   from the rounded 1e-3/mm values of cohort_tables.md, so the last digit can be off by one until the server rerun
-%   (cohort_tables.py now writes degrees/mm with two decimals).
+%   (s04_statistical_model.py (cohort) now writes degrees/mm with two decimals).
 % Analysed cohort = 966 (user, 2026-11-26): tracer output, all six risk factors and the follow-up time. The location and
-%   feature numbers and the median follow-up are still over the 999 and in \mock{} until cohort_tables.py (changed
+%   feature numbers and the median follow-up are still over the 999 and in \mock{} until s04_statistical_model.py (cohort) (changed
 %   to count over the 966) is rerun on the server. 431 (44.6%) is real (kept row of section 2).
 % Flowchart (user, 2026-11-26, third request): no tracer output (3) and missing risk factor or follow-up time (33)
 %   in one exclusion box, 1,002 -> 966; the 999 box is gone, so 999 and 449 are only in the text. 431 (44.6%) =
