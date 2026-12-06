@@ -1,0 +1,41 @@
+% Secondary analysis in participants with plaque at baseline (sec:method-secondary). Written 2026-12-05 (user: "My only
+%   secondary models will be using the cohort with people already having plaque and look if the association of who goes
+%   on to have obstructive plaque, if the geometric feature have same way of association or if here more curvature as an
+%   example is protective and that might be why there are so conflicting results in the litterature"; plan
+%   golden-hugging-diffie). Decided with the user that day: cohort = plaque at baseline (SIS > 0) and no segment
+%   moderate or worse; outcome and covariates as in the main models; all three extended models refitted; odds ratios
+%   per SD with 95% CI only (no LR test, no added predictive value).
+% PROPOSED, not decided by the user: standardisation with the study cohort's means and SDs, and the profiles scored on
+%   the study cohort's components, so the odds ratios of the two cohorts refer to the same units and shapes.
+% 2026-12-05 (user): opener rewritten around the hypothesis that curvature promotes plaque onset but is protective once
+%   plaque is present ("protective" kept for the Discussion). The hypothesis is the user's own reasoning, not stated by
+%   any cited source, hence "One possible explanation". Full texts read 2026-12-05:
+%   zhang2024curvature: average curvature higher in stenosed (%DS > 0) than non-stenosed left trees (Results p. 7,
+%     Conclusion); no curvature difference between moderate and severe (Results). 39 symptomatic patients, cross-sectional.
+%   li2011tortuosity: LAD tortuosity negatively associated with LAD >= 50% stenosis (Table 3, OR 0.755); within CAD
+%     patients fewer three-vessel disease with tortuosity (Table 4, 21.2% vs 32.5%, unadjusted). Referred, 2D angiograms.
+%   khosravani2018tortuosity: tortuous LAD, LCx, RCA less often >= 50% stenosis and lower Gensini (Abstract, Results).
+%   chiha2017tortuosity: lower Extent score with severe tortuosity; in women also lower Gensini (Abstract, Results).
+%   "less advanced disease" covers all three. Left for the Discussion: tommasino2024clap (high tortuosity with severe
+%   pLAD stenosis, OR 2.95, opposite), zebicmihic2023 (tortuosity more common with ischaemia without obstruction, so
+%   referral may enrich tortuous non-obstructed patients), mixed non-obstructive groups, all cross-sectional.
+% CHECK (code): no code. helpers.cohort builds only the plaque-free cohort; s06_association_prediction.py (models) fits only it.
+%   The Methods text describes a planned analysis until the code exists (root CLAUDE.md rule); the \clarify says so.
+% CAREFUL: plaque at baseline can narrow the lumen the asymmetry is measured on and may change the geometry
+%   (glagov1987remodeling, sec:lit-risk), so a different direction here is not evidence that curvature protects.
+\section{Participants with Plaque at Baseline}
+\label{sec:method-secondary}
+
+Studies of coronary geometry and disease have reported conflicting directions.
+Arteries with more curvature were more often found with plaque \cite{zhang2024curvature}, but among patients referred for angiography, those with tortuous arteries had less advanced disease \cite{li2011tortuosity,khosravani2018tortuosity,chiha2017tortuosity}.
+One possible explanation is that curvature makes plaque more likely to form, but is protective against its growth once it is present.
+To examine this, the three main models were also fitted in a secondary cohort of Herlev--{\O}sterbro participants who already had plaque at baseline.
+This cohort held the participants with a SIS above zero at baseline and no segment graded moderate or worse, with the same exclusion for the image quality of the follow-up scan as the study cohort (Section~\ref{sec:method-population}).
+The outcome and the covariates of each model were unchanged, so that only the cohort differed from the main analysis.
+
+To keep the odds ratios of the two cohorts comparable, the features and the risk factors were standardised with the means and SDs of the study cohort, and the curvature profiles were scored on the components estimated in the study cohort (Section~\ref{sec:method-fpca}).
+The odds ratio per SD of each feature and score was reported with its 95\% confidence interval beside the one from the study cohort, and the two were compared by their direction and size.
+Plaque present at baseline may have narrowed the lumen and changed the geometry that was measured (Section~\ref{sec:lit-risk}), the asymmetry most directly, so the odds ratios of this cohort describe the geometry of arteries that already hold plaque.
+
+\clarify{No code yet: cohort\_tables.py and association\_models.py build and fit only the plaque-free cohort.}
+\clarify{Standardising with the study cohort and scoring on its components is proposed, not yet decided. Should the baseline plaque burden (for example the SIS) be added as a covariate in this cohort?}

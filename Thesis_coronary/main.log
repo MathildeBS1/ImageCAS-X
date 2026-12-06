@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023) (preloaded format=pdflatex 2023.6.16)  6 DEC 2026 11:26
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023) (preloaded format=pdflatex 2023.6.16)  6 DEC 2026 20:59
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1406,7 +1406,7 @@ LaTeX Font Info:    Font shape `T1/phv/b/n' will be
 (Font)              scaled to size 18.39996pt on input line 21.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
 (Font)              scaled to size 11.95998pt on input line 21.
-<figures//coverimage.png, id=328, 794.97pt x 682.55pt>
+<figures//coverimage.png, id=332, 794.97pt x 682.55pt>
 File: figures//coverimage.png Graphic file (type png)
 <use figures//coverimage.png>
 Package pdftex.def Info: figures//coverimage.png  used on input line 21.
@@ -1483,7 +1483,7 @@ LaTeX Font Info:    Font shape `T1/phv/m/n' will be
 {/usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}] [2
 
 ]
-<figures//signature.png, id=353, 118.4425pt x 40.15pt>
+<figures//signature.png, id=357, 118.4425pt x 40.15pt>
 File: figures//signature.png Graphic file (type png)
 <use figures//signature.png>
 Package pdftex.def Info: figures//signature.png  used on input line 21.
@@ -1519,9 +1519,9 @@ LaTeX Font Info:    External font `lmex10' loaded for size
  (./content/introduction.tex
 Chapter 1.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 16.55997pt on input line 118.
+(Font)              scaled to size 16.55997pt on input line 124.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 36.79993pt on input line 118.
+(Font)              scaled to size 36.79993pt on input line 124.
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
@@ -1530,27 +1530,26 @@ pdfTeX warning (ext4): destination with the same identifier (name{page.1}) has
 been already used, duplicate ignored
 <to be read again> 
                    \relax 
-l.163 I
-       n the baseline scans, the deep learning model CoronaryExplorer segmen...
-[1
+l.171 
+       [1
 
 
 ]
-<content/introduction/figures/intro_design_figure.pdf, id=510, 455.30101pt x 53
+<content/introduction/figures/intro_design_figure.pdf, id=515, 455.30101pt x 53
 4.79799pt>
 File: content/introduction/figures/intro_design_figure.pdf Graphic file (type p
 df)
 <use content/introduction/figures/intro_design_figure.pdf>
 Package pdftex.def Info: content/introduction/figures/intro_design_figure.pdf  
-used on input line 195.
+used on input line 202.
 (pdftex.def)             Requested size: 370.3126pt x 434.98743pt.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <8> on input line 207.
+(Font)              <8> on input line 214.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <6> on input line 207.
+(Font)              <6> on input line 214.
 
 
-LaTeX Warning: Float too large for page by 44.9567pt on input line 209.
+LaTeX Warning: Float too large for page by 44.9567pt on input line 216.
 
 )
 pdfTeX warning (ext4): destination with the same identifier (name{page.2}) has 
@@ -1588,14 +1587,14 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 ]
 Chapter 3.
 ) (./content/background/heart_anatomy.tex
-<content/background/figures/heart_chambers.pdf, id=643, 665.48625pt x 653.44125
+<content/background/figures/heart_chambers.pdf, id=648, 665.48625pt x 653.44125
 pt>
 File: content/background/figures/heart_chambers.pdf Graphic file (type pdf)
 <use content/background/figures/heart_chambers.pdf>
 Package pdftex.def Info: content/background/figures/heart_chambers.pdf  used on
  input line 59.
 (pdftex.def)             Requested size: 155.53061pt x 152.7112pt.
-<content/background/figures/coronary_arteries.pdf, id=644, 1050.92625pt x 675.5
+<content/background/figures/coronary_arteries.pdf, id=649, 1050.92625pt x 675.5
 2374pt>
 File: content/background/figures/coronary_arteries.pdf Graphic file (type pdf)
 <use content/background/figures/coronary_arteries.pdf>
@@ -1614,7 +1613,7 @@ res/heart_chambers.pdf> <./content/background/figures/coronary_arteries.pdf
 pdfTeX warning: pdflatex (file ./content/background/figures/coronary_arteries.p
 df): PDF inclusion: multiple pdfs with page group included in a single page
 >]
-<content/background/figures/atherosclerosis_nhlbi.png, id=901, 451.6875pt x 452
+<content/background/figures/atherosclerosis_nhlbi.png, id=906, 451.6875pt x 452
 .69125pt>
 File: content/background/figures/atherosclerosis_nhlbi.png Graphic file (type p
 ng)
@@ -1623,7 +1622,7 @@ Package pdftex.def Info: content/background/figures/atherosclerosis_nhlbi.png
 used on input line 54.
 (pdftex.def)             Requested size: 185.1563pt x 185.57007pt.
 ) (./content/background/wall_shear_stress.tex
-<content/background/figures/asakura1990_fig4_bifurcation.png, id=904, 175.79677
+<content/background/figures/asakura1990_fig4_bifurcation.png, id=909, 175.79677
 pt x 169.1118pt>
 File: content/background/figures/asakura1990_fig4_bifurcation.png Graphic file 
 (type png)
@@ -1631,7 +1630,7 @@ File: content/background/figures/asakura1990_fig4_bifurcation.png Graphic file
 Package pdftex.def Info: content/background/figures/asakura1990_fig4_bifurcatio
 n.png  used on input line 86.
 (pdftex.def)             Requested size: 118.50273pt x 114.00102pt.
-<content/background/figures/asakura1990_fig4_bends.png, id=905, 197.11642pt x 9
+<content/background/figures/asakura1990_fig4_bends.png, id=910, 197.11642pt x 9
 0.15683pt>
 File: content/background/figures/asakura1990_fig4_bends.png Graphic file (type 
 png)
@@ -1639,14 +1638,14 @@ png)
 Package pdftex.def Info: content/background/figures/asakura1990_fig4_bends.png 
  used on input line 92.
 (pdftex.def)             Requested size: 229.592pt x 105.01257pt.
-<content/background/figures/asakura1990_fig7a.png, id=906, 409.7709pt x 314.013
+<content/background/figures/asakura1990_fig7a.png, id=911, 409.7709pt x 314.013
 15pt>
 File: content/background/figures/asakura1990_fig7a.png Graphic file (type png)
 <use content/background/figures/asakura1990_fig7a.png>
 Package pdftex.def Info: content/background/figures/asakura1990_fig7a.png  used
  on input line 100.
 (pdftex.def)             Requested size: 122.20383pt x 93.64406pt.
-<content/background/figures/asakura1990_fig12a.png, id=907, 430.0065pt x 180.67
+<content/background/figures/asakura1990_fig12a.png, id=912, 430.0065pt x 180.67
 5pt>
 File: content/background/figures/asakura1990_fig12a.png Graphic file (type png)
 
@@ -1671,7 +1670,7 @@ igures/asakura1990_fig7a.png (PNG copy)> <./content/background/figures/asakura1
 ]
 Chapter 4.
 ) (./content/technical_logit/01_glm.tex
-<content/technical_logit/figures/01_logit_link.pdf, id=947, 455.30101pt x 104.7
+<content/technical_logit/figures/01_logit_link.pdf, id=952, 455.30101pt x 104.7
 915pt>
 File: content/technical_logit/figures/01_logit_link.pdf Graphic file (type pdf)
 
@@ -1686,7 +1685,7 @@ l/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}{/usr/local/texlive/
 2023/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc} <./content/technical_logit/fi
 gures/01_logit_link.pdf>] [16])
 (./content/technical_logit/02_glmm.tex
-<content/technical_logit/figures/04_random_intercept.pdf, id=1013, 455.30101pt 
+<content/technical_logit/figures/04_random_intercept.pdf, id=1018, 455.30101pt 
 x 187.902pt>
 File: content/technical_logit/figures/04_random_intercept.pdf Graphic file (typ
 e pdf)
@@ -1698,28 +1697,31 @@ f  used on input line 54.
 (./content/technical_logit/03_prediction.tex [17])
 (./content/technical_logit/04_fpca.tex [18 <./content/technical_logit/figures/0
 4_random_intercept.pdf>]
-<content/technical/figures/fpca_mean.pdf, id=1068, 455.30101pt x 166.22101pt>
+<content/technical/figures/fpca_mean.pdf, id=1073, 455.30101pt x 166.22101pt>
 File: content/technical/figures/fpca_mean.pdf Graphic file (type pdf)
 <use content/technical/figures/fpca_mean.pdf>
 Package pdftex.def Info: content/technical/figures/fpca_mean.pdf  used on input
- line 209.
+ line 216.
 (pdftex.def)             Requested size: 370.3126pt x 135.19879pt.
-<content/technical/figures/fpca_steps.pdf, id=1073, 455.30101pt x 433.62pt>
+<content/technical/figures/fpca_steps.pdf, id=1078, 455.30101pt x 433.62pt>
 File: content/technical/figures/fpca_steps.pdf Graphic file (type pdf)
 <use content/technical/figures/fpca_steps.pdf>
 Package pdftex.def Info: content/technical/figures/fpca_steps.pdf  used on inpu
-t line 222.
+t line 229.
 (pdftex.def)             Requested size: 370.3126pt x 352.69252pt.
- [19 <./content/technical/figures/fpca_mean.pdf>]
+
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
+ [19 <./content/technical/figures/fpca_mean.pdf>]
+Underfull \vbox (badness 7203) has occurred while \output is active []
+
  [20 <./content/technical/figures/fpca_steps.pdf>]
-<content/technical/figures/fpca_steps_modes.pdf, id=1136, 455.30101pt x 166.221
+<content/technical/figures/fpca_steps_modes.pdf, id=1139, 455.30101pt x 166.221
 01pt>
 File: content/technical/figures/fpca_steps_modes.pdf Graphic file (type pdf)
 <use content/technical/figures/fpca_steps_modes.pdf>
 Package pdftex.def Info: content/technical/figures/fpca_steps_modes.pdf  used o
-n input line 253.
+n input line 259.
 (pdftex.def)             Requested size: 370.3126pt x 135.19879pt.
 )) [21 <./content/technical/figures/fpca_steps_modes.pdf>]
 \openout2 = `content/data.aux'.
@@ -1732,14 +1734,9 @@ n input line 253.
 
 ]
 Chapter 5.
-) (./content/data/01_ct_volumes.tex
-
-Package hyperref Warning: Difference (2) between bookmark levels is greater 
-(hyperref)                than one, level fixed on input line 13.
-
-) (./content/data/02_visual_analysis.tex)
+) (./content/data/01_ct_volumes.tex) (./content/data/02_visual_analysis.tex)
 (./content/data/03_medis_reference.tex
-Underfull \vbox (badness 3547) has occurred while \output is active []
+Underfull \vbox (badness 2334) has occurred while \output is active []
 
  [23]))
 [24]
@@ -1747,29 +1744,26 @@ Underfull \vbox (badness 3547) has occurred while \output is active []
 
  (./content/methods.tex (./content/methodology/00_chapter_intro.tex
 Chapter 6.
-
-LaTeX Warning: Reference `fig:method-overview' on page 25 undefined on input li
-ne 35.
-
-) (./content/methodology/01_inhouse_tracer.tex
-Underfull \hbox (badness 10000) in paragraph at lines 42--40
-
- []
-
-[25
-
+<content/methodology/figures/method_overview_figure.pdf, id=1205, 370.02242pt x
+ 145.9854pt>
+File: content/methodology/figures/method_overview_figure.pdf Graphic file (type
+ pdf)
+<use content/methodology/figures/method_overview_figure.pdf>
+Package pdftex.def Info: content/methodology/figures/method_overview_figure.pdf
+  used on input line 53.
+(pdftex.def)             Requested size: 370.3126pt x 146.10754pt.
+) (./content/methodology/01_inhouse_tracer.tex [25
 
 
 
-]
-LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 7
-2.
- (/usr/local/texlive/2023/texmf-dist/tex/latex/lm/t1lmtt.fd
-File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
-))
-(./content/methodology/02_features.tex [26]
+
+ <./content/methodology/figures/method_overview_figure.pdf>]) (./content/method
+ology/02_features.tex
 (./content/methodology/02a_bifurcation_angle.tex
-<content/methodology/figures/angle_steps_figure.pdf, id=1228, 455.30101pt x 180
+Underfull \vbox (badness 3826) has occurred while \output is active []
+
+ [26]
+<content/methodology/figures/angle_steps_figure.pdf, id=1282, 455.30101pt x 180
 .675pt>
 File: content/methodology/figures/angle_steps_figure.pdf Graphic file (type pdf
 )
@@ -1778,19 +1772,19 @@ Package pdftex.def Info: content/methodology/figures/angle_steps_figure.pdf  us
 ed on input line 154.
 (pdftex.def)             Requested size: 370.3126pt x 146.9552pt.
 )
-(./content/methodology/02b_daughter_ratio.tex [27] [28 <./content/methodology/f
-igures/angle_steps_figure.pdf>]
-<content/methodology/figures/surface_cut_figure.pdf, id=1285, 455.30101pt x 137
+(./content/methodology/02b_daughter_ratio.tex [27]
+<content/methodology/figures/surface_cut_figure.pdf, id=1299, 455.30101pt x 137
 .313pt>
 File: content/methodology/figures/surface_cut_figure.pdf Graphic file (type pdf
 )
 <use content/methodology/figures/surface_cut_figure.pdf>
 Package pdftex.def Info: content/methodology/figures/surface_cut_figure.pdf  us
-ed on input line 233.
+ed on input line 235.
 (pdftex.def)             Requested size: 370.3126pt x 111.68594pt.
-) (./content/methodology/02c_curvature.tex
-[29 <./content/methodology/figures/surface_cut_figure.pdf>]
-<content/methodology/figures/curvature_radius_figure.pdf, id=1317, 166.22101pt 
+)
+(./content/methodology/02c_curvature.tex [28 <./content/methodology/figures/ang
+le_steps_figure.pdf>]
+<content/methodology/figures/curvature_radius_figure.pdf, id=1339, 166.22101pt 
 x 256.5585pt>
 File: content/methodology/figures/curvature_radius_figure.pdf Graphic file (typ
 e pdf)
@@ -1800,10 +1794,15 @@ f  used on input line 522.
 (pdftex.def)             Requested size: 140.7206pt x 217.19885pt.
 
 Underfull \hbox (badness 5302) in paragraph at lines 523--523
-[]\T1/lmr/bx/n/9 Figure 6.3 |\T1/lmr/m/n/9 Cur-va-ture along a
+[]\T1/lmr/bx/n/9 Figure 6.4 |\T1/lmr/m/n/9 Cur-va-ture along a
  []
 
-<content/methodology/figures/curvature_steps_figure.pdf, id=1326, 455.30101pt x
+
+Underfull \vbox (badness 2460) has occurred while \output is active []
+
+ [29 <./content/methodology/figures/surface_cut_figure.pdf> <./content/methodol
+ogy/figures/curvature_radius_figure.pdf>]
+<content/methodology/figures/curvature_steps_figure.pdf, id=1414, 455.30101pt x
  209.58301pt>
 File: content/methodology/figures/curvature_steps_figure.pdf Graphic file (type
  pdf)
@@ -1811,62 +1810,57 @@ File: content/methodology/figures/curvature_steps_figure.pdf Graphic file (type
 Package pdftex.def Info: content/methodology/figures/curvature_steps_figure.pdf
   used on input line 553.
 (pdftex.def)             Requested size: 370.3126pt x 170.46805pt.
-)
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [30 <./content/methodology/figures/curvature_radius_figure.pdf>])
-(./content/methodology/03_measurement_quality.tex [31 <./content/methodology/fi
-gures/curvature_steps_figure.pdf>] [32])
-(./content/methodology/04_statistical_model.tex [33]
-Overfull \hbox (0.68692pt too wide) in paragraph at lines 318--321
-\T1/lmr/m/n/10 plaque at base-line, de-fined by a seg-ment in-volve-ment score 
-(SIS) of zero (Sec-tion []5.0.2[]).
- []
-
-<content/methodology/figures/model_design_figure.pdf, id=1446, 455.30101pt x 19
+))
+(./content/methodology/03_measurement_quality.tex [30 <./content/methodology/fi
+gures/curvature_steps_figure.pdf>] [31])
+(./content/methodology/04_statistical_model.tex [32]
+<content/methodology/figures/model_design_figure.pdf, id=1493, 455.30101pt x 19
 8.7425pt>
 File: content/methodology/figures/model_design_figure.pdf Graphic file (type pd
 f)
 <use content/methodology/figures/model_design_figure.pdf>
 Package pdftex.def Info: content/methodology/figures/model_design_figure.pdf  u
-sed on input line 332.
+sed on input line 335.
 (pdftex.def)             Requested size: 370.3126pt x 161.65073pt.
-[34] [35 <./content/methodology/figures/model_design_figure.pdf>]
+ [33]
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
-LaTeX Warning: Reference `sec:app-split' on page 36 undefined on input line 410
-.
+ [34 <./content/methodology/figures/model_design_figure.pdf>])
+(./content/methodology/05_curvature_fpca.tex
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
-) (./content/methodology/05_curvature_fpca.tex [36]
-Underfull \vbox (badness 1675) has occurred while \output is active []
-
- [37])
-(./content/methodology/06_association_prediction.tex [38]
-<content/methodology/figures/model_evaluation_figure.pdf, id=1528, 323.41951pt 
-x 160.91147pt>
+ [35]
+[36]) (./content/methodology/06_association_prediction.tex [37] [38]
+<content/methodology/figures/model_evaluation_figure.pdf, id=1596, 370.02242pt 
+x 101.17801pt>
 File: content/methodology/figures/model_evaluation_figure.pdf Graphic file (typ
 e pdf)
 <use content/methodology/figures/model_evaluation_figure.pdf>
 Package pdftex.def Info: content/methodology/figures/model_evaluation_figure.pd
-f  used on input line 67.
-(pdftex.def)             Requested size: 323.41872pt x 160.91106pt.
- [39])
-(./content/methodology/07_secondary_plaque.tex [40 <./content/methodology/figur
-es/model_evaluation_figure.pdf>])) [41]
+f  used on input line 72.
+(pdftex.def)             Requested size: 370.0215pt x 101.17775pt.
+)
+(./content/methodology/07_secondary_plaque.tex [39 <./content/methodology/figur
+es/model_evaluation_figure.pdf>])) [40]
 \openout2 = `content/results.aux'.
 
- (./content/results.tex [42
+ (./content/results.tex
+Chapter 7.
+(./content/results/01_cohort.tex
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [41
 
 
 
 
 ]
-Chapter 7.
-(./content/results/01_cohort.tex
-Underfull \vbox (badness 10000) has occurred while \output is active []
+Overfull \hbox (15.95598pt too wide) in paragraph at lines 159--198
+ [][] 
+ []
 
- [43]
-[44]) (./content/results/02_reliability.tex [45]
-<content/results/figures/reliability/bland_altman_curvature.png, id=1602, 346.8
+[42] [43]) (./content/results/02_reliability.tex [44]
+<content/results/figures/reliability/bland_altman_curvature.png, id=1685, 346.8
 96pt x 317.988pt>
 File: content/results/figures/reliability/bland_altman_curvature.png Graphic fi
 le (type png)
@@ -1874,7 +1868,7 @@ le (type png)
 Package pdftex.def Info: content/results/figures/reliability/bland_altman_curva
 ture.png  used on input line 79.
 (pdftex.def)             Requested size: 181.4552pt x 166.33482pt.
-<content/results/figures/reliability/bland_altman_angle.png, id=1603, 346.896pt
+<content/results/figures/reliability/bland_altman_angle.png, id=1686, 346.896pt
  x 317.988pt>
 File: content/results/figures/reliability/bland_altman_angle.png Graphic file (
 type png)
@@ -1882,7 +1876,7 @@ type png)
 Package pdftex.def Info: content/results/figures/reliability/bland_altman_angle
 .png  used on input line 86.
 (pdftex.def)             Requested size: 181.4552pt x 166.33482pt.
-<content/results/figures/reliability/bland_altman_asymmetry.png, id=1604, 346.8
+<content/results/figures/reliability/bland_altman_asymmetry.png, id=1687, 346.8
 96pt x 317.988pt>
 File: content/results/figures/reliability/bland_altman_asymmetry.png Graphic fi
 le (type png)
@@ -1890,10 +1884,10 @@ le (type png)
 Package pdftex.def Info: content/results/figures/reliability/bland_altman_asymm
 etry.png  used on input line 94.
 (pdftex.def)             Requested size: 181.4552pt x 166.33482pt.
- [46] [47 <./content/results/figures/reliability/bland_altman_curvature.png> <.
+ [45] [46 <./content/results/figures/reliability/bland_altman_curvature.png> <.
 /content/results/figures/reliability/bland_altman_angle.png> <./content/results
 /figures/reliability/bland_altman_asymmetry.png>]
-<content/results/figures/reliability/dominance_scatter_clean.png, id=1619, 379.
+<content/results/figures/reliability/dominance_scatter_clean.png, id=1701, 379.
 1766pt x 332.442pt>
 File: content/results/figures/reliability/dominance_scatter_clean.png Graphic f
 ile (type png)
@@ -1901,8 +1895,8 @@ ile (type png)
 Package pdftex.def Info: content/results/figures/reliability/dominance_scatter_
 clean.png  used on input line 128.
 (pdftex.def)             Requested size: 181.4552pt x 159.08844pt.
-<content/results/figures/reliability/hypertension_curvature_combined.png, id=16
-20, 346.896pt x 317.988pt>
+<content/results/figures/reliability/hypertension_curvature_combined.png, id=17
+02, 346.896pt x 317.988pt>
 File: content/results/figures/reliability/hypertension_curvature_combined.png G
 raphic file (type png)
 <use content/results/figures/reliability/hypertension_curvature_combined.png>
@@ -1913,43 +1907,49 @@ ture_combined.png  used on input line 135.
 (./content/results/04_plaque_cohort.tex))
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [48 <./content/results/figures/reliability/dominance_scatter_clean.png> <./con
-tent/results/figures/reliability/hypertension_curvature_combined.png>] [49]
+ [47 <./content/results/figures/reliability/dominance_scatter_clean.png> <./con
+tent/results/figures/reliability/hypertension_curvature_combined.png>] [48]
 \openout2 = `content/discussion.aux'.
 
 
-(./content/discussion.tex [50
+(./content/discussion.tex
+Chapter 8.
+
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [49
 
 
 
 
 ]
-Chapter 8.
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
+ [50])
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [51]
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [52])
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [53]
-[54]
+[52]
 \openout2 = `content/conclusion.aux'.
 
  (./content/conclusion.tex
 Chapter 9.
-) [55
+) [53
 
 
 
 
-] [56
+] [54
 
 
 
-] [57] [58]
+]
+LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 4
+3.
+ (/usr/local/texlive/2023/texmf-dist/tex/latex/lm/t1lmtt.fd
+File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
+)
+[55] [56]
 Overfull \hbox (1.89697pt too wide) in paragraph at lines 43--43
 \T1/lmr/m/n/10 istry''. In: \T1/lmr/m/it/10 Car-dio-vas-cu-lar Di-a-betol-ogy \
 T1/lmr/m/n/10 21.1 (2022), p. 239. \T1/lmr/m/sc/10 doi\T1/lmr/m/n/10 : []$\T1/l
@@ -1974,7 +1974,7 @@ Overfull \hbox (3.1889pt too wide) in paragraph at lines 43--43
 l Fea-tures''. In: \T1/lmr/m/it/10 Hand-
  []
 
-[59]
+[57]
 Overfull \hbox (13.66383pt too wide) in paragraph at lines 43--43
 \T1/lmr/m/n/10 mated Coro-nary Artery and Plaque Seg-men-ta-tion at CT An-giog-
 ra-phy''. Manuscript
@@ -1987,27 +1987,38 @@ Overfull \hbox (31.49287pt too wide) in paragraph at lines 43--43
 /m/n/10 10 . 4244 / EIJV12I7A139$[]\T1/lmr/m/n/10 . 
  []
 
-[60] (./content/appendix/method_details.tex [61] [62
+[58] (./content/appendix/method_details.tex [59] [60
 
 ]
 Appendix A.
-[63] [64]) (./content/appendix/secondary_analyses.tex [65] [66
+[61]
+Underfull \hbox (badness 5637) in paragraph at lines 127--128
+[]|\T1/lmr/m/n/9 Acute mar-gin to the
+ []
 
-]
+
+Overfull \hbox (4.41078pt too wide) in paragraph at lines 121--130
+ [][] 
+ []
+
+
+Underfull \vbox (badness 6284) has occurred while \output is active []
+
+ [62]
+Underfull \vbox (badness 2591) has occurred while \output is active []
+
+ [63])
+(./content/appendix/secondary_analyses.tex [64]
 Appendix B.
-[67]) (./content/appendix/fpca_details.tex [68]
+[65
+
+]) (./content/appendix/fpca_details.tex [66]
 Appendix C.
-[69
+[67
 
-]) (./content/appendix/missing_values.tex [70]
+]) (./content/appendix/hypertension_arteries.tex [68]
 Appendix D.
-) (./content/appendix/hypertension_arteries.tex [71
-
-] [72
-
-]
-Appendix E.
-<content/results/figures/reliability/examples_curvature.png, id=1828, 455.301pt
+<content/results/figures/reliability/examples_curvature.png, id=1900, 455.301pt
  x 450.9648pt>
 File: content/results/figures/reliability/examples_curvature.png Graphic file (
 type png)
@@ -2015,7 +2026,7 @@ type png)
 Package pdftex.def Info: content/results/figures/reliability/examples_curvature
 .png  used on input line 28.
 (pdftex.def)             Requested size: 333.27908pt x 330.11674pt.
-<content/results/figures/reliability/examples_angle.png, id=1829, 455.301pt x 5
+<content/results/figures/reliability/examples_angle.png, id=1901, 455.301pt x 5
 52.1428pt>
 File: content/results/figures/reliability/examples_angle.png Graphic file (type
  png)
@@ -2023,7 +2034,7 @@ File: content/results/figures/reliability/examples_angle.png Graphic file (type
 Package pdftex.def Info: content/results/figures/reliability/examples_angle.png
   used on input line 35.
 (pdftex.def)             Requested size: 333.27908pt x 404.18143pt.
-<content/results/figures/reliability/examples_asymmetry.png, id=1830, 455.301pt
+<content/results/figures/reliability/examples_asymmetry.png, id=1902, 455.301pt
  x 436.5108pt>
 File: content/results/figures/reliability/examples_asymmetry.png Graphic file (
 type png)
@@ -2031,11 +2042,13 @@ type png)
 Package pdftex.def Info: content/results/figures/reliability/examples_asymmetry
 .png  used on input line 42.
 (pdftex.def)             Requested size: 333.27908pt x 319.53609pt.
-[73] [74 <./content/results/figures/reliability/examples_curvature.png>]
-[75 <./content/results/figures/reliability/examples_angle.png>] [76 <./content/
+[69
+
+] [70 <./content/results/figures/reliability/examples_curvature.png>]
+[71 <./content/results/figures/reliability/examples_angle.png>] [72 <./content/
 results/figures/reliability/examples_asymmetry.png>]
-<content/results/figures/reliability/hypertension_curvature_arteries.png, id=18
-53, 867.24pt x 317.988pt>
+<content/results/figures/reliability/hypertension_curvature_arteries.png, id=19
+27, 867.24pt x 317.988pt>
 File: content/results/figures/reliability/hypertension_curvature_arteries.png G
 raphic file (type png)
 <use content/results/figures/reliability/hypertension_curvature_arteries.png>
@@ -2043,27 +2056,24 @@ Package pdftex.def Info: content/results/figures/reliability/hypertension_curva
 ture_arteries.png  used on input line 53.
 (pdftex.def)             Requested size: 370.3126pt x 135.78116pt.
 )
-(./content/aideclaration.tex [77 <./content/results/figures/reliability/hyperte
-nsion_curvature_arteries.png>] [78
+(./content/aideclaration.tex [73 <./content/results/figures/reliability/hyperte
+nsion_curvature_arteries.png>] [74
 
-]) [79] (./main.aux
+]) [75] (./main.aux
 (./content/introduction.aux) (./content/litterature_review.aux)
 (./content/background.aux) (./content/data.aux) (./content/methods.aux)
 (./content/results.aux) (./content/discussion.aux) (./content/conclusion.aux))
-
-LaTeX Warning: There were undefined references.
-
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 921B8BE038C61BAE75AC5EA5ED5FA5B1;15049.
+(rerunfilecheck)             Checksum: 6B4C206802D2F3796587B76A27F9368B;15067.
 Package logreq Info: Writing requests to 'main.run.xml'.
 \openout1 = `main.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
- 44149 strings out of 476025
- 925469 string characters out of 5790017
- 1867388 words of memory out of 5000000
- 63420 multiletter control sequences out of 15000+600000
+ 44155 strings out of 476025
+ 925780 string characters out of 5790017
+ 1873388 words of memory out of 5000000
+ 63428 multiletter control sequences out of 15000+600000
  646129 words of font info for 128 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  88i,14n,83p,1420b,2683s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -2091,10 +2101,10 @@ texlive/2023/texmf-dist/fonts/type1/public/lm/lmsy9.pfb></usr/local/texlive/202
 3/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/local/texlive/2023/texmf-di
 st/fonts/type1/urw/helvetic/uhvb8a.pfb></usr/local/texlive/2023/texmf-dist/font
 s/type1/urw/helvetic/uhvr8a.pfb>
-Output written on main.pdf (93 pages, 4193896 bytes).
+Output written on main.pdf (89 pages, 4421190 bytes).
 PDF statistics:
- 2072 PDF objects out of 2073 (max. 8388607)
- 1655 compressed objects within 17 object streams
+ 2144 PDF objects out of 2487 (max. 8388607)
+ 1690 compressed objects within 17 object streams
  273 named destinations out of 1000 (max. 500000)
- 803 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 816 words of extra memory for PDF output out of 10000 (max. 10000000)
 

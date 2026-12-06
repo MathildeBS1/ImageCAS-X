@@ -1,0 +1,99 @@
+% Association and added predictive value of the three main models (sec:method-test, sec:method-added-value), still
+%   subsections of sec:method-models. Split off 04_statistical_model.tex on 2026-12-05 (user: the curvature profile
+%   model "is not a secondary model"; move it "after curvature model and before association and predictive value";
+%   plan golden-hugging-diffie). The text of both subsections is that of 04 apart from:
+%   - the curvature profile model added: LR test with q = K per segment (sentence moved from 05_curvature_fpca.tex);
+%     a third column in tab:method-association and tab:method-added-value (tables now tabularx for width); its
+%     measures computed over participants as for the bifurcation model; the FPCA refitted in each training fold with K
+%     fixed and the held-out curves scored on it (moved from 05);
+%   - "both tests" -> "all tests"; captions "two main models" -> "three main models";
+%   - the Mundlak pointer now goes to Appendix app:mundlak (the secondary analysis section was moved to app:secondary).
+% 2026-12-05 (user: "the thesis appendix is too long"): app:mundlak and app:glmm retired to
+%   outdated/thesis_retired/appendix/; the Mundlak pointer now goes to app:secondary-mundlak, and the pointer after the
+%   artery-dependence sentence (app:glmm-variance, a sigma^2 = 0 boundary test and a nested effect that
+%   s06_association_prediction.py (models) never fits) is dropped.
+%   History of both subsections before 2026-12-05: header of 04_statistical_model.tex.
+% CAREFUL: four LR tests now (bifurcation; curvature; profile in the pLAD; profile in the mLAD), each at 0.05 and not
+%   adjusted. The 2026-11-23 decision (root CLAUDE.md) was made for two tests; not revisited by the user.
+% CHECK (code): s06_association_prediction.py models --profiles fits the profile models and their LR tests (2026-12-06,
+%   simulated data only); their cross-validation with the in-fold FPCA has no code yet.
+% 2026-12-06 (user): sec:method-test opener rewritten, one sentence per model; q = K -> q = 3 and "K kept at the number
+%   chosen from all curves" -> K = 3, as K is fixed at 3 in sec:method-fpca; "their significance level" -> each of the
+%   four tests at 0.05.
+\subsection{Association with Incident Obstructive Coronary Plaque}
+\label{sec:method-test}
+
+To answer the first question, the base and the extended model of each main model were compared with a likelihood ratio test (Eq.~\eqref{eq:tech-lr}, Table~\ref{tab:method-association}).
+In the bifurcation model, the angle and the asymmetry were tested together with $q = 2$ degrees of freedom.
+In the curvature model, a single curvature term covered all nine segments, so the test had $q = 1$.
+In the curvature profile model of each segment, the three scores were tested with $q = 3$, beyond both the risk factors and the average curvature.
+Each of the four tests used a significance level of 0.05, and all were fixed before the geometric features were related to the outcome.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tests and estimates of the association with incident obstructive coronary plaque in the three main models.}
+  \label{tab:method-association}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+    \toprule
+     & Bifurcation model & Curvature model & Curvature profile model \\
+    \midrule
+    Outcome & Proximal LAD or LCx & Each of the nine segments & Proximal LAD and mid LAD, each in its own model \\
+    Unit & Participant & Segment & Participant \\
+    Likelihood ratio test & $q = 2$ & $q = 1$ & $q = K$ in each segment \\
+    Odds ratio per SD & Angle, asymmetry & Curvature & Each score \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The size of each association was reported as the odds ratio per SD of the feature with its 95\% confidence interval (Section~\ref{sec:tech-lr}).
+In the curvature model, this odds ratio combines a comparison of segments of different participants with a comparison of segments of the same participant, which share the risk factors and the random intercept (Section~\ref{sec:tech-glmm}).
+The two comparisons were separated in an additional analysis (Appendix~\ref{app:secondary-mundlak}).
+
+The linear form of each continuous covariate and the collinearity of the covariates were checked in the extended models (Appendix~\ref{app:model-fitting}).
+The test in the curvature model assumes that the participant intercept captures the dependence between the nine segments, although segments of the same artery may be more alike than segments of different arteries.
+\clarify{Should an artery-level random effect be fitted, or should the single participant intercept be kept and discussed as a limitation?}
+
+% 2026-12-01 (user: "optimise for simplicity"): dropped the C of each of the nine segments (pooled within-segment C
+%   only), the 2.5th/97.5th percentiles over repeats (fold-split variation, readable as a CI) and the back-to-back
+%   histograms; s06_association_prediction.py (models) changed to match.
+\subsection{Added Predictive Value}
+\label{sec:method-added-value}
+
+To answer the second question, the cross-validated risks of the base and the extended model were compared with the observed outcome (Table~\ref{tab:method-added-value}).
+\label{sec:method-cv}%
+The risks were obtained by 10-fold cross-validation with the folds divided by participant (Figure~\ref{fig:method-evaluation}, Appendix~\ref{app:model-fitting}), so that the nine segments of a participant were never split between fitting and testing.
+Everything estimated from the data, including the standardisation, was estimated on the training folds alone, so that the held-out participants did not inform the model that predicted them.
+For the curvature profile model, this included the mean curve, the $K$ components and the SD of their scores, with $K = 3$ (Section~\ref{sec:method-fpca}), and the held-out curves were scored on the components of their training folds.
+The base and the extended model used the same folds.
+
+% Figure from figures/model_evaluation_figure.py (schematic, no data).
+\begin{figure}[htbp]
+  \centering
+  \includegraphics{content/methodology/figures/model_evaluation_figure.pdf}
+  \caption{The 10-fold cross-validation. The participants are divided into ten groups with all segments of a participant in the same group. In each fold, the model is fitted on nine groups (grey) and predicts the risks of the held-out group (purple). The held-out risks of the ten folds are compared with the observed outcome by the C-statistic, calibration and the Brier score, and the procedure is repeated 50 times with a new division.}
+  \label{fig:method-evaluation}
+\end{figure}
+
+The risks of the two models were compared by the C-statistic, the calibration slope and intercept and the Brier score (Section~\ref{sec:tech-prediction}).
+The bifurcation model and the curvature profile model of each segment predict one outcome per participant, so their measures were computed over the participants.
+To take the risks from the same model as the test, the curvature model averaged the risk of each segment over the distribution of the random intercepts, since the intercept of a held-out participant is unknown (Figure~\ref{fig:techlg-random}).
+Two different segments, such as a proximal LAD and a distal RCA, are told apart mainly by their segment intercepts, which both models share, so the C-statistic only compared the same segment in two participants, pooled over the pairs of all nine segments.
+Calibration and the Brier score compare each risk with its own outcome, so they used all segment rows.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Measures of the added predictive value in the three main models, each reported for the base and the extended model, and the C-statistic and the Brier score also as the difference between them. In the curvature model, the C-statistic was pooled over the pairs within the nine segments.}
+  \label{tab:method-added-value}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+    \toprule
+     & Bifurcation model & Curvature model & Curvature profile model \\
+    \midrule
+    C-statistic & All pairs of participants & Pairs within the same segment & All pairs of participants \\
+    Calibration slope and intercept & All participants & All segment rows & All participants \\
+    Brier score & All participants & All segment rows & All participants \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+These measures were computed on the held-out risks of all ten folds together, and the cross-validation was repeated 50 times, so that neither a single test fold nor a single division of the participants could drive the result.
+Each measure was reported for both models as its mean over the repeats, and for the C-statistic and the Brier score also as the mean difference between the extended and the base model.

@@ -1,4 +1,3 @@
-Dear [name],
 
 I have gone back and forth a little. And I think I have decided on the following.
 
@@ -12,9 +11,7 @@ Does this sound good to you?
 
 I'm also unsure about one thing. You suggested a model without the person random intercept for the predictions. Right now I use the mixed model for curvature for both the test and the predictions. When I predict for a person who was left out of the fit, I average the segment risk over the distribution of the random intercept. That way, one model gives both the likelihood ratio test and the predictions. Would you still advise me to fit a GLM for the predictions?
 
-Two smaller questions. For the secondary curvature analysis, I let the effect differ by artery (three odds ratios) rather than by segment (nine), because the distal segments have few events. Is that okay? And since the cohort is plaque-free, should I call geometry a "prognostic factor", an "independent predictor", or something else?
-
-I have attached the thesis for the details.
+I have attached part of the thesis for the details. If you have time to read the Technical Background and 6.4 Statistical Model and Evaluation in Methodology, it would be amazing. But these inputs have already been so valuable!!
 
 Best regards,
 Mathilde

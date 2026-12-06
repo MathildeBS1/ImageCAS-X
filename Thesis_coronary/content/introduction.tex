@@ -115,6 +115,12 @@
 % 2026-12-02 (user): closing paragraph cut ("An association would indicate ... adds little to them"). Its causal
 %   caveat (adjusted only for the risk factors, so no claim that geometry causes plaque) is owed to the Discussion.
 
+% 2026-12-06 (user: "put it in and make it a bit more dramatic"): two sentences on the rarity of the data open the
+%   CGPS paragraph. Uncited: a summary of sec:lit-risk (Won 2022 and Lee 2024 plaque-free but referred; Bergstrom
+%   2021 random population but one scan; Good 2026 repeat-scan design only). CHECK: those PDFs are not in papers/,
+%   and the lit review cites Good 2026 from the abstract; "barely exist" must stay no stronger than sec:lit-risk.
+%   Then (user): one sentence on why (research-only scans of healthy people: radiation, contrast, a decade's wait).
+%   Uncited general knowledge; CHECK whether the supervisor wants a source for the radiation and contrast.
 \chapter{Introduction}
 \label{ch:introduction}
 Cardiovascular disease is the leading cause of death worldwide, accounting for an estimated 19.2
@@ -140,8 +146,7 @@ How sharply an artery bends and how it divides may decide how large the low-shea
 sites are.
 Predisposition to plaque may therefore depend not only on systemic risk factors but also on the
 shape of these sites in a person's own arteries.
-Standard risk assessment, however, rests only on the former.
-\cite{score2_2021}.
+Standard risk assessment, however, rests only on the former \cite{score2_2021}.
 
 Whether geometry is associated with developing plaque beyond these risk factors remains unknown.
 Studies relating geometry to plaque have measured it inconsistently and only in parts of the tree, and
@@ -150,31 +155,33 @@ the choice of measure can decide whether a relationship is found
 Most also measured geometry in referred patients where plaque was already present, so the disease
 may have altered the geometry that was quantified \cite{han2022plaque}.
 
-Rather than referred patients, this thesis uses adults picked at random from the population of
-greater Copenhagen by the Copenhagen General Population Study (CGPS).
-They were scanned for research with coronary computed tomography angiography (CCTA) at baseline
-\cite{fuchs2023cgps} and again about 10 years later at follow-up, and both scans were graded visually
-for plaque in each segment.
+Answering the question requires the plaque-free arteries of people from the general population, imaged twice, many
+years apart.
+Such data barely exist: coronary computed tomography angiography (CCTA) of healthy people purely for research exposes
+them to radiation and contrast agent, and the second scan takes a decade to arrive.
+This thesis uses one of the few cohorts that have them.
+The Copenhagen General Population Study (CGPS) picked adults at random from the population of greater Copenhagen
+and scanned them with CCTA at baseline \cite{fuchs2023cgps} and again about 10 years later at follow-up.
+Both scans were graded visually for plaque in each segment.
+
 The aim of this thesis is to test whether the coronary geometry of people without plaque at baseline is associated
 with developing obstructive plaque by follow-up and adds to predicting it, beyond the established risk factors.
 Obstructive plaque narrows an artery so much that it can limit the blood supply to the heart muscle and may
 call for a stent or bypass surgery \cite{vrints2024esc}.
 
-In the baseline scans, the deep learning model CoronaryExplorer segmented the three main coronary
+From each baseline CCTA scan, the deep learning model CoronaryExplorer extracted the three main coronary
 arteries: the right coronary artery (RCA), the left anterior descending artery (LAD) and the left
 circumflex artery (LCx).
-From these, three features are measured: the curvature of the arteries, and the angle and the
-asymmetry in width between the LAD and LCx.
-Three models relate the features to incident obstructive plaque, each together with the risk factors
+Three features describe their geometry: the curvature of each artery, and the angle and the asymmetry in width
+between the LAD and LCx.
+Three models relate the features to obstructive plaque at follow-up, each together with the risk factors
 (Figure~\ref{fig:intro-design}).
-The bifurcation model relates the angle and the asymmetry to obstructive plaque at the start of the LAD and LCx,
-with one outcome per person.
-The curvature model relates the curvature to obstructive plaque in each segment, with all segments of a person
-analysed together.
-The curvature profile model relates the shape of the curvature along the proximal and mid LAD to obstructive
-plaque in each of these segments, beyond how much the segment bends on average.
-For each model, the association and the added predictive value of the geometry are assessed by
-comparing the model with and without it.
+The bifurcation model takes the angle and the asymmetry, with plaque at the start of the LAD and LCx as the outcome.
+The curvature model takes the curvature, with plaque in each segment as the outcome.
+The curvature profile model takes the shape of the curvature along the proximal and mid LAD, beyond how much each
+segment bends on average.
+Comparing each model with and without the geometry shows whether the geometry is associated with obstructive plaque
+and how much it adds to predicting it.
 
 Studies of patients referred for invasive angiography disagree on whether more tortuous coronary arteries go with
 more or less coronary disease \cite{li2011tortuosity,telloayala2026tortuosity}.

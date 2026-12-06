@@ -1,3 +1,7 @@
+% 2026-12-06 (user: minimal edits from the Methods detail audit): cut the mu(t) example sentence (bend after the
+%   bifurcation; sec:tech-fpca covers it) and merged its conclusion into the mu(t) sentence; cut the odds-ratio
+%   reading sentence (sec:tech-glmi-odds and sec:method-test cover it) and "Each shape enters beta(t) weighted by
+%   its coefficient". Steps, thresholds and equations unchanged.
 % 2026-12-05 (user: "make the optional edits", review reports/Technical background error check.md item 5): the
 %   sentence after the centring now says the components describe the shape of the bending and the average curvature
 %   how much it bends, since the Technical Background example (fig:tech-fpca-steps) has a level shift as its first shape.
@@ -161,23 +165,31 @@ The average curvature gives the same value to a segment with one sharp bend as t
 To test whether the shape of the bending is associated with incident obstructive coronary plaque beyond how much the segment bends, and to estimate how much it adds to predicting it, the whole curvature profile was summarised by FPCA (Section~\ref{sec:tech-fpca}) and related to the outcome in a model of its own.
 This was done in the proximal and the mid LAD, where obstructive plaque developed most often (Section~\ref{sec:results-cohort}).
 A sharp bend at the start of the proximal LAD may relate to plaque differently from the same bend in the mid LAD, so each of the two segments had its own FPCA and its own model.
-\clarify{Check against the counts at moderate or worse that the proximal and mid LAD are still the two segments with most events, and that each has enough events for a model with 11 coefficients.}
+\clarify{Check against the counts at moderate or worse that the proximal and mid LAD are still the two segments with most events, and that each has enough events for a model with 12 coefficients.}
 
 \subsubsection{Curvature Profiles as Curves}
 
-The curvature profile (Eq.~\eqref{eq:method-profile}) inside the proximal or the mid LAD of participant $i$ formed one curve.
-Segments differ in length, so the position $t$ along each segment ran from 0 at its first to 1 at its last profile point, and the curve was read off at 50 equally spaced positions by linear interpolation.
-Each curve was then shifted to a mean of zero by subtracting the mean of its 50 values, which is close to the average curvature $\bar\kappa$ (Eq.~\eqref{eq:method-tl}).
-The shifted curve $x_i(t)$ showed where the segment bent more or less than its own average, so the components described the shape of the bending and the average curvature how much the segment bent.
-Segments shorter than 10\,mm or with fewer than five profile points were left out.
-Only the two ends of each segment were aligned (Appendix~\ref{app:fpca-grid}), so each bend stayed where it lay in the segment.
+For each participant $i$, the curvature profiles (Eq.~\eqref{eq:method-profile}) along the proximal and the mid LAD each formed one curve $\kappa_i(t)$.
+Segments differ in length, so the position $t$ along each segment was scaled to run from 0 at its first to 1 at its last profile point.
+Every curve could then be read off at the same 50 equally spaced values $t_1, \dots, t_{50}$ by linear interpolation (Appendix~\ref{app:fpca-grid}).
+Only the two ends were aligned this way, so each bend kept its place in the segment.
 A component can therefore describe where a bend lies as well as how sharp it is.
+Segments shorter than 10\,mm or with fewer than five profile points were left out.
+
+\emph{How} much a segment bends is measured by its average curvature $\bar\kappa$ (Eq.~\eqref{eq:method-tl}), which enters the base model (Eq.~\eqref{eq:method-lp-fpca}).
+The curves were therefore made to describe only \emph{where} the segment bends by shifting each curve down by its own mean, which is close to $\bar\kappa$, before FPCA:
+\begin{equation}
+  x_i(t) = \kappa_i(t) - \frac{1}{50} \sum_{j=1}^{50} \kappa_i(t_j) .
+  \label{eq:method-fpca-shift}
+\end{equation}
+The shifted curve $x_i(t)$ is now positive where the segment bends more than its own average and negative where it bends less.
+FPCA then subtracted the mean of these curves, $\mu(t)$, the bending pattern common to all participants, so the components describe how each participant departs from $\mu(t)$ (Section~\ref{sec:tech-fpca}).
 
 \subsubsection{Number of Components}
 
-Few participants developed obstructive plaque in each segment, so the number of components was fixed at $K = 2$ in both segments before the outcome was linked (Section~\ref{sec:tech-fpca-k}).
+Few participants developed obstructive plaque in each segment, so the number of components was fixed at $K = 3$ in both segments before the outcome was linked (Section~\ref{sec:tech-fpca-k}).
 Their FVE was reported, and their stability was checked by repeating FPCA on 200 bootstrap samples of the participants with a curve in the segment (Appendix~\ref{app:fpca-model}).
-\clarify{Decide before the outcome is linked what is done if the second component is unstable.}
+\clarify{Decide before the outcome is linked what is done if a component is unstable.}
 Each component was read from its mode of variation (Eq.~\eqref{eq:tech-fpca-mode}).
 
 \subsubsection{Relation to Incident Obstructive Coronary Plaque}
@@ -189,10 +201,12 @@ The base model held the six risk factors, the follow-up time and the average cur
   \label{eq:method-lp-fpca}
 \end{equation}
 where $\xi_{ik}$ is the $k$th score of participant $i$ (Eq.~\eqref{eq:tech-fpca-score}), divided by its standard deviation $\sqrt{\lambda_k}$, and the other terms are those of Eq.~\eqref{eq:method-lp}.
-The base model thus held 9 coefficients and the extended model 11.
+The base model thus held 9 coefficients and the extended model 12.
 Each $\exp(\psi_k)$ was reported as an odds ratio per SD of the score with its 95\% confidence interval.
+Each odds ratio also had a Wald $p$-value, secondary to the joint test of the $K$ scores (Section~\ref{sec:method-test}).
 
-A single odds ratio refers to one component and can be hard to read, so the $K$ score terms were combined into one coefficient function along the segment,
+Each odds ratio describes a whole shape, not a position along the segment.
+To show where along the segment the bending mattered, the $K$ score terms were also written as one coefficient function with a coefficient at each position $t$,
 \begin{equation}
   \beta(t) = \sum_{k=1}^{K} \frac{\psi_k}{\sqrt{\lambda_k}}\, \phi_k(t)
   \label{eq:method-fpca-beta}

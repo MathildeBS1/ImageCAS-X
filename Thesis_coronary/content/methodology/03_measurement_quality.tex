@@ -1,3 +1,9 @@
+% 2026-12-06 (user: minimal edits from the Methods detail audit): "trained on Siemens scans from another cohort" ->
+%   "fine-tuned on Siemens scans of the ImageCAS-X dataset" (as sec:method-tracer). Agreement paragraph 11 -> 7
+%   sentences: bias and limits in one sentence (95% gloss cut), ICC purpose and definition in one ("proportion of the
+%   total variance between participants" cut), the four closing caveat sentences in one. No fact or citation changed.
+% 2026-12-06: the Siemens/Toshiba scanner difference moved here from sec:method-tracer (source: Kit,
+%   coronary_explorer/message_kit.md; Toshiba model still asked in the \clarify of sec:method-tracer).
 % 2026-12-05 (user: "the thesis appendix is too long"): Appendix app:icc retired to
 %   outdated/thesis_retired/appendix/icc_2026-12-05.tex. Three of its points moved here: the ICC(3,1) form (koo2016icc
 %   Table 3, re-checked 2026-12-05 in papers/: "Two-way mixed effects, consistency, single rater/measurement"); the
@@ -220,8 +226,8 @@ The three geometric features were computed directly from the centerlines and lum
 Each feature was designed to be robust to small errors in these predictions, but a large segmentation error still carries through.
 How large the errors are is unknown.
 No ground truth existed for the Herlev--{\O}sterbro scans, so the usual comparison by the Dice similarity coefficient or the Hausdorff distance could not be made.
-In addition, CoronaryExplorer was trained on scans from other cohorts (Section~\ref{sec:method-tracer}), so its errors on the Herlev--{\O}sterbro scans may be larger than on the data it was trained on.
-\clarify{CoronaryExplorer's external test set B1 holds 278 asymptomatic CGPS participants with reader contours in QAngio CT (Medis). Are they Herlev--{\O}sterbro participants, and are these the Medis data of Section~\ref{sec:data-medis}? If so, the comparison with Medis overlaps with the model's own test.}
+In addition, CoronaryExplorer was fine-tuned on Siemens scans of the ImageCAS-X dataset (Section~\ref{sec:method-tracer}), while the Herlev--{\O}sterbro scans were acquired on an older Toshiba scanner.
+Its errors on these scans may thus be larger than on the data it was trained on.
 The reliability of the features could therefore only be estimated indirectly, first by comparing them with a second extraction of the same scans, and then by comparing groups of participants whose geometry is known to differ.
 
 
@@ -242,17 +248,12 @@ How the pairs were formed is described in Appendix~\ref{app:medis-pairs}.
 The Medis centerlines cover the whole coronary tree, so the angle and the curvature could be compared in most participants.
 Medis contours, in contrast, exist only for segments with plaque, which restricted the asymmetry to participants with Medis contours at the start of both the LAD and the LCx.
 
-For each pair, the Medis value was subtracted from the CoronaryExplorer value, and the mean of these differences gives the bias.
-The limits of agreement are the bias minus and plus 1.96 times the standard deviation (SD) of the differences, and about 95\% of the differences between CoronaryExplorer and Medis for a single participant are expected to lie between them.
-Whether this disagreement is a concern depends on how much the feature varies between participants, and the intraclass correlation coefficient (ICC) was used to weigh the two against each other.
-It is the proportion of the total variance that lies between participants, and it equals 1 when the two extractions differ only by a constant.
+For each pair, the Medis value was subtracted from the CoronaryExplorer value, and the mean of these differences gives the bias, with limits of agreement at the bias minus and plus 1.96 times the standard deviation (SD) of the differences.
+The intraclass correlation coefficient (ICC) weighs this disagreement against how much the feature varies between participants, and it equals 1 when the two extractions differ only by a constant.
 A constant offset does not change an odds ratio per SD, and the models use one value per feature, so the two-way mixed-effects, consistency, single-measurement form, ICC(3,1), was used \cite{koo2016icc}.
 All participants in the comparison had plaque at baseline, and the ICC grows with the spread of a feature between participants \cite{koo2016icc}, so a value from them need not hold in the study cohort.
 One participant gives up to three curvature pairs, so the 95\% confidence interval of the ICC came from 2,000 bootstrap samples of participants, with all pairs of a participant drawn together.
-As neither extraction is known to be correct, a difference between them shows only that they disagree, not which of them is wrong, or whether both are.
-Close agreement is nonetheless informative.
-Medis and CoronaryExplorer were developed independently, so it is less likely that they agree only because both are wrong in the same way.
-Motion artefacts and limited resolution in narrow arteries, however, would affect both extractions.
+Neither extraction is known to be correct, but they were developed independently, so close agreement makes a shared error less likely, apart from motion artefacts and limited resolution in narrow arteries, which would affect both.
 
 
 \subsection{Known Groups}

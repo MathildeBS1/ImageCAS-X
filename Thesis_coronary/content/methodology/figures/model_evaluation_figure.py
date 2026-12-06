@@ -4,13 +4,23 @@ figures on 2026-11-30).
 
     python Thesis_coronary/content/methodology/figures/model_evaluation_figure.py
 
-Schematic, no data. 10-fold cross-validation divided by participant: one row per fold, the participants divided
-into ten groups (columns), the held-out group of each fold coloured. Arrows gather the held-out risks of the ten
-folds into one column, which a bracket points to the outcome. Few words on purpose (user, 2026-11-30): the measures,
-the 50 repeats and the colours are in the caption only, no legend. One rounded panel at the scale of the earlier
-6.3 in version (so narrower now), included at its natural size; fonts and colours as model_design_figure.py
-(colours from figure_colours.py). Writes
-model_evaluation_figure.{pdf,png} next to this file.
+Schematic, no data. Three numbered cards in the style of fig:method-overview (method_overview_figure.py: white cards
+with a DTU red line, DTU red head bars with white bold text), read left to right, no arrows between them:
+  1 Cross-validation  the participants divided into ten groups (columns), one row per fold, the held-out group of
+                      each fold in DTU red, the training groups grey; 'repeated 50 times' under the grid
+  2 Held-out risks    the binary outcome as in card 4 of fig:method-overview (a real LAD piece of ImageCAS-X scan 195
+                      with obstructive plaque, 1, above a plaque-free one, 0), each followed by its held-out risks as
+                      red dots on a risk axis from 0 to 1, higher for those who developed obstructive plaque
+  3 Added value       the three measures as miniatures, base model grey and extended black as in fig:method-overview:
+                      ROC curves (C-statistic), a calibration plot (observed against predicted risk near the
+                      diagonal) and two bars (Brier score, lower for the extended model)
+Made-up: the risks (fixed seed), the ROC curves, the calibration points and the bar heights. The arteries come
+from method_overview_figure.plaque_artery (its docstring says how they are drawn). Drawn at the text width,
+5.12 in. Writes model_evaluation_figure.{pdf,png} next to this file.
+
+2026-12-06 (user): "less generic, fit the style of the other figures and use DTU red": the cards and head bars of
+fig:method-overview; held out in DTU red instead of purple (DTU red is otherwise a frame colour only, figure_colours);
+the plain 'outcome' label replaced by the outcome arteries and the held-out risks, and the three measures drawn.
 """
 import sys
 from pathlib import Path
@@ -21,13 +31,14 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import to_rgb
-from matplotlib.patches import FancyBboxPatch, Rectangle
+from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
 
-ROOT = Path(__file__).resolve().parents[4]
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
 sys.path.insert(0, str(ROOT / "Thesis_coronary" / "setup"))
-from figure_colours import INK, INK2, MUTED, PALETTE  # noqa: E402
-
-HELD = PALETTE[3]  # purple, as angle_steps_figure.py
+sys.path.insert(0, str(HERE))
+from figure_colours import DTU_RED, INK, INK2, MUTED  # noqa: E402
+import method_overview_figure as mo  # noqa: E402
 
 mpl.rcParams.update({
     "font.family": "serif", "font.serif": ["cmr10"],
@@ -41,66 +52,126 @@ def tint(hex_, a):
     return tuple(1 - a * (1 - c))
 
 
+W, H = 5.12, 1.40  # inches; W is the text width
+CH = 1.18  # card height
+Y0 = 0.04
+CW = (1.95, 1.45, 1.56)
+GAP = 0.08
+HEAD_GAP, HEAD_H, HEAD = mo.HEAD_GAP, mo.HEAD_H, mo.HEAD
+SMALL = 7.5
+HELD = DTU_RED
 FIT = tint(MUTED, 0.28)
-LINE = dict(color=INK2, lw=0.6)
-ARROW = dict(arrowstyle="-|>,head_length=0.35,head_width=0.18", color=INK2, lw=0.6, shrinkA=0, shrinkB=0)
-K = 10
-BW, BH, GX, GY = 1.0, 0.52, 0.08, 0.20  # block width and height, gaps between blocks and between rows
-ROW = BH + GY
-GRID_W = K * BW + (K - 1) * GX
-COL_X = GRID_W + 1.5  # the column of held-out risks
+BASE, EXT = MUTED, INK
+STAGES = ("1. Cross-Validation", "2. Held-Out Risks", "3. Added Value")
 
 
-def yrow(r):  # bottom of row r (fold r + 1 at the top)
-    return (K - 1 - r) * ROW
+class Card(mo.Card):
+    """The card of method_overview_figure.py at this figure's height."""
+
+    def corners(self):
+        return np.array([self.pt(0, 0), self.pt(self.w, 0), self.pt(self.w, CH), self.pt(0, CH)])
+
+    def draw(self, head):
+        ax = self.ax
+        ax.add_patch(Polygon(self.corners(), closed=True, fc="white", ec=DTU_RED, lw=1.1, zorder=1))
+        top = self.y0 + CH + HEAD_GAP
+        ax.add_patch(FancyBboxPatch((self.x0, top), self.w, HEAD_H, boxstyle="round,pad=0,rounding_size=0.01",
+                                    fc=DTU_RED, ec=DTU_RED, lw=0.6, zorder=2))
+        ax.text(self.x0 + self.w / 2, top + HEAD_H / 2, head, ha="center", va="center", fontsize=HEAD,
+                color="white", fontname="cmb10", zorder=3)
 
 
-TOP = yrow(0) + BH
-YLO = yrow(K - 1)
-XB = COL_X + BW + 0.3  # the bracket around the held-out column
-XM = XB + 1.05  # the "outcome" label
-X0, X1, Y0, Y1 = -1.4, XM + 2.3, -0.35, TOP + 1.25
-
-# ---------------------------------------------------------------- layout
-SCALE = 6.3 / 25.72  # inches per unit, as when the figure was 6.3 in wide, so blocks and fonts keep their size
-W = SCALE * (X1 - X0)
-H = W * (Y1 - Y0) / (X1 - X0) + 0.12
-fig = plt.figure(figsize=(W, H))
-bg = fig.add_axes([0, 0, 1, 1], zorder=-5)
-bg.set_axis_off(); bg.set_xlim(0, 1); bg.set_ylim(0, 1)
-L, R, PB, PT = 0.015, 0.985, 0.02, 0.98
-bg.add_patch(FancyBboxPatch((L, PB), R - L, PT - PB, transform=fig.transFigure,
-             boxstyle="round,pad=0,rounding_size=0.02", fc=tint(MUTED, 0.08),
-             ec=tint(MUTED, 0.30), lw=0.8, mutation_aspect=W / H))
-ax = fig.add_axes([L + 0.01, PB + 0.02, R - L - 0.02, PT - PB - 0.04])
-ax.set_axis_off()
-ax.set_xlim(X0, X1)
-ax.set_ylim(Y0, Y1)
-ax.set_aspect("equal")
-
-# ---------------------------------------------------------------- the grid: fold r holds out group r
-for r in range(K):
+def card_folds(card):
+    """Ten folds by ten groups, the held-out group of each fold red; group numbers above, fold numbers left."""
+    K, bw, bh, gx, gy = 10, 0.122, 0.060, 0.016, 0.020
+    a0, btop = 0.30, CH - 0.17
+    for r in range(K):
+        b = btop - (r + 1) * bh - r * gy
+        for k in range(K):
+            card.ax.add_patch(Rectangle(card.pt(a0 + k * (bw + gx), b), bw, bh, fc=HELD if k == r else FIT,
+                                        ec="none", zorder=4))
+        card.text(a0 - 0.06, b + bh / 2, f"{r + 1}", ha="right", fontsize=5.5)
     for k in range(K):
-        ax.add_patch(Rectangle((k * (BW + GX), yrow(r)), BW, BH, fc=HELD if k == r else FIT, ec="none"))
-    ax.text(-0.3, yrow(r) + BH / 2, f"{r + 1}", ha="right", va="center", fontsize=8, color=INK2)
-for k in range(K):
-    ax.text(k * (BW + GX) + BW / 2, TOP + 0.15, f"{k + 1}", ha="center", va="bottom", fontsize=8, color=INK2)
-ax.text(-0.3, TOP + 0.15, "fold", ha="right", va="bottom", fontsize=8, color=MUTED)
-ax.text(GRID_W / 2, TOP + 0.75, "group", ha="center", va="bottom", fontsize=9, color=INK2)
+        card.text(a0 + k * (bw + gx) + bw / 2, btop + 0.06, f"{k + 1}", fontsize=5.5)
+    card.text(a0 - 0.06, btop + 0.06, "fold", ha="right", fontsize=5.5, color=MUTED)
+    # the repeats, under the grid
+    card.text(a0 + (K * (bw + gx) - gx) / 2, 0.09, r"repeated $50$ times", fontsize=6)
 
-# ---------------------------------------------------------------- held-out risks of each fold, gathered
-for r in range(K):
-    yc = yrow(r) + BH / 2
-    ax.annotate("", xy=(COL_X - 0.15, yc), xytext=(GRID_W + 0.2, yc), arrowprops=ARROW)
-    ax.add_patch(Rectangle((COL_X, yrow(r)), BW, BH, fc=HELD, ec="none"))
-ax.text(COL_X + BW / 2, TOP + 0.75, "held out", ha="center", va="bottom", fontsize=9, color=INK2)
 
-# ---------------------------------------------------------------- bracket to the outcome
-ax.plot([XB - 0.15, XB, XB, XB - 0.15], [YLO, YLO, TOP, TOP], **LINE)
-ym = (YLO + TOP) / 2
-ax.annotate("", xy=(XM - 0.25, ym), xytext=(XB, ym), arrowprops=ARROW)
-ax.text(XM, ym, "outcome", ha="left", va="center", fontsize=8, color=INK2)
+def card_risks(card, sc, rng):
+    """The binary outcome (1 above 0), each with its held-out risks as red dots on a 0-1 axis."""
+    a_art, a_ax0, a_ax1 = (0.04, 0.56), 0.74, card.w - 0.08
+    rows = ((0.60, 1.0, "1", rng.beta(4, 5, 14)), (0.12, 0.0, "0", rng.beta(2, 7, 24)))
+    for b0, amount, lab, risks in rows:
+        b1 = b0 + 0.40
+        mo.plaque_artery(card, (a_art[0], b0, a_art[1], b1), sc, 8.0, 18.0, amount=amount)
+        card.text(a_art[1] + 0.06, (b0 + b1) / 2, lab, color=INK)
+        bm = (b0 + b1) / 2 - 0.06
+        x = a_ax0 + risks * (a_ax1 - a_ax0)
+        y = bm + 0.05 + rng.uniform(-0.035, 0.035, len(risks))
+        card.ax.scatter(*card.M.transform(np.c_[x, y]).T, s=4, color=HELD, lw=0, alpha=0.85, zorder=6)
+        card.ax.plot(*np.array([card.pt(a_ax0, bm), card.pt(a_ax1, bm)]).T, color=INK2, lw=0.5, zorder=5)
+        for v, s in ((0, "0"), (1, "1")):
+            a = a_ax0 + v * (a_ax1 - a_ax0)
+            card.ax.plot(*np.array([card.pt(a, bm), card.pt(a, bm - 0.025)]).T, color=INK2, lw=0.5, zorder=5)
+            card.text(a, bm - 0.08, s, fontsize=5.5)
+    card.text((a_ax0 + a_ax1) / 2, 0.06, "risk", fontsize=6)
 
-out = Path(__file__).with_suffix("")
-fig.savefig(f"{out}.pdf")
-fig.savefig(f"{out}.png", dpi=200)
+
+def card_measures(card):
+    """C-statistic (ROC), calibration and Brier score; base grey, extended black."""
+    ax, pw, b0 = card.ax, 0.40, 0.30
+    xs = (0.08, 0.08 + pw + 0.10, 0.08 + 2 * (pw + 0.10))
+    t = np.linspace(0, 1, 60)
+    # ROC
+    T = card.region((xs[0], b0, xs[0] + pw, b0 + pw), (0, 0), (1, 1))
+    ax.plot(t, t, color=MUTED, lw=0.5, ls=(0, (2, 1.5)), zorder=6, transform=T)
+    ax.plot(t, t ** 0.55, color=BASE, lw=0.9, zorder=6, transform=T)
+    ax.plot(t, t ** 0.42, color=EXT, lw=0.9, zorder=6, transform=T)
+    mo.axes_lines(ax, T, 0, 1, 0, 1)
+    # calibration
+    T = card.region((xs[1], b0, xs[1] + pw, b0 + pw), (0, 0), (1, 1))
+    ax.plot(t, t, color=MUTED, lw=0.5, ls=(0, (2, 1.5)), zorder=6, transform=T)
+    p = np.linspace(0.1, 0.9, 6)
+    ax.plot(p, 0.08 + 0.55 * p + 0.25 * p ** 2, "o-", ms=2.0, lw=0.6, color=BASE, zorder=6, transform=T)
+    ax.plot(p, p + 0.03 * np.sin(6 * p), "o-", ms=2.0, lw=0.6, color=EXT, zorder=7, transform=T)
+    mo.axes_lines(ax, T, 0, 1, 0, 1)
+    # Brier score
+    T = card.region((xs[2], b0, xs[2] + pw, b0 + pw), (0, 0), (1, 1))
+    for x, h, c in ((0.3, 0.75, BASE), (0.7, 0.55, EXT)):
+        ax.add_patch(Rectangle((x - 0.13, 0), 0.26, h, fc=c, ec="none", zorder=6, transform=T))
+    mo.axes_lines(ax, T, 0, 1, 0, 1)
+    for x, s in zip(xs, ("C-statistic", "calibration", "Brier score")):
+        card.text(x + pw / 2, b0 - 0.10, s, fontsize=6)
+    # the key: base grey, extended black
+    for k, (c, s) in enumerate(((BASE, "base"), (EXT, "extended"))):
+        a = 0.40 + k * 0.52
+        ax.plot(*np.array([card.pt(a, CH - 0.17), card.pt(a + 0.12, CH - 0.17)]).T, color=c, lw=1.0, zorder=6)
+        card.text(a + 0.16, CH - 0.17, s, ha="left", fontsize=6)
+
+
+def main():
+    sc = mo.Scan(mo.SCAN_ID)
+    rng = np.random.default_rng(5)
+    fig = plt.figure(figsize=(W, H))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_axis_off(); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.set_aspect("equal")
+    x = (W - sum(CW) - GAP * (len(CW) - 1)) / 2
+    cards = []
+    for w, head in zip(CW, STAGES):
+        c = Card(ax, x, Y0, w)
+        c.draw(head)
+        cards.append(c)
+        x += w + GAP
+    card_folds(cards[0])
+    card_risks(cards[1], sc, rng)
+    card_measures(cards[2])
+    out = Path(__file__).with_suffix("")
+    fig.savefig(f"{out}.pdf", dpi=400)
+    fig.savefig(f"{out}.png", dpi=250)
+    plt.close(fig)
+    print(f"wrote {out.name}.{{pdf,png}}")
+
+
+if __name__ == "__main__":
+    main()

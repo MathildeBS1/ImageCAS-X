@@ -1,3 +1,10 @@
+% 2026-12-06 (user: "more concise and easier to understand"): stage (3) "assessment of how reliably the features are
+%   measured, by comparison with" -> "a check of the features' reliability against"; stage (4) names the cohort first
+%   ("models in participants who were plaque-free at baseline, which test ... and estimate ..."). Then (user): stage (3)
+%   "an indirect reliability check of the features against Medis and known groups" (indirect: Medis is no ground truth).
+% 2026-12-06 (user: "easier to understand"): opener shortened; stage (3) says what reliability means and what the
+%   known groups are; stage (4) says what the models do (test the association beyond the risk factors, estimate the
+%   added prediction) instead of "with their tests and cross-validation"; stage (5) "refits".
 % 2026-12-06 (user): stage (2) "definition" -> "quantification of the geometry by three features"
 %   (sec:method-features computes them from the CoronaryExplorer output).
 % 2026-12-05 (user): stage (4) three models (the curvature profile model is a main model); stage (5) the secondary
@@ -34,11 +41,20 @@
 \chapter{Methodology}
 \label{ch:methodology}
 
-The methodology followed in this thesis is summarized in Figure~\ref{fig:method-overview} and consists of five main stages:
-(1) extraction of the coronary centerlines and lumen surface from all baseline scans with CoronaryExplorer;
+The methodology consists of five stages (Figure~\ref{fig:method-overview}):
+(1) extraction of the coronary centerlines and lumen surface from each baseline scan with CoronaryExplorer;
 (2) quantification of the geometry by three features: the LM bifurcation angle, the LAD/LCx asymmetry and the curvature;
-(3) assessment of the reliability of the features, by comparison with Medis as a reference and between known groups;
-(4) the three statistical models relating the geometric features to incident obstructive coronary plaque in the plaque-free baseline cohort, with their tests and cross-validation;
-and (5) a secondary analysis of the same models in participants with plaque at baseline.
+(3) an indirect reliability check of the features against Medis and known groups;
+(4) three statistical models in participants who were plaque-free at baseline, which test whether the features are associated with incident obstructive coronary plaque beyond the established risk factors and estimate how much they add to its prediction;
+and (5) a secondary analysis that refits the three models in participants with plaque at baseline.
 
-\clarify{overview figure of the five stages (label fig:method-overview).}
+% 2026-12-06 (user): caption shortened and [t] -> [!hb] so the figure fits on the chapter's first page (a top float
+%   is not allowed on a \chapter page).
+% Figure from figures/method_overview_figure.py (2026-12-06, user: "put it in methodology"). Arteries from the public
+%   ImageCAS-X scan 195; the dots, odds ratios, ROC curves and plaques are made up. No CGPS data.
+\begin{figure}[!hb]
+  \centering
+  \includegraphics[width=\textwidth]{content/methodology/figures/method_overview_figure.pdf}
+  \caption{The five stages of the methodology. In stage 4, the risk factors and features at baseline are related to whether a participant has obstructive plaque 10 years later (1) or not (0). Stage 5 refits the same models in participants with plaque at baseline and sets their odds ratios (black) beside those of the plaque-free cohort (grey). The arteries come from a public scan; all other values are made up.}
+  \label{fig:method-overview}
+\end{figure}

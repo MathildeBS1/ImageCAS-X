@@ -1,0 +1,61 @@
+% 2026-12-05 (user: "the thesis appendix is too long"): app:mundlak retired to
+%   outdated/thesis_retired/appendix/mundlak_2026-12-05.tex; its pointer here dropped and its one remaining point
+%   (measurement error pulls the within OR towards one) added as the last sentence of the Mundlak section.
+% 2026-12-05 (user: "My only secondary models will be using the cohort with people already having plaque ... move all
+%   other secondary models and questions to appendix"; plan golden-hugging-diffie): the Mundlak split moved here from
+%   Methods sec:method-sensitivity (paragraph unchanged; tab:method-secondary -> tab:app-secondary with all three rows);
+%   opener no longer points to sec:method-sensitivity (label removed); "further analyses" since the Methods secondary
+%   analysis is now the plaque-at-baseline cohort (sec:method-secondary). Results todonote moved here from Results
+%   sec:results-sensitivity. Placed before app:mundlak in main.tex.
+% Appendix: further secondary analyses (app:secondary). Created 2026-12-01 (user: "move curvature x artery and Angle x
+%   signed asymmetry to appendix"), after a review of how many tests the thesis reports: the main text keeps the two
+%   main LR tests, the mild-or-worse sensitivity analysis and the Mundlak split (sec:method-sensitivity,
+%   tab:method-secondary); these two analyses moved here with their text unchanged apart from the opening sentence.
+% Code: s06_association_prediction.py (models) (curvature x artery: --by artery, default; --by segment fits the
+%   nine-slope version; angle x signed a: the fourth analysis of the secondary set). Checked on simulated data only.
+% Angle x signed a: decided 2026-11-30 (root CLAUDE.md, Geometry features), outcome not yet seen; source
+%   garcha2025sensitivity p. 7, whose ratio definition differs between p. 2 and p. 7, so no direction is compared.
+% Open (supervisor, 2026-11-30): per artery or per segment for the curvature term; the \clarify stays.
+\chapter{Further Analyses}
+\label{app:secondary}
+
+The three analyses below were fitted in the study cohort, and each changes one part of a main model and keeps the rest (Table~\ref{tab:app-secondary}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{The further analyses, each a change to a main model in the study cohort.}
+  \label{tab:app-secondary}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.2cm}}
+    \toprule
+    Analysis & Model & Change from the main model & Reported \\
+    \midrule
+    Mundlak split & Curvature & Curvature split into the participant mean and each segment's deviation from it & Two odds ratios per SD \\
+    Curvature per artery & Curvature & One curvature term per artery & Three odds ratios per SD \\
+    Angle and signed asymmetry & Bifurcation & Signed asymmetry and its product with the angle added & Likelihood ratio test with $q = 2$, two odds ratios \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Mundlak Split}
+\label{app:secondary-mundlak}
+
+To separate the two comparisons of the curvature model (Section~\ref{sec:method-test}), its standardised curvature $\tilde{\kappa}_{ij}$ (Eq.~\eqref{eq:method-lp}) was split into two terms, referred to as the Mundlak split.
+The first is the mean $m_i$ of $\tilde{\kappa}_{ij}$ over the segments of participant $i$, and the second is the deviation $d_{ij} = \tilde{\kappa}_{ij} - m_i$ of segment $j$ from this mean, so that $\tilde{\kappa}_{ij} = m_i + d_{ij}$.
+The odds ratio of $m_i$ compares participants, and the odds ratio of $d_{ij}$ compares segments of the same participant.
+Both were reported per within-segment SD of curvature with 95\% confidence intervals as descriptive estimates.
+Random error in the curvature of a segment is partly averaged out in the mean but enters the deviation in full, so it may pull the odds ratio of $d_{ij}$ further towards one than that of $m_i$.
+\todonote{Results: the two odds ratios with 95\% CI; the three odds ratios of curvature per artery; the test and odds ratios of the angle and signed asymmetry.}
+
+\section{Curvature per Artery}
+\label{app:secondary-artery}
+
+To examine whether the association of curvature differs between the arteries, the single curvature term of the extended curvature model (Eq.~\eqref{eq:method-lp}) was replaced by one term per artery.
+This gives curvature its own odds ratio in the LAD, the LCx and the RCA, and the three were reported per SD with 95\% confidence intervals as descriptive estimates.
+\clarify{Should curvature get its own odds ratio in each of the nine segments instead of each artery? Per artery is used for now, since the distal segments are expected to have few events.}
+
+\section{Angle and Signed Asymmetry}
+\label{app:secondary-angle}
+
+To examine whether the association of the angle depends on which of the LAD and the LCx is wider, a second extended bifurcation model (Eq.~\eqref{eq:method-lp-bif}) added the signed asymmetry $a_i$ and its product with the angle.
+The product allows the odds ratio of the angle to change sign between a wider LCx and a wider LAD.
+The two terms were tested together against the extended model by a two-sided likelihood ratio test with $q = 2$ and reported as odds ratios with 95\% confidence intervals.

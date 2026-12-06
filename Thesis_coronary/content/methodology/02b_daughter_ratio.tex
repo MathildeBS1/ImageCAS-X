@@ -199,6 +199,8 @@
 % 2026-11-20 (user: "make this a note for me to remember, not text in the thesis"): the |a| reason and the
 %   missing rules moved out of the body into one \todonote, in the user's wording ("so the logarithm and |a|").
 %   Until they are written back, the section does not state why |a| is used or when a is missing.
+% 2026-12-06 (user: minimal edits from the Methods detail audit): the triangle-fan area (centroid c, triangles with
+%   neighbouring p_i, p_i+1) replaced by "The area A enclosed by the contour was then computed" (code-level detail).
 % 2026-11-25 (user): opener says why Garcha is named (the feature follows their study, where the diameters were
 %   set in simulated trees) and why a measurement method was needed (CCTA scans). Reinstates the "developed for
 %   this thesis" sentence cut on 2026-11-20, now as "combining different published approaches". Garcha checked
@@ -210,7 +212,7 @@ The second feature describes the asymmetry between the lumen diameters of the LA
 
 The diameter of each artery was estimated using the same method as Medrano-Gracia et al.\ \cite{medranogracia2016atlas}.
 First, the mesh was cut with a plane perpendicular to the centerline. The plane crosses the edges of the mesh at a series of points $p_i$, which together form a polygon-shaped contour.
-The area $A$ was then found by summing the areas of the triangles formed by the centroid $c$ and each pair of neighbouring points $p_i$ and $p_{i+1}$. The centroid is the average position of the contour points.
+The area $A$ enclosed by the contour was then computed.
 The area-equivalent diameter was calculated:
 \begin{equation}
   D = 2 \sqrt{A / \pi} .

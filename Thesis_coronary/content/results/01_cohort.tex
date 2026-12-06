@@ -76,6 +76,14 @@
 % CHECK: why a few participants have no tracer centerlines (dominance_check.md: 1,074 of 1,077 have them).
 % OPEN: whether the miss rate of the segment division (sec:method-split-validation, label without text in
 %   Methods 04) is still reported here.
+% 2026-12-06 (user): sec:results-missing and tab:results-missing back in Results from Appendix app:missing-values
+%   (appendix/missing_values.tex retired to outdated/thesis_retired/appendix/), to show how many were left out and
+%   whether they developed obstructive plaque disproportionately. The table gained reason rows (n only) and the pLAD
+%   and mLAD curvature profile rows, all \mock{}. Reasons follow the code: angle as helpers.angle_with_reason;
+%   asymmetry "angle missing" and "a cut without a cross-section" ("no lumen surface" counted under the cut row);
+%   curvature "artery missing" and "fewer than two profile points". TO DO in s04_statistical_model.py cohort: count
+%   the curvature reasons in segments over the nine (now participants per artery); profile rows need the profile code.
+%   CAREFUL when refilling: counts 1-4 shown as <5 (MIN_CELL). "could did so" fixed to "did so".
 \section{Study Cohort}
 \label{sec:results-cohort}
 
@@ -133,10 +141,62 @@ The bifurcation model held the 796 participants with both the bifurcation angle 
 \end{figure}
 \FloatBarrier
 
+\subsection{Missing Values}
+\label{sec:results-missing}
+
+Of the 966 participants, 115 had no bifurcation angle and 170 no LAD/LCx asymmetry, and between 25 and 223 per segment had no curvature (Table~\ref{tab:results-missing}).
 \clarify{The directions below were read with the any-grade outcome; check them against the rerun.}
 Participants whose LAD/LCx asymmetry could not be computed developed obstructive plaque in the proximal LAD or LCx about as often as the others.
-Participants with no bifurcation angle could did so less often.
-For curvature, segments that could not be measured developed obstructive plaque less often in the proximal and mid LAD and the proximal LCx, and more often in the distal RCA (Appendix~\ref{app:missing-values}).
+Participants with no bifurcation angle did so less often.
+For curvature, segments that could not be measured developed obstructive plaque less often in the proximal and mid LAD and the proximal LCx, and more often in the distal RCA.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Participants and segments with a geometric feature missing or available, the reasons a value was missing, and the number that developed obstructive plaque in each group. For the bifurcation angle and the LAD/LCx asymmetry, this means obstructive plaque in the proximal LAD or LCx; for curvature and the curvature profiles, obstructive plaque in the same segment.}
+  \label{tab:results-missing}
+  \footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lrcc@{}}
+    \toprule
+    & & \multicolumn{2}{c}{Developed obstructive plaque, $n$ (\%)} \\
+    \cmidrule(l){3-4}
+    & Missing, $n$ & Missing & Available \\
+    \midrule
+    Bifurcation angle & 115 & \mock{[n]} & \mock{[n]} \\
+    \quad No left main label & \mock{[n]} & & \\
+    \quad LAD or LCx missing & \mock{[n]} & & \\
+    \quad No shared point, or an artery under 10\,mm & \mock{[n]} & & \\
+    \addlinespace
+    LAD/LCx asymmetry & 170 & \mock{[n]} & \mock{[n]} \\
+    \quad Bifurcation angle missing & \mock{[n]} & & \\
+    \quad A cut without a diameter & \mock{[n]} & & \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\emph{Curvature, reasons over the nine segments}} \\
+    \quad Artery missing & \mock{[n]} & & \\
+    \quad Fewer than two profile points & \mock{[n]} & & \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\emph{Curvature}} \\
+    \quad Proximal LAD & 85 & \mock{[n]} & \mock{[n]} \\
+    \quad Mid LAD & 43 & \mock{[n]} & \mock{[n]} \\
+    \quad Distal LAD & 49 & \mock{[n]} & \mock{[n]} \\
+    \quad Proximal LCx & 223 & \mock{[n]} & \mock{[n]} \\
+    \quad Mid LCx & 129 & \mock{[n]} & \mock{[n]} \\
+    \quad Distal LCx & 173 & \mock{[n]} & \mock{[n]} \\
+    \quad Proximal RCA & 39 & \mock{[n]} & \mock{[n]} \\
+    \quad Mid RCA & 25 & \mock{[n]} & \mock{[n]} \\
+    \quad Distal RCA & 44 & \mock{[n]} & \mock{[n]} \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\emph{Curvature profile}} \\
+    \quad Proximal LAD & \mock{[n]} & \mock{[n]} & \mock{[n]} \\
+    \qquad Curvature missing & \mock{[n]} & & \\
+    \qquad Under 10\,mm or fewer than five profile points & \mock{[n]} & & \\
+    \quad Mid LAD & \mock{[n]} & \mock{[n]} & \mock{[n]} \\
+    \qquad Curvature missing & \mock{[n]} & & \\
+    \qquad Under 10\,mm or fewer than five profile points & \mock{[n]} & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\FloatBarrier
 
 \subsection{Where Obstructive Plaque Developed}
 \label{sec:results-location}
@@ -167,7 +227,7 @@ Average curvature was highest in the distal LAD and the LCx, and lowest in the m
 
 \begin{table}[!htb]
   \centering
-  \caption{Distribution of the geometric features in the 966 participants of the analysed cohort. Curvature in degrees per mm, the angle in degrees; $a = \ln(D_{\mathrm{LCx}}/D_{\mathrm{LAD}})$. The missing values are in Appendix~\ref{app:missing-values}.}
+  \caption{Distribution of the geometric features in the 966 participants of the analysed cohort. Curvature in degrees per mm, the angle in degrees; $a = \ln(D_{\mathrm{LCx}}/D_{\mathrm{LAD}})$. The missing values are in Section~\ref{sec:results-missing}.}
   \label{tab:results-features}
   \footnotesize
   \setlength{\tabcolsep}{4pt}

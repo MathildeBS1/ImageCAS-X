@@ -55,6 +55,9 @@ S = SCHEMES[NAME]
 INK, INK2, MUTED, GRID, SURF = S["ink"], S["ink2"], S["muted"], S["grid"], S["surf"]
 SERIES, SHADOW, FILLS, PALETTE = S["series"], S["shadow"], S["fills"], S["palette"]
 RED = S["red"]  # one meaning only: the not-yet-known follow-up tree of the Introduction figures (2026-12-02, user)
+# DTU corporate red (dtured in setup/dtustyle.tex), the same in every scheme: frames and head bars of the Methods
+# overview (2026-12-06, user) and the cover image; never a data colour
+DTU_RED = "#990000"
 
 # Named roles for the explanatory illustrations of the Technical Background (content/technical/figures/illus_*.py).
 ROLES = dict(main=SERIES[2], second=SERIES[1], third=PALETTE[2], neutral=MUTED, text=INK, text2=INK2,

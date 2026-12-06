@@ -18,6 +18,7 @@
 %   eq:tech-fpca-mode moved to technical_logit/04_fpca.tex; the optimality sentence (wang p. 9) moved to Shapes and
 %   Scores; the flat-mean sentence kept (wang p. 28). Full earlier text:
 %   outdated/thesis_retired/appendix/fpca_details_before_trim_2026-12-05.tex.
+% 2026-12-06: "the two components" -> "the $K$ components" (K = 3 since 2026-12-06).
 % Notation: x_i(t), N, t and u in [0, 1], mu, Gamma, phi_k, lambda_k, xi_ik, K, alpha.
 
 \chapter{Details of Functional Principal Component Analysis}
@@ -59,7 +60,7 @@ Functions with the same peak at different positions give a flat mean that resemb
 
 This section gives the details of the curvature profile model of Section~\ref{sec:method-fpca}.
 
-To check the stability of the two components, each component of the full sample was compared with the most similar component of each bootstrap sample by the absolute cosine between the two shapes over the 50 positions.
+To check the stability of the $K$ components, each component of the full sample was compared with the most similar component of each bootstrap sample by the absolute cosine between the two shapes over the 50 positions.
 The cosine is 1 when the two shapes agree up to their sign.
 A component counted as stable when the median of this value over the 200 samples was at least 0.9.
 The sign of each eigenfunction was fixed so that its value at the start of the segment was positive.

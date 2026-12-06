@@ -1,3 +1,6 @@
+% 2026-12-06 (user: minimal edits from the Methods detail audit): the three inclusion sentences of
+%   sec:method-covariates merged into one with the pointer to sec:results-missing (per-model rules there); the
+%   quadrature sentence folded into the random-intercept sentence, the 30 nodes now only in app:model-fitting.
 % 2026-12-05 (user: "the thesis appendix is too long"): Appendix app:glmm retired to
 %   outdated/thesis_retired/appendix/mixed_model_details_2026-12-05.tex; the quadrature pointer now goes to
 %   sec:tech-glmm-likelihood only.
@@ -182,7 +185,7 @@
 %   undefined fig:method-segments. Missing-angle half of the curvature \clarify dropped (bifurcation model now
 %   uses complete cases). Covariate table + lead-in moved from Curvature Model to the end of sec:method-covariates
 %   (applies to both models). "fit(s)" -> "model(s)" for base/extended throughout the chapter and table.
-%   STILL UNDEFINED: sec:app-split.
+%   sec:app-split defined again in appendix/method_details.tex (2026-12-06).
 % 2026-11-23 (user: "why is cross validation so late ... yes"): in Added Predictive Value the cross-validation
 %   (sec:method-cv) moved up to follow the opener, so "held-out participant" and the measures read after it. The
 %   50-repeat sentence and its \clarify stay after the measures they summarise. "this risk" -> "the risk of plaque".
@@ -340,25 +343,21 @@ Taking them from SCORE2 fixed the set in advance by an external source, and each
 The factors and the geometric features were divided by their SD, so that their odds ratios are per SD and can be compared between covariates measured in different units (Section~\ref{sec:tech-glmi-odds}).
 For curvature, the mean and SD were taken over the participants separately for each segment, so a standardised curvature of one marks a segment one SD more curved than the same segment in the other participants.
 The risk of developing obstructive plaque grows with the time between the two scans, so the follow-up time entered as its logarithm with a coefficient $\gamma$ estimated from the data (Section~\ref{sec:tech-glmi-odds}).
-The bifurcation model required the angle, the asymmetry and a graded outcome in both the proximal LAD and LCx, and the curvature model used each segment with a curvature value and a graded outcome (Appendix~\ref{app:missing-values}).
+Participants without CoronaryExplorer output, a risk factor or the follow-up time were left out, and each model used the participants or segments with its geometric features and a graded outcome in the segments of its outcome (Section~\ref{sec:results-missing}).
 The covariates of the three models are summarised in Table~\ref{tab:method-covariates}.
 
 \begin{table}[htbp]
   \centering
-  \caption{Summary of the covariates of the bifurcation, the curvature and the curvature profile model, including the level at which each is measured, the form in which it entered and the models that held it.}
+  \caption{Covariates of the base model of each of the three models and the geometric features added in its extended model. Each base model held the covariates of the first row and those of its own row. Continuous covariates entered per SD, and sex and current smoking as yes or no.}
   \label{tab:method-covariates}
-  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.5cm}}
+  \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.2cm}}
     \toprule
-    Covariate & Level & Form & Model \\
+    Model & Base model & Added in the extended model \\
     \midrule
-    Age, systolic blood pressure, total and HDL cholesterol & participant & linear, per SD & all models \\
-    Sex, current smoking & participant & yes or no & all models \\
-    Follow-up time & participant & logarithm & all models \\
-    Bifurcation angle & participant & linear, per SD & bifurcation, extended \\
-    LAD/LCx asymmetry & participant & absolute value, per SD & bifurcation, extended \\
-    Segment & segment & nine intercepts & curvature \\
-    Curvature & segment & linear, per SD within segment & curvature, extended; profile, base \\
-    Curvature profile scores & segment & $K$ scores, per SD & profile, extended \\
+    All three & Age, sex, current smoking, systolic blood pressure, total and HDL cholesterol, log follow-up time & \\
+    Bifurcation & Intercept & Bifurcation angle, absolute LAD/LCx asymmetry \\
+    Curvature & Nine segment intercepts & Average curvature, per SD within segment \\
+    Curvature profile & Intercept, average curvature & $K$ profile scores \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -397,13 +396,12 @@ For segment $j$ of participant $i$, the extended curvature model had the linear 
 \end{equation}
 where $\alpha_j$ is the intercept of segment $j$, $\tilde{\kappa}_{ij}$ is the standardised average curvature $\bar\kappa$ of the segment (Eq.~\eqref{eq:method-tl}) and the other terms are those of Eq.~\eqref{eq:method-lp-bif}.
 The base model held 16 coefficients and the extended model 17.
-The nine segments of participant $i$ shared the random intercept $b_i$ (Section~\ref{sec:tech-random-intercept}), whose variance $\sigma_b^2$ was estimated with the coefficients.
-Since $b_i$ is not observed, the likelihood of each participant was averaged over its distribution by Gauss--Hermite quadrature with 30 nodes (Section~\ref{sec:tech-glmm-likelihood}).
+The nine segments of participant $i$ shared the random intercept $b_i$ (Section~\ref{sec:tech-random-intercept}), whose variance $\sigma_b^2$ was estimated with the coefficients by Gauss--Hermite quadrature (Section~\ref{sec:tech-glmm-likelihood}; Appendix~\ref{app:model-fitting}).
 
 \label{sec:method-split}%
 \label{sec:method-split-validation}%
 The curvature model was limited to the LAD, the LCx and the RCA, since they are the widest arteries apart from the LM and expected to be traced most reliably.
-The short and nearly straight LM was left out.
+The LM is short and nearly straight, so it is left out of the curvature model.
 
 To keep a local association from being diluted over the whole artery, curvature was averaged within each segment, the level at which the outcome was graded (Eq.~\eqref{eq:method-tl}).
 CoronaryExplorer labels whole arteries (Section~\ref{sec:method-tracer}), and the visual analysis does not record where one segment ends and the next begins.

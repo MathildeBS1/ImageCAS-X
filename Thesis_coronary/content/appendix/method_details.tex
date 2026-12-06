@@ -1,3 +1,13 @@
+% 2026-12-06 (user: "bring back the appendix"): section Division into Segments (sec:app-split, cited from
+%   04_statistical_model.tex) restored from outdated/thesis_retired/appendix/B_segment_split_details.tex and checked
+%   against helpers.landmark_cuts / split: CoronaryExplorer has branch labels (helpers.CODES) but no p/m/d labels, so
+%   label_cuts gives None and the landmark rule always applies. Long branches (MIN_BRANCH = 15 mm) only when the
+%   artery has no labelled branch of its kind (the retired "a missing landmark" was looser); LAD m/d then still at
+%   LAD_MD_FRAC. Added: PDA origin = first landmark beyond 0.3 L. RCA_ACUTE_FRAC = 0.67 is the Medis median
+%   (helpers.py comment, 2026-11-01); the source of LAD_MD_FRAC = 0.29 is not documented, so the caption claims the
+%   Medis median for 0.67 only. CHECK: confirm 0.29 (split_check run). Left out: the unfinished Medis contour
+%   check ([x] placeholders) and the Medis-label route (not used for CoronaryExplorer trees). Branch origins
+%   within 1 mm of the start are ignored in the code (not stated).
 % 2026-12-05 (user): Placement of the Bifurcation Point moved here from its own appendix chapter
 %   (bifurcation_point.tex, deleted) as the first section; label app:angle-origin kept. Its header notes:
 %   2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
@@ -88,6 +98,36 @@ The plane was perpendicular to the centerline between the points 1\,mm before an
 Of the closed contours that enclosed the centerline point, the smallest was used.
 Close to $O$, the two lumens have not yet separated, so a plane through one artery can cut a single contour around both.
 A cut therefore gave no diameter when its contour also enclosed the point where the centerline of the other artery crossed the plane, or when the artery ended before the cut.
+
+\section{Division into Segments}
+\label{sec:app-split}
+The curvature model uses the average curvature of each segment (Section~\ref{sec:method-split}).
+CoronaryExplorer labels the LAD, the LCx and the RCA and the side branches D1, D2, OM1, OM2 and the PDA, but not the proximal, mid and distal segments.
+The segment boundaries were therefore placed at the origins of these side branches, following the landmarks in Table~\ref{tab:app-segments}.
+The LAD and the LCx were measured from the bifurcation point $O$ and the RCA from its ostium.
+The PDA origin was taken as the first landmark branch beyond 0.3 of the RCA length.
+
+When an artery had no labelled side branch of its own kind, its side branches of at least 15\,mm took their place.
+Without such a branch, the boundaries were set by fixed fractions of the artery length.
+The LAD proximal--mid boundary was placed at 0.25 of the artery length.
+The LCx proximal--mid boundary was placed at one third of the length, and its mid--distal boundary half way between this boundary and the distal end.
+Without a PDA origin, the RCA ended at its distal end.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Landmarks of the proximal, mid and distal segments of the three arteries. Distances run along the centerline. The fraction 0.67 is the median position of the mid--distal boundary in the segment-labelled Medis centerlines. D1 and D2, first and second diagonal branch; OM1 and OM2, first and second obtuse marginal branch; PDA, posterior descending artery.}
+  \label{tab:app-segments}
+  \small
+  \begin{tabular}{lp{0.27\linewidth}p{0.27\linewidth}p{0.27\linewidth}}
+    \hline
+    Artery & Proximal & Mid & Distal \\
+    \hline
+    LAD & $O$ to the D1 origin & D1 origin to the D2 origin, or to 0.29 of the distance from D1 to the distal end & To the distal end \\
+    LCx & $O$ to the OM1 origin & OM1 origin to the OM2 origin & OM2 origin to the distal end \\
+    RCA & Ostium to half way to the acute margin & To the acute margin, at 0.67 of the distance from the ostium to the PDA origin & Acute margin to the PDA origin \\
+    \hline
+  \end{tabular}
+\end{table}
 
 \section{Pairs in the Comparison with Medis}
 \label{app:medis-pairs}

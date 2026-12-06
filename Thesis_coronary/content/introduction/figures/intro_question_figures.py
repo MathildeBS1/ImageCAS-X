@@ -295,8 +295,9 @@ def cylinder(ax, B, p0, p1, r, edge, n=90):
         ax.plot(q[:, 0], q[:, 1], color=edge, lw=0.7, zorder=6)
 
 
-def draw_bifurcation(fig, b2, H, sc):
-    """The close-up of the LM bifurcation in box b2."""
+def draw_bifurcation(fig, b2, H, sc, vcol=None):
+    """The close-up of the LM bifurcation in box b2; vcol, when given, replaces the proximal colours. Returns the axes,
+    the view and O."""
     (*_, Yl, sl), (*_, Yc, sx) = sc.art["LAD"], sc.art["CX"]
     O = Yl[0]
     theta = lm_angle((Yl, sl), (Yc, sx))
@@ -310,7 +311,7 @@ def draw_bifurcation(fig, b2, H, sc):
     B = facing(np.cross(ul, uc), ul + uc)
     c2, _ = project(B, O + 6 * (ul + uc) / 2)
     ax2 = view(fig, b2, H, c2[0], 12.5, bottom=0.01, top=0.01)
-    render(ax2, sc, sc.colours(show), B, centre=O, radius=16, lw=0.8)  # ends inside the drawing, no box to cut it
+    render(ax2, sc, sc.colours(show) if vcol is None else vcol, B, centre=O, radius=16, lw=0.8)  # ends inside the drawing, no box to cut it
 
     edge = darken(SERIES[0], 0.55)
     for Y, s, u, D in ((Yl, sl, ul, Dl), (Yc, sx, uc, Dc)):
@@ -342,6 +343,7 @@ def draw_bifurcation(fig, b2, H, sc):
         far = lm[np.argmax(np.linalg.norm(lm - O, axis=1))]
         P, off = beside(B, np.r_[[far], [O]], np.r_[0, np.linalg.norm(O - far)], 0, O + 30 * (ul + uc), 14)
         label(ax2, B, far, "LM", dx=off[0], dy=off[1], color=INK2, fontsize=9)
+    return ax2, B, O
 
 
 # ---------------------------------------------------------------- 2. average curvature
