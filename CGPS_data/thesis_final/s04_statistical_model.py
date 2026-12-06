@@ -61,7 +61,7 @@ progression_who_pooled.SCORE2_COLS, copied here so the model script is not impor
 The feature run is slow (meshes), so the feature rows are saved in --rows (cohort_features.csv, individual data,
 stays on the server) and --from-rows rebuilds the report from them and the sheets.
 
-Writes cohort_tables.md next to this script: aggregates only, counts 1-4 shown as <5 with their percentage kept
+Writes cohort_tables.md in results/: aggregates only, counts 1-4 shown as <5 with their percentage kept
 (user), means and SDs only from MIN_CELL values, medians and IQRs only from QUARTILE_MIN (cgps_stats).
 """
 
@@ -247,7 +247,7 @@ def main_cohort():
     ap = argparse.ArgumentParser(description=DOC_COHORT, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="run the synthetic checks")
     ap.add_argument("--limit", type=int, default=None, help="only the first N participants")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "cohort_tables.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "cohort_tables.md"))
     ap.add_argument("--rows", default=None, help="folder for the saved feature rows")
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="parallel participants (1: no pool)")
     ap.add_argument("--from-rows", action="store_true", help="report from the feature rows of an earlier run")

@@ -21,7 +21,8 @@ section script and keeps its options; its docstring is `DOC_<COMMAND>` in that s
 | `s07_secondary_plaque.py` | `sec:method-secondary` | `baseline` (`baseline_plaque_geometry.py`), `interval` (`baseline_interval_scan.py`); the refit of the section has no code yet |
 | `data_chapter.py` | Data chapter | `hoe10y_qc`, `centerline_qc`, `stats` (`cgps_stats.py`), `clean_count`, `clean_location`, `medis_match`, `medis_missing`, `contour_coverage` |
 
-The output files keep their names (`cohort_tables.md`, `medis_compare.md`, `association_models.md`, ...).
+The output files keep their names (`cohort_tables.md`, `medis_compare.md`, `association_models.md`, ...) and are
+written to `results/` by default (the `.md` reports and the figures copied down from the server; no script reads them).
 `progression_who_pooled.py` was retired, superseded by `s06_association_prediction.py models`.
 
 Server runs, e.g.:

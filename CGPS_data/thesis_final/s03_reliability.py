@@ -102,7 +102,7 @@ of agreement (bias +- 1.96 SD) and 95% intervals from a bootstrap over participa
 same pairs: mean and SD of each method, SD of the differences, consistency ICC(C,1) and absolute agreement ICC(A,1) (McGraw
 and Wong 1996), with bootstrap intervals over participants; for the asymmetry also abs(a), the model feature.
 
-Writes medis_compare.md next to this script (aggregates only: counts 1-4 hidden, statistics only from MIN_CELL
+Writes medis_compare.md in results/ (aggregates only: counts 1-4 hidden, statistics only from MIN_CELL
 pairs) and, in --rows (server only, contains study ids), the per-pair CSVs and Bland-Altman plots.
 """
 
@@ -837,7 +837,7 @@ def main_medis():
     ap.add_argument("--src", default=None, help="tracer folder (default tracer_io.TRACER_DIR)")
     ap.add_argument("--lumen", default=None, help="lumen prediction folder (default tracer_io.LUMEN_DIR)")
     ap.add_argument("--medis", default=None, help="Medis contour folder (default <ROOT>/<MEDIS_DIR>)")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "medis_compare.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "medis_compare.md"))
     ap.add_argument("--rows", default=None, help="folder for the per-pair CSVs and plots (server only)")
     ap.add_argument("--replot", action="store_true",
                     help="only redraw the Bland-Altman figures from the CSVs already in --rows (no tracer run)")
@@ -1544,7 +1544,7 @@ No FU scans and no plaque outcome are used (2026-11-25): FU enters only through 
 Plots (one dot per participant, allowed off the server: user, 2026-11-25), in the thesis colours, BL curvature by
 group with each panel's one-sided p: the tree average alone (hypertension_curvature_combined.png, main text) and
 the LAD, LCx and RCA side by side (hypertension_curvature_arteries.png, appendix), written to --rows (default <OUT_DIR>/hypertension_curvature). Writes
-hypertension_curvature.md next to this script: aggregates only, counts 1-4 shown as <5, statistics only from
+hypertension_curvature.md in results/: aggregates only, counts 1-4 shown as <5, statistics only from
 groups of MIN_CELL, medians only from QUARTILE_MIN (cgps_stats).
 """
 
@@ -1858,7 +1858,7 @@ def main_hypertension():
     ap.add_argument("--check", action="store_true", help="run the synthetic checks")
     ap.add_argument("--limit", type=int, default=None, help="only the first N participants")
     ap.add_argument("--boot", type=int, default=2000)
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "hypertension_curvature.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "hypertension_curvature.md"))
     ap.add_argument("--rows", default=None, help="folder for the plots")
     args = ap.parse_args()
     if args.check:
@@ -1918,7 +1918,7 @@ with each group's median and interquartile range, the line a = 0, and the one-si
 (expected > 0). One panel (2026-11-25); the D_LCx-against-D_LAD panel was dropped. With --cohort all the participants
 with plaque at baseline are hollow. Written to --rows (default <OUT_DIR>/dominance_check).
 
-Writes dominance_check.md next to this script: aggregates only, counts 1-4 shown as <5, statistics only from groups
+Writes dominance_check.md in results/: aggregates only, counts 1-4 shown as <5, statistics only from groups
 of MIN_CELL, medians only from QUARTILE_MIN (cgps_stats).
 """
 
@@ -2183,7 +2183,7 @@ def main_dominance():
     ap.add_argument("--cohort", choices=("clean", "all"), default="clean")
     ap.add_argument("--limit", type=int, default=None, help="only the first N participants")
     ap.add_argument("--boot", type=int, default=2000)
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "dominance_check.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "dominance_check.md"))
     ap.add_argument("--rows", default=None, help="folder for the plot and the saved rows")
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="parallel participants (1: no pool)")
     ap.add_argument("--from-rows", action="store_true", help="report and plot from the rows of an earlier run")

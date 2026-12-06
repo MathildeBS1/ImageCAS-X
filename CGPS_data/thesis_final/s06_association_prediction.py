@@ -91,7 +91,7 @@ Added predictive value (Methods sec:method-added-value; added 2026-11-30, user: 
   extended - base. Dropped 2026-12-01 (user, for simplicity): the C of each of the nine segments, the 2.5th and
   97.5th percentiles over repeats (fold-split variation, readable as a CI) and back-to-back risk histograms.
 
-Writes association_models.md next to this script: aggregates only, counts 1-4 shown as <5 (cgps_stats).
+Writes association_models.md in results/: aggregates only, counts 1-4 shown as <5 (cgps_stats).
 """
 
 
@@ -627,7 +627,7 @@ def main_models():
     ap = argparse.ArgumentParser(description=DOC_MODELS, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="simulated recovery and plumbing checks, no data")
     ap.add_argument("--rows", default=None, help="folder of the saved feature rows (cohort_tables --rows)")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "association_models.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "association_models.md"))
     ap.add_argument("--nodes", type=int, default=30)
     ap.add_argument("--folds", type=int, default=10, help="cross-validation folds (split by participant)")
     ap.add_argument("--repeats", type=int, default=50, help="cross-validation repeats; 0 skips it")

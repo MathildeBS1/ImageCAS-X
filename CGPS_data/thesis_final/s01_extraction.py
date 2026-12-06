@@ -125,7 +125,7 @@ def main_labels():
     ap.add_argument("--labels", action="store_true", help="write the code table tracer_labels.md")
     ap.add_argument("--src", default=helpers.TRACER_DIR)
     ap.add_argument("--n", type=int, default=None, help="only the first N participants")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "tracer_labels.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "tracer_labels.md"))
     args = ap.parse_args()
     if not args.labels:
         ap.print_help()
@@ -443,7 +443,7 @@ the points next to that of the Medis tree and, where a BL volume is found under 
 voxel and in world (RAS and LPS) mm. Without a volume, the tracer and Medis bounds alone show whether the two
 share a frame.
 Participants are printed as 1, 2, 3; no study_id leaves the server. Reads only the data; the printout is also
-written to tracer_probe.md next to this script (--out to change).
+written to tracer_probe.md in results/ (--out to change).
 """
 
 
@@ -500,7 +500,7 @@ def main_tracer_probe():
     ap = argparse.ArgumentParser(description=DOC_TRACER_PROBE, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", default=TRACER_DIR)
     ap.add_argument("--n", type=int, default=3)
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "tracer_probe.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "tracer_probe.md"))
     args = ap.parse_args()
     buf = io.StringIO()
     stdout = sys.stdout
@@ -603,7 +603,7 @@ and its own coronary_{left,right}_centerline[_ostium_pruned].vtk. Prints:
   keys and shapes, no values), the .ostia.json; whether the centerlines equal those of helpers.TRACER_DIR;
   and the frame: the distance from the Medis lumen ring points to the nearest lumen surface vertex.
 Participants are printed as 1, 2, 3; no study_id leaves the server. Reads only; the printout is also
-written to lumen_probe.md next to this script.
+written to lumen_probe.md in results/.
 """
 
 
@@ -763,7 +763,7 @@ def main_lumen_probe():
     ap.add_argument("--src", default=PRED_DIR)
     ap.add_argument("--medis", default=str(Path(helpers.ROOT) / helpers.MEDIS_DIR))
     ap.add_argument("--n", type=int, default=3)
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "lumen_probe.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "lumen_probe.md"))
     args = ap.parse_args()
     buf = io.StringIO()
     stdout = sys.stdout
@@ -881,7 +881,7 @@ Two parts, on the left _ostium_pruned file of every BL participant with both tra
      root branch (the LM), a point repeated as the first point of the LAD and LCx branches, a point inside a
      branch, or none of these; the raw code at O; and how many LM-coded points the LAD and LCx paths carry past O.
 Aggregate counts only (helpers.count hides 1-4); no study_id is printed. Server only (reads the tracer files).
-Output also written to bifurcation_point_probe.md next to this script (--out to change).
+Output also written to results/bifurcation_point_probe.md (--out to change).
 """
 
 
@@ -968,7 +968,7 @@ def main_bifurcation_point():
     ap = argparse.ArgumentParser(description=DOC_BIFURCATION_POINT, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", default=helpers.TRACER_DIR)
     ap.add_argument("--n", type=int, default=None, help="only the first N participants")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "bifurcation_point_probe.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "bifurcation_point_probe.md"))
     args = ap.parse_args()
 
     ids = sorted(helpers.tracer_ids(args.src), key=int)[: args.n]

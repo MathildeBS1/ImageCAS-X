@@ -137,7 +137,7 @@ Figures (PDF only in --rows, user 2026-12-05; aggregates only, no participant cu
 
 Feature rows and profiles (individual data) are saved in --rows (baseline_features.csv, profiles.csv,
 boundaries.csv; stay on the server); --from-rows rebuilds the report and figure from them. Writes
-baseline_plaque_geometry.md next to this script: aggregates only, counts 1-4 shown as <5 (cgps_stats), a mean only from
+baseline_plaque_geometry.md in results/: aggregates only, counts 1-4 shown as <5 (cgps_stats), a mean only from
 MIN_CELL values. The FPCA is fitted whatever the number of obstructive curves (user, 2026-12-05), but needs MIN_CELL
 curves in each group: fewer would let an eigenfunction show a single participant's curve (disclosure rule).
 """
@@ -893,7 +893,7 @@ def main_baseline():
     ap.add_argument("--limit", type=int, default=None, help="only the first N participants")
     ap.add_argument("--perm", type=int, default=2000, help="permutations of the group labels")
     ap.add_argument("--boot", type=int, default=500, help="bootstrap samples for the bands")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "baseline_plaque_geometry.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "baseline_plaque_geometry.md"))
     ap.add_argument("--rows", default=None, help="folder for the feature rows, profiles and figure")
     ap.add_argument("--ct-rows", default=None, help="folder of the saved cohort_tables feature rows")
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="parallel participants (1: no pool)")
@@ -985,7 +985,7 @@ landmark the segments are cut at), per group mean (SD) and the adjusted OR per S
 the six risk factors), since a boundary placed differently with plaque would shift bends between the segments by
 itself.
 
-Writes baseline_interval_scan.md and baseline_interval_scan_any.md next to this script (aggregates only, counts 1-4
+Writes baseline_interval_scan.md and baseline_interval_scan_any.md in results/ (aggregates only, counts 1-4
 as <5) and the heat maps baseline_interval_scan[_any].pdf in --rows: segments as rows, intervals as columns, colour
 -log10 p signed by the direction of the OR, hits outlined.
 """
@@ -1285,7 +1285,7 @@ def main_interval():
     ap.add_argument("--check", action="store_true", help="run the synthetic checks")
     ap.add_argument("--rows", default=None, help="the baseline_plaque_geometry folder (profiles.csv, boundaries.csv)")
     ap.add_argument("--min-length", type=float, default=helpers.MIN_LENGTH, help="shortest cut curve in mm (default 10)")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "baseline_interval_scan.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "baseline_interval_scan.md"))
     args = ap.parse_args()
     if args.check:
         check_interval()

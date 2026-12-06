@@ -105,7 +105,7 @@ participant, so aggregates), written as PDF and PNG to --rows:
   fpca_share_curves     3 x 3 panels (artery x component): the mean raw profile, and the mean raw profile of the
                         high-share participants with a positive and with a negative score.
 
-Writes curvature_covariates.md next to this script: aggregates only, counts 1-4 shown as <5, a mean or CI only for a
+Writes curvature_covariates.md in results/: aggregates only, counts 1-4 shown as <5, a mean or CI only for a
 group of MIN_CELL participants (cgps_stats).
 """
 
@@ -680,7 +680,7 @@ def main_covariates():
     ap = argparse.ArgumentParser(description=DOC_COVARIATES, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="run the synthetic checks")
     ap.add_argument("--limit", type=int, default=None, help="only the first N participants")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "curvature_covariates.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "curvature_covariates.md"))
     ap.add_argument("--rows", default=None, help="folder for the LAD grids and the figures")
     ap.add_argument("--ct-rows", default=None, help="folder of the saved cohort_tables feature rows")
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="parallel participants (1: no pool)")
@@ -765,7 +765,7 @@ stable and broad, and smooth only as much as needed for that; a smoothing SD at 
 profile little. The chosen set-up must then be written into Methods 05 (it now says uniform t, no smoothing, the
 proximal and mid LAD).
 
-Writes fpca_options.md next to this script (aggregates only, counts 1-4 as <5) and, per artery, a figure of the
+Writes fpca_options.md in results/ (aggregates only, counts 1-4 as <5) and, per artery, a figure of the
 eigenfunctions of the whole-artery set-ups (fpca_options_<artery>.pdf/.png in --rows; shapes only, no participant)
 and one of each segment's own FPCA at every smoothing level (fpca_segments_<artery>; added 2026-12-04, user).
 """
@@ -1147,7 +1147,7 @@ def main_fpca_options():
     ap.add_argument("--check", action="store_true", help="run the synthetic checks")
     ap.add_argument("--limit", type=int, default=None, help="only the first N participants")
     ap.add_argument("--boot", type=int, default=200, help="bootstrap samples for the stability (Methods 05: 200)")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "fpca_options.md"))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "fpca_options.md"))
     ap.add_argument("--rows", default=None, help="folder for the raw profiles and the figures")
     ap.add_argument("--ct-rows", default=None, help="folder of the saved cohort_tables feature rows")
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="parallel participants (1: no pool)")
@@ -1915,7 +1915,7 @@ Steps (the user's numbering), for the LAD (collect still reads the LAD, LCx and 
      q = 2. Group means with t 95% CI.
   10 not code: --diagnose prints the lines to record.
 
-Outputs next to this script (aggregates only, counts 1-4 as <5): registration_diagnostics.md, registration_analysis.md
+Outputs in results/ (aggregates only, counts 1-4 as <5): registration_diagnostics.md, registration_analysis.md
 and registration_analysis_any.md; figures (PDF) in --rows: registration_derivatives_<artery>, registration_similarity,
 registration_warps, registration_modes_<artery>[_any], registration_scores[_any]. Warps in --rows/warps.csv
 (individual, server only).
@@ -2702,7 +2702,7 @@ def main_registration():
     from helpers import OUT_DIR
 
     rows = Path(args.rows or Path(OUT_DIR) / "registration")
-    here = Path(__file__).resolve().parent
+    here = Path(__file__).resolve().parent / "results"
     play = not (args.collect or args.diagnose or args.analyse)  # no flags: collect if needed, then diagnose
     if args.collect or (play and not (rows / "centerlines.csv").exists()):
         bl, _ = helpers.cohort_sheets()
@@ -2753,7 +2753,7 @@ def main_registration():
 DOC_REGISTRATION_EXPLAINED = """A visual walk-through of s05_curvature_profile.py (registration) on made-up arteries: one page per step, drawn with the script's own
 functions, so the pictures show what the code does. Needs no data.
 
-    python CGPS_data/thesis_final/s05_curvature_profile.py registration_explained     # -> registration_explained.pdf next to this script
+    python CGPS_data/thesis_final/s05_curvature_profile.py registration_explained     # -> registration_explained.pdf in results/
 
 Written 2026-12-05 (user: "make a pdf explaining visually what the code does"). The arteries are the synthetic LADs of
 s05_curvature_profile.check_registration (one template seen through random warps h(s) = m s + p); the groups in the last page are planted.
@@ -3121,7 +3121,7 @@ def main_registration_explained():
     reg = register(cv, max_iter=30)
     win = window_table([c["prof"] for c in cv], reg["warps"])
     window = (np.ceil(win[1][1]), np.floor(win[1][2]))
-    out = HERE / "registration_explained.pdf"
+    out = HERE / "results" / "registration_explained.pdf"
     with PdfPages(out) as pdf:
         figs = [p_overview(plt), p_smoothing(plt, rng), p_similarity(plt, rng), p_iteration(plt, cv, reg),
                 p_window(plt, cv, reg, win)]
