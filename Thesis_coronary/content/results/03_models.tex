@@ -1,3 +1,9 @@
+% 2026-12-05 (user, plan golden-hugging-diffie): the curvature profile model is a main model, so the todonotes of
+%   results/04_curvature_fpca.tex moved here as a subsection after the curvature model (labels sec:results-fpca,
+%   -components, -plaque kept; file deleted). Secondary Analysis subsection (sec:results-sensitivity, curvature x artery)
+%   removed; its todonote is in Appendix app:secondary. Added-value todonote updated to the measures of
+%   sec:method-added-value (log loss and percentiles dropped there on 2026-12-01) and the three models.
+% 2026-12-04 (user): outcome -> incident obstructive coronary plaque; mild-or-worse sensitivity removed.
 % 2026-11-30 (user: "remove link choice and all cloglog"): logit link since 2026-11-30, so hazard ratio -> odds
 %   ratio (and cloglog -> logit) in the text of this file.
 % Results 03: association with incident coronary plaque (outline 2026-11-25, user). Mirrors sec:method-models.
@@ -8,7 +14,7 @@
 %   standardises with (over the participants of each model) against the SDs of tab:results-features (over the 966).
 % OPEN: the within-person C and the segment intercepts (root CLAUDE.md, the "where" read of the curvature
 %   model) are not described in Methods 04; add them there or leave them out here.
-\section{Association with Incident Coronary Plaque}
+\section{Association with Incident Obstructive Coronary Plaque}
 \label{sec:results-models}
 
 \subsection{Bifurcation Model}
@@ -19,10 +25,17 @@
 \label{sec:results-curvature}
 \todonote{Participants, segments and events; likelihood ratio test (1 df); odds ratio per SD of curvature with 95\% CI, with the size of 1 SD (SD within segment, so one value per segment, or a pointer to Table~\ref{tab:results-features}). Table of the risk-factor odds ratios of both models, base and extended. Source: \texttt{progression\_who\_pooled.py}.}
 
+\subsection{Curvature Profile Model}
+\label{sec:results-fpca}
+
+\subsubsection{Components of the Curvature Profile}
+\label{sec:results-fpca-components}
+\todonote{Curves per segment (pLAD, mLAD) after the 10\,mm and five-point rule; stability of the two components; FVE; modes of variation.}
+
+\subsubsection{Relation to Incident Obstructive Coronary Plaque}
+\label{sec:results-fpca-plaque}
+\todonote{Participants and events per segment; likelihood ratio test ($q = K$) per segment; odds ratio per SD of each score with 95\% CI; $\beta(t)$ along each segment with its band. Source: no code yet.}
+
 \subsection{Added Predictive Value}
 \label{sec:results-added-value}
-\todonote{Difference in C-statistic, calibration slope and intercept, Brier score and log loss (mean, 2.5th and 97.5th percentiles over 50 repeats); back-to-back histograms of the cross-validated risks.}
-
-\subsection{Secondary and Sensitivity Analyses}
-\label{sec:results-sensitivity}
-\todonote{Curvature $\times$ artery: three odds ratios per SD with 95\% CI. Both models refitted with the outcome restricted to mild or worse plaque.}
+\todonote{For each of the three models (the profile model per segment): C-statistic, calibration slope and intercept and Brier score of the base and the extended model (mean over 50 repeats), and the differences in C and Brier.}

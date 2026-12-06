@@ -1,5 +1,13 @@
-% LOGIT VERSION (side copy, 2026-11-28): copy of content/technical/03_prediction.tex with "hazard ratios" ->
-% "odds ratios"; otherwise unchanged (the measures do not depend on the link). Header of the original below.
+% Logit chapter (written 2026-11-28 as a copy of content/technical/03_prediction.tex with "hazard ratios" ->
+% "odds ratios"; input from content/background.tex since 2026-11-30). Header of the original below.
+% 2026-12-05 (review, reports/Technical background error check.md): calibration slope and intercept defined, since
+%   Methods 06 reports both and points here. Steyerberg Sec. 3 (re-read 2026-12-05): intercept a = "predictions are
+%   systematically too low or too high ('calibration-in-the-large')", slope b "should be 1". The intercept with the
+%   slope fixed at 1 is the code (association_models.calibration: logit(p) as an offset), uncited; "too extreme nor
+%   too moderate" is our reading of b below or above 1, uncited. Brier: "penalises confidently wrong risks the most"
+%   -> "penalises large differences more than small ones" (the Brier penalty is bounded; "the most" had no comparison).
+%   Then (user: "make the optional edits"): ties counted as one half in the C-statistic (standard definition,
+%   uncited); Brier 1/n -> 1/N over the N units, as N counts the functions in 04_fpca.tex.
 % Technical Background, section 3 of the chapter: predictive performance. Written 2026-11-28 after the
 % supervisor's notes (Thesis_coronary/statistical_guide.md: association and prediction are two questions;
 % prediction is judged out of sample). First a subsection at the end of 01_glm.tex, moved here the same
@@ -64,9 +72,10 @@ The LR test and the odds ratios show whether the covariates are associated with 
 This agreement is overestimated on the units the model was fitted to, so it is assessed by cross-validation, which predicts the risks of each fold from the model fitted to the other folds \cite[Sections~3 and~6]{steyerberg2010performance}. 
 
 Discrimination describes how well the predicted risks separate units with and without the event, and is summarised by the C-statistic.
-The C-statistic equals the area under the receiver operating characteristic (ROC) curve and is the probability that a randomly chosen unit with the event has a higher predicted risk than one without it \cite[Section~3, Table~1]{steyerberg2010performance}.
+The C-statistic equals the area under the receiver operating characteristic (ROC) curve and is the probability that a randomly chosen unit with the event has a higher predicted risk than one without it, with ties counted as one half \cite[Section~3, Table~1]{steyerberg2010performance}.
 
-Calibration describes how well the predicted risks agree with the observed event rates, and is summarised by a logistic regression of the outcome on the logit of the predicted risk \cite[Section~3]{steyerberg2010performance}.
+Calibration describes how well the predicted risks agree with the observed event rates, and is summarised by a logistic regression of the outcome on the logit of the predicted risk.
+Its slope, the calibration slope, is 1 when the risks are neither too extreme nor too moderate, and its intercept fitted with the slope fixed at 1, the calibration intercept, is 0 when the risks are neither too low nor too high on average \cite[Section~3]{steyerberg2010performance}.
 
-Overall performance is measured by the Brier score, which is the mean squared difference between the outcome and the predicted risk, $\frac{1}{n}\sum_i (y_i - p_i)^2$.
-Squaring the differences penalises confidently wrong risks the most, and the score reflects discrimination and calibration together \cite[Section~3, Table~1]{steyerberg2010performance}.
+Overall performance is measured by the Brier score, which is the mean squared difference between the outcome and the predicted risk, $\frac{1}{N}\sum_i (y_i - p_i)^2$ over the $N$ units.
+Squaring the differences penalises large differences more than small ones, and the score reflects discrimination and calibration together \cite[Section~3, Table~1]{steyerberg2010performance}.

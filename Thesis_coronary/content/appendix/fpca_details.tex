@@ -13,12 +13,17 @@
 %   PCA with the positions as variables; the phase-figure readings.
 % 2026-11-28 (user: "add the two equations" to the main text): eq:tech-fpca-score and eq:tech-fpca-kl moved
 %   back to sec:tech-fpca, labels kept; here they are referred to by Eq.~\eqref.
+% 2026-12-05 (user: "the thesis appendix is too long"): sections Rebuilding a Function (fig:tech-fpca-rebuild) and
+%   Modes of Variation (fig:tech-fpca-modes) cut, and the phase figure of Functions on a Grid with its two readings;
+%   eq:tech-fpca-mode moved to technical_logit/04_fpca.tex; the optimality sentence (wang p. 9) moved to Shapes and
+%   Scores; the flat-mean sentence kept (wang p. 28). Full earlier text:
+%   outdated/thesis_retired/appendix/fpca_details_before_trim_2026-12-05.tex.
 % Notation: x_i(t), N, t and u in [0, 1], mu, Gamma, phi_k, lambda_k, xi_ik, K, alpha.
 
 \chapter{Details of Functional Principal Component Analysis}
 \label{app:fpca}
 
-This appendix gives the mathematics behind the shapes, scores and modes of variation of Section~\ref{sec:tech-fpca}.
+This appendix gives the mathematics behind the shapes and scores of Section~\ref{sec:tech-fpca} and the settings of the curvature profile model.
 
 \section{Shapes and Scores}
 \label{app:fpca-shapes}
@@ -35,44 +40,7 @@ They are ordered by their eigenvalues, $\lambda_1 \ge \lambda_2 \ge \dots \ge 0$
 
 Across the functions, the scores on shape $k$ (Eq.~\eqref{eq:tech-fpca-score}) have variance $\lambda_k$ \cite{wang2016fda}.
 The FVE of the first $K$ components is therefore $\sum_{k=1}^{K} \lambda_k$ divided by the sum of all eigenvalues.
-
-\section{Rebuilding a Function}
-\label{app:fpca-rebuild}
-
-Figure~\ref{fig:tech-fpca-rebuild} rebuilds one simulated function by Eq.~\eqref{eq:tech-fpca-kl}.
-The mean alone misses it ($K = 0$).
-A score of $+0.75$ on the first shape lifts the whole function, and a score of $+0.31$ on the second raises its start and lowers its end.
-With three shapes, the rebuilt function follows the observed one closely (bottom).
-For a given $K$, no other set of $K$ shapes rebuilds the functions more closely on average \cite{wang2016fda}.
-
-\begin{figure}[tbp]
-  \centering
-  \includegraphics[width=\textwidth]{content/technical/figures/fpca_reconstruction.pdf}
-  \caption{Illustration of how a function is rebuilt from the mean and the shapes, showing the mean and the first three shapes with the scores of one simulated function (top) and that function (dots) rebuilt with $K = 0$ to 3 shapes (bottom).}
-  \label{fig:tech-fpca-rebuild}
-\end{figure}
-
-\section{Modes of Variation}
-\label{app:fpca-modes}
-
-Each shape has unit size, so it does not show how much the functions vary along it.
-A component is therefore drawn as the mean together with its mode of variation,
-\begin{equation}
-  \mu(t) \pm \alpha \sqrt{\lambda_k}\, \phi_k(t),
-  \label{eq:tech-fpca-mode}
-\end{equation}
-where $\alpha$ usually ranges up to 2 \cite{wang2016fda}.
-With $\alpha = 2$, the shape is added and subtracted at two standard deviations of its scores (Figure~\ref{fig:tech-fpca-modes}).
-The first component of the simulated functions moves the whole function up or down (left).
-The second raises the start and lowers the end, or the reverse (middle).
-Names such as level or tilt come from reading this plot.
-
-\begin{figure}[tbp]
-  \centering
-  \includegraphics[width=\textwidth]{content/technical/figures/fpca_modes.pdf}
-  \caption{Illustration of the modes of variation of the simulated functions, showing the mean $\mu$ with $\mu(t) \pm 2\sqrt{\lambda_k}\,\phi_k(t)$ for the first two components (left and middle) and the share of the variance per component (bars) with its cumulative sum (right).}
-  \label{fig:tech-fpca-modes}
-\end{figure}
+For a given $K$, no other set of $K$ shapes rebuilds the functions by Eq.~\eqref{eq:tech-fpca-kl} more closely on average \cite{wang2016fda}.
 
 \section{Functions on a Grid}
 \label{app:fpca-grid}
@@ -81,13 +49,30 @@ When the functions are recorded at the same grid of positions, $\mu$ and $\Gamma
 The covariance function then becomes a matrix, and Eq.~\eqref{eq:tech-fpca-eigen} reduces to the eigendecomposition of this matrix \cite{wang2016fda}.
 On the grid, FPCA is therefore a principal component analysis with the positions as variables.
 
-Figure~\ref{fig:tech-fpca-phase} shows why a position must mean the same on every function.
-Functions with the same peak at different positions give a flat mean that resembles none of them (left) \cite{wang2016fda}.
-With the peak at one position, the mean keeps its shape (right).
+Functions with the same peak at different positions give a flat mean that resembles none of them, so a position must mean the same on every function \cite{wang2016fda}.
 
-\begin{figure}[tbp]
-  \centering
-  \includegraphics[width=\textwidth]{content/technical/figures/fpca_phase.pdf}
-  \caption{Illustration of why a position must mean the same on every function, showing simulated functions with the same peak at different positions (left) and at one position with different heights (right), each with the mean $\mu$ taken position by position.}
-  \label{fig:tech-fpca-phase}
-\end{figure}
+% 2026-12-01: moved here from Methods sec:method-fpca (user: technical parts to the appendix). CHECK: the Scheffe
+%   multiplier sentence has no citation; source not opened (e.g. Ruppert, Wand and Carroll, Semiparametric
+%   Regression). No FPCA code yet; the text must match it when written in thesis_final/.
+\section{Settings of the Curvature Profile Model}
+\label{app:fpca-model}
+
+This section gives the details of the curvature profile model of Section~\ref{sec:method-fpca}.
+
+To check the stability of the two components, each component of the full sample was compared with the most similar component of each bootstrap sample by the absolute cosine between the two shapes over the 50 positions.
+The cosine is 1 when the two shapes agree up to their sign.
+A component counted as stable when the median of this value over the 200 samples was at least 0.9.
+The sign of each eigenfunction was fixed so that its value at the start of the segment was positive.
+
+The $K$ score terms of Eq.~\eqref{eq:method-lp-fpca} equal $\int_0^1 \{ x_i(t) - \mu(t) \}\, \beta(t)\, \mathrm{d}t$, with $\beta(t)$ from Eq.~\eqref{eq:method-fpca-beta}.
+The model is therefore a functional generalised linear model whose coefficient function is expanded in the first $K$ eigenfunctions \cite{wang2016fda}, and $\beta(t)$ can only take shapes that these $K$ components describe.
+The division by $\sqrt{\lambda_k}$ returns $\psi_k$ to the scale of the curvature profile.
+Flipping the sign of $\phi_k$ also flips $\xi_{ik}$ and $\psi_k$, so $\beta(t)$ does not depend on the sign convention.
+
+At each position, $\beta(t)$ is a weighted sum of the $\psi_k$ with the weights $\phi_k(t)/\sqrt{\lambda_k}$.
+Its standard error was computed from the covariance matrix of the $\psi_k$ of the fitted model, with the eigenfunctions held fixed.
+The band was $\beta(t) \pm \{\chi^2_{K,0.95}\}^{1/2}\,\mathrm{SE}\{\beta(t)\}$, where $\chi^2_{K,0.95}$ is the 95th percentile of the chi-squared distribution with $K$ degrees of freedom.
+This multiplier covers every weighted sum of the $K$ coefficients at once, so the band holds at all positions together with a probability of at least 0.95.
+A band that excludes zero at some position therefore implies that the Wald test of the $K$ scores rejects at 0.05.
+Holding the eigenfunctions fixed leaves out the uncertainty in their shapes, so the band is somewhat too narrow.
+

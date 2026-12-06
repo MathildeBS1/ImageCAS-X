@@ -1,3 +1,40 @@
+% 2026-12-05 (user: the curvature profile model "is not a secondary model"; the only secondary analysis is the cohort
+%   with plaque at baseline, to see whether the geometry has the same direction of association there, "that might be
+%   why there are so conflicting results in the litterature"; plan golden-hugging-diffie): the "A secondary curvature
+%   profile model ... ??" sentence replaced by a main-model sentence; new closing paragraph on the secondary analysis.
+%   Citations checked 2026-12-05 in papers/: li2011tortuosity (PDF "Clinical implication of coronary tortuosity in
+%   patients with coronary artery disease", abstract Results: 1,010 consecutive patients with chest pain undergoing
+%   coronary angiography; coronary tortuosity "negatively correlated with CAD (OR = 0.755, 95%CI 0.574, 0.994)");
+%   telloayala2026tortuosity (PDF JACC Advances, abstract Results: average turning angle "associated with CAD (OR per
+%   SD = 1.05)" in RCAs from 22,334 patients undergoing invasive angiography). Both are patients referred for
+%   angiography, cross-sectional, so "disagree on whether more tortuous arteries go with more or less disease" and not
+%   about incident plaque. "Tortuous" is the sources' word (Li: CT; Tello Ayala: tortuosity). Both are in sec:lit-measure.
+% 2026-12-04 (user, plan generic-swimming-eagle): outcome -> obstructive plaque (moderate or worse). ADDED one sentence
+%   after the aim that defines "obstructive" in plain words; the formal definition stays in sec:method-population.
+% 2026-12-04 (user: "draft it, use the ESC guideline"): the definition sentence now gives the reason for the
+%   outcome first. vrints2024esc read (papers/2024 ESC Guidelines for the management of chronic coronary
+%   syndromes.pdf), Sec. 3.3.1 (anatomical imaging, CCTA), p. 3441: "Obstructive coronary stenoses have
+%   typically been defined using visual thresholds of either 50% or 70% diameter reduction. It is accepted that
+%   not all anatomical stenoses above such thresholds, especially those of moderate (50%-69%) stenosis
+%   severity, are haemodynamically or functionally significant or induce myocardial ischaemia." Sec. 2.1,
+%   p. 3424: "fixed, flow-limiting stenoses ... may cause ischaemia under stress". Hence "can limit", never
+%   "limits": the guideline says moderate stenoses often do not. Setting: patients with suspected chronic
+%   coronary syndrome; the sentence states only the definition and the possibility, which do not depend on it.
+%   CHECK: "the lower threshold" assumes the CGPS grade "moderate" is 50-69% (SCCT bands); the bands are not
+%   stated in Data sec:data-plaque-location. Confirm with Kit or the reading protocol.
+% 2026-12-04 (user: obstructive plaque is where treatment is discussed): clinical-decision clause added. ESC
+%   p. 3445 (recommendations, Sec. 3): "Invasive coronary angiography is recommended to diagnose obstructive CAD
+%   in individuals with a very high (>85%) clinical likelihood ..." and "ICA with a view towards
+%   revascularization is recommended as first diagnostic test ...". "Stent or bypass surgery" = PCI or CABG in
+%   plain words. CAREFUL: not "most clinically relevant" and not prevention. ESC p. 3441: non-obstructive CAD
+%   on CCTA "may trigger intensification of preventive measures"; p. 3449: the stenosis paradigm of prognosis
+%   "has been challenged by post hoc analyses of the SCOT-HEART trial".
+% 2026-12-04 (user: shorter, "referred to as obstructive", sets up why obstructive plaque matters): cut to two
+%   sentences; only the 50% threshold kept (the one moderate-or-worse matches; ESC p. 3441 names 50% or 70%).
+%   "can limit ... and lead to treatment" keeps both claims as possibilities (see the two notes above).
+% 2026-12-04 (user: "it is an introduction, it should make the reader care; the methodology later"): one
+%   sentence on why obstructive plaque matters; the 50% threshold and the moderate-or-worse grade removed,
+%   since sec:method-population owns the definition. The CHECK on the CGPS grade bands moves with it.
 % 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
 % Introduction -- written from scratch on 2026-10-02 after the 2026-09-07 rejection.
 % Rewritten 2026-10-04 after the funnel of thesis/style_guide_aida.md (her ch. 1): one step per
@@ -54,6 +91,29 @@
 %   asymmetry): "A single regression model ... tested once" -> one segment model for curvature, a second
 %   model for the two left main features with one outcome per individual (plaque in the proximal LAD or
 %   LCx, written "at the start of its two daughter arteries"), one test per model.
+% 2026-12-02 (user): overview figure fig:intro-design added (same individual at baseline and follow-up,
+%   content/introduction/figures/intro_design_figure.py), referenced from the rescan sentence of paragraph 5.
+%   Revised the same day (reports/Introduction figure design.md): no artery labels, features drawn on the
+%   baseline tree, panels named by position in the caption. CHECK: the \ref sits before the sentence that
+%   names the three features; consider moving it after that sentence.
+% 2026-12-02 (user): the made-up tree replaced by ImageCAS-X scan 144, grey, drawn twice (one scan per patient
+%   there); the plaque on the follow-up tree is drawn, not measured. Caption says so.
+% 2026-12-02 (user): a middle panel with real close-ups of the three features of scan 195, computed by the
+%   thesis code (angle, cross-sections at 7.5 mm, Menger circle at the bendiest point of the proximal or mid
+%   LCx); caption names the three panels. The value labels (86 deg, 1.9 mm, radius 9 mm) are ImageCAS-X values.
+% 2026-12-02 (user): three figures in one frame (baseline left, follow-up right, the same in all three): the
+%   middle of fig:intro-design holds the risk factors; fig:intro-models split into fig:intro-bifurcation and
+%   fig:intro-curvature, whose middles are its two former panels. Not yet referenced from the text.
+% 2026-12-02 (user): aim and method paragraphs in everyday words; RCA, LAD and LCx defined here; the method
+%   paragraph reordered (features, visual grading, the three models named as in fig:intro-design with the risk
+%   factors stated once, test, secondary result).
+% 2026-12-02 (user: prediction as important as the association; the curvature profile model gets prediction
+%   measures too): the test and prediction sentences merged into one for all three models; "as a secondary
+%   result" cut; "of who develops plaque" -> "of plaque" (the curvature model predicts per segment).
+%   Then (user): one parallel sentence, "the association and the added predictive value ... are assessed by comparing
+%   the model with and without it"; test vs estimate is left to sec:method-test and sec:method-added-value.
+% 2026-12-02 (user): closing paragraph cut ("An association would indicate ... adds little to them"). Its causal
+%   caveat (adjusted only for the risk factors, so no claim that geometry causes plaque) is owed to the Discussion.
 
 \chapter{Introduction}
 \label{ch:introduction}
@@ -63,7 +123,7 @@ Coronary artery disease (CAD) is the largest single contributor, responsible for
 these deaths \cite{stark2025gbd}.
 It develops when plaque builds up in the walls of the coronary arteries, which supply the heart
 muscle with blood.
-The plaque slowly narrows the arteries and can, in extreme cases, rupture, forming a clot that
+The plaque slowly narrows the arteries and can rupture, forming a clot that
 blocks blood flow and causes a heart attack \cite{libby2019atherosclerosis}.
 
 Plaque does not form evenly along the coronary tree, even though risk factors such as high blood
@@ -72,44 +132,79 @@ Instead, it tends to collect where the drag of the blood flow on the vessel wall
 oscillating \cite{chatzizisis2007ess}.
 This drag is known as wall shear stress, and it is low mainly on the outer wall just after a
 bifurcation and on the inner wall of a bend \cite{asakura1990flow}.
-Where plaque forms is therefore tied to the geometry of the tree, which, unlike shear, can be
-measured directly from an image.
+Unlike shear, the geometry of these sites can be measured directly from an image.
 
-Coronary geometry varies considerably between individuals \cite{temov2016bifurcation}, therefore some
-trees contain more extensive low-shear regions than others.
+Every coronary tree has bifurcations and bends, but their exact shape varies between people
+\cite{temov2016bifurcation}.
+How sharply an artery bends and how it divides may decide how large the low-shear regions at these
+sites are.
 Predisposition to plaque may therefore depend not only on systemic risk factors but also on the
-anatomy of the individual's own arteries.
+shape of these sites in a person's own arteries.
 Standard risk assessment, however, rests only on the former.
-Risk scores such as SCORE2 are built from age, sex, smoking, blood pressure and cholesterol
 \cite{score2_2021}.
 
 Whether geometry is associated with developing plaque beyond these risk factors remains unknown.
-Studies relating geometry to plaque have defined geometry inconsistently, and the definition can
-decide whether a relationship is found \cite{cui2017bifurcation,kashyap2022tortuosity}.
-Most also measured geometry in referred patients whose plaque was already present, so the disease
+Studies relating geometry to plaque have measured it inconsistently and only in parts of the tree, and
+the choice of measure can decide whether a relationship is found
+\cite{cui2017bifurcation,kashyap2022tortuosity}.
+Most also measured geometry in referred patients where plaque was already present, so the disease
 may have altered the geometry that was quantified \cite{han2022plaque}.
 
-The aim of this thesis is to test whether coronary geometry, measured before any plaque is visible,
-is associated with developing plaque beyond the established risk factors.
-Rather than referred patients, this work uses adults selected at random from the population of
-greater Copenhagen by the Copenhagen General Population Study (CGPS) and scanned for research with
-coronary computed tomography angiography (CCTA) \cite{fuchs2023cgps}.
-A longitudinal subset of these individuals was scanned a second time about 10 years later.
-In these scans, the centerline and the lumen of the three main coronary arteries are extracted with
-the deep learning model CoronaryExplorer, and three features are computed from them: the curvature of the arteries, the
-angle at which the left main artery divides, and the difference in diameter between its two
-daughter arteries.
-One regression model relates plaque development in each artery segment to the curvature and to the
-risk factors, with all segments of an individual analysed together.
-A second model relates the two features of the left main division to plaque development at the start
-of its two daughter arteries, with one outcome per individual.
-In each model the association is tested once, by comparing it with the same model without the
-geometry.
-How much geometry adds to the prediction of who develops plaque is estimated as a secondary result.
+Rather than referred patients, this thesis uses adults picked at random from the population of
+greater Copenhagen by the Copenhagen General Population Study (CGPS).
+They were scanned for research with coronary computed tomography angiography (CCTA) at baseline
+\cite{fuchs2023cgps} and again about 10 years later at follow-up, and both scans were graded visually
+for plaque in each segment.
+The aim of this thesis is to test whether the coronary geometry of people without plaque at baseline is associated
+with developing obstructive plaque by follow-up and adds to predicting it, beyond the established risk factors.
+Obstructive plaque narrows an artery so much that it can limit the blood supply to the heart muscle and may
+call for a stent or bypass surgery \cite{vrints2024esc}.
 
-An association would indicate that the anatomy of an individual's arteries carries information
-about who develops plaque that the established risk factors do not.
-It would not show that geometry causes plaque, since the analysis adjusts only for these
-factors.
-The absence of an association would suggest that geometry, as it can be measured from CCTA, adds
-little to them, even though the location of plaque within a tree follows the geometry.
+In the baseline scans, the deep learning model CoronaryExplorer segmented the three main coronary
+arteries: the right coronary artery (RCA), the left anterior descending artery (LAD) and the left
+circumflex artery (LCx).
+From these, three features are measured: the curvature of the arteries, and the angle and the
+asymmetry in width between the LAD and LCx.
+Three models relate the features to incident obstructive plaque, each together with the risk factors
+(Figure~\ref{fig:intro-design}).
+The bifurcation model relates the angle and the asymmetry to obstructive plaque at the start of the LAD and LCx,
+with one outcome per person.
+The curvature model relates the curvature to obstructive plaque in each segment, with all segments of a person
+analysed together.
+The curvature profile model relates the shape of the curvature along the proximal and mid LAD to obstructive
+plaque in each of these segments, beyond how much the segment bends on average.
+For each model, the association and the added predictive value of the geometry are assessed by
+comparing the model with and without it.
+
+Studies of patients referred for invasive angiography disagree on whether more tortuous coronary arteries go with
+more or less coronary disease \cite{li2011tortuosity,telloayala2026tortuosity}.
+As a secondary analysis, the three models are therefore also fitted in participants who already had plaque at
+baseline, to see whether the geometry relates to obstructive plaque in the same direction once plaque is present.
+
+% 2026-12-05 (user: "update the caption to match the figure"): caption names the grey baseline, the segment colours
+%   stronger in bends, the LAD close-up of the profile model (right) and the red stripes of the unknown follow-up; the
+%   models' outcome written as incident obstructive coronary plaque. The bold head of the figure is not repeated.
+% Figure from introduction/figures/intro_design_figure.py (2026-12-02, user: one vertical figure replaces
+%   fig:intro-design, fig:intro-bifurcation and fig:intro-curvature: baseline -> risk factors -> the two models ->
+%   follow-up). ImageCAS-X scan 195, not CGPS data; every number drawn comes from the thesis code
+%   (bifurcation_angle, daughter_ratio, curvature_feature, split_trunks). bransby2026imagecasx checked: abstract p. 1,
+%   "voxel-wise annotations of the vessel lumen and coronary segments, alongside centerlines, and mesh surfaces for
+%   800 scans from the publicly available ImageCAS dataset".
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth]{content/introduction/figures/intro_design_figure.pdf}
+  \captionsetup{font=footnotesize}
+  \caption{Design of the thesis, shown on one coronary tree of the public ImageCAS-X data set
+    \cite{bransby2026imagecasx}. At baseline (top) the arteries are free of plaque on CCTA (grey), and the established
+    risk factors are measured at the same visit. The association of the geometry with incident obstructive coronary plaque
+    and its predictive value beyond the risk factors are studied in three separate models. The bifurcation model (left)
+    uses the angle $\theta$ at which the left main (LM) artery divides and the asymmetry between the diameters of the
+    LAD and LCx (cylinders). Its outcome is obstructive plaque in the proximal LAD or LCx (yellow). The curvature model
+    (middle) uses the average curvature of each proximal, mid and distal segment (yellow, pink and purple, stronger where
+    the artery bends) for obstructive plaque in that segment. The curvature profile model (right) uses the shape of the
+    curvature along the proximal and mid LAD, shown in a close-up of the LAD with the other vessels in grey. About 10
+    years later (bottom), the same person is scanned again at follow-up, and both scans are graded visually for plaque.
+    Whether plaque has developed by then is unknown at baseline (red stripes).}
+  \label{fig:intro-design}
+\end{figure}
+

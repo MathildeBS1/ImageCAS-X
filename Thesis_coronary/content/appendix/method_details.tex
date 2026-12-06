@@ -1,6 +1,22 @@
+% 2026-12-05 (user): Placement of the Bifurcation Point moved here from its own appendix chapter
+%   (bifurcation_point.tex, deleted) as the first section; label app:angle-origin kept. Its header notes:
+%   2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
+%   Appendix to sec:method-angle (03a_bifurcation_angle.tex): why the angle is measured 5 to 10 mm from O
+%   with a fitted line. Written 2026-11-11 from the explanation given to the user in session.
+%   The O-placement argument is the thesis's own; Medrano-Gracia et al. give only "average in the 5-10 mm
+%   depth interval where variation is typically small" and "averaging angles in the 5-10 mm interval
+%   ensures a more robust measurement than a single point" (PDF read 2026-11-11).
+%   Numbers: Table app-angle-tilt from a scratchpad numpy script (two straight arteries 75 deg apart, O 1 mm
+%   upstream along the left main axis, points at 2, 5, 10 mm from the true split): 50.4, 63.0, 68.5 deg.
+%   Table app-angle-offset and the bend case from CGPS_data/thesis_final/bifurcation_angle.py --check.
+%   CHECK: "a millimetre or more" is reasoning, not a measured tracer error; compare O on the tracer trees
+%   with the Medis bifurcation once both are available.
+% 2026-12-04 (user: "drop length for all models"): the log segment length cut from every model; "the log segment length"
+%   cut from the linearity checks.
+% 2026-12-04 (user): outcome wording -> obstructive plaque (moderate or worse).
 % Appendix: Details of the Methods (app:method-details). Written 2026-12-01 (user: the specifications a reader of
 %   Methods does not need go to an appendix, with as few changes in Methods as possible). Methods points here from
-%   02b (app:cross-sections), 03 (app:medis-pairs) and 04 (app:model-fitting).
+%   02a (app:angle-origin), 02b (app:cross-sections), 03 (app:medis-pairs) and 04 (app:model-fitting).
 % Code behind each section:
 %   cross-sections  CGPS_data/thesis_final/daughter_ratio.section and daughter_asymmetry: plane normal from the
 %                   points TANGENT = 1 mm before and after; only the mesh within CUT_RADIUS = 10 mm; the smallest
@@ -19,6 +35,52 @@
 \chapter{Details of the Methods}
 \label{app:method-details}
 
+\section{Placement of the Bifurcation Point}
+\label{app:angle-origin}
+
+The bifurcation angle of Section~\ref{sec:method-angle} is measured from the bifurcation point $O$, the last centerline point shared by the LAD and the LCx.
+This point can only be placed approximately.
+Where the two lumens merge, the centerline runs through the middle of the widened confluence, so the point at which the paths of the two arteries separate depends on the segmentation and on how CoronaryExplorer joins them rather than on a sharp anatomical landmark.
+An error in $O$ of a millimetre or more is therefore plausible.
+
+Such an error matters most for directions measured close to $O$.
+If the direction of an artery is taken as the line from $O$ to a point on it, a misplaced $O$ tilts that line, and the tilt shrinks as the point moves further away.
+Table~\ref{tab:app-angle-tilt} shows this for two straight arteries 75 degrees apart with $O$ placed 1\,mm upstream of the true split: measured to points 2\,mm along the arteries, the angle reads 50.4 degrees, and measured to points 10\,mm along, 68.5 degrees.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Angle between the lines from a bifurcation point placed 1\,mm upstream of the true split to points on two straight arteries 75 degrees apart, by the distance of the points from the true split.}
+  \label{tab:app-angle-tilt}
+  \begin{tabular}{lccc}
+    \hline
+    Distance from the true split (mm) & 2 & 5 & 10 \\
+    Measured angle (degrees) & 50.4 & 63.0 & 68.5 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Two choices keep the angle of this thesis from depending on $O$.
+The arteries are represented only from 5\,mm onwards, and the direction of each is a straight line fitted through its points between 5 and 10\,mm, which does not pass through $O$.
+Moving $O$ then only shifts the fitted stretch slightly along the artery.
+On the same two straight arteries, the fitted angle stays at 75 degrees for every position of $O$ up to 3\,mm upstream, whereas the angle between the lines from $O$, averaged over the same depths, falls to 43.7 degrees (Table~\ref{tab:app-angle-offset}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Bifurcation angle of two straight arteries 75 degrees apart when the bifurcation point $O$ is placed upstream of the true split, measured with the fitted lines of Section~\ref{sec:method-angle} and with lines from $O$ averaged over depths 5 to 10\,mm.}
+  \label{tab:app-angle-offset}
+  \begin{tabular}{lccccc}
+    \hline
+    $O$ upstream of the true split (mm) & 0 & 0.5 & 1 & 2 & 3 \\
+    Fitted lines (degrees) & 75.0 & 75.0 & 75.0 & 75.0 & 75.0 \\
+    Lines from $O$ (degrees) & 75.0 & 70.1 & 65.0 & 54.5 & 43.7 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+The cost of the fitted line is that a bend within the 5 to 10\,mm stretch enters the angle.
+For two arteries that leave the bifurcation 60 degrees apart and curve away from each other on circles of 30\,mm radius, the fitted angle is 88.6 degrees and the averaged angle from $O$ 74.3 degrees.
+The interval itself follows Medrano-Gracia et al., who chose it because the angle varies little with depth there \cite{medranogracia2016atlas}.
+
 \section{Cross-Sections of the Lumen}
 \label{app:cross-sections}
 The diameters of the LAD/LCx asymmetry (Section~\ref{sec:method-ratio}) were measured where a plane cut the lumen surface at each of the eleven points of an artery.
@@ -30,6 +92,7 @@ A cut therefore gave no diameter when its contour also enclosed the point where 
 \section{Pairs in the Comparison with Medis}
 \label{app:medis-pairs}
 In the comparison of Section~\ref{sec:method-medis-agreement}, each feature was computed by the same functions on the CoronaryExplorer centerlines and lumen surface and on the Medis centerlines and lumen contours, and no step on the CoronaryExplorer side used Medis.
+The angle and the asymmetry were compared as computed for the models, while curvature was compared only where the Medis artery was complete.
 A Medis artery counted as complete when the first segment label along its path was its proximal segment, the last was its distal segment, and all three of its segments occurred.
 It also had to be at least as long as the shortest CoronaryExplorer artery of the same kind with a curvature value.
 
@@ -45,9 +108,9 @@ These averages therefore come from a stretch set by both trees, while the models
 \label{app:model-fitting}
 The likelihood of the curvature model was computed with 30 quadrature nodes (Section~\ref{sec:method-curvature-model}), and the extended model was refitted with 60 nodes to check that the estimates did not depend on this number.
 A model was only fitted when at least five participants, or segments in the curvature model, had the outcome and at least five did not.
-In the cross-validation, the folds were stratified on the outcome of the bifurcation model and on plaque in any of the nine segments for the curvature model, so that every fold held a similar share of participants who developed plaque.
+In the cross-validation, the folds were stratified on the outcome of the bifurcation model and on obstructive plaque in any of the nine segments for the curvature model, so that every fold held a similar share of participants who developed obstructive plaque.
 
 The linear form of each continuous covariate was checked in the extended models.
-For age, systolic blood pressure, total and HDL cholesterol, the log follow-up time, the log segment length and the geometric features, the nonlinear term of a restricted cubic spline with knots at the 10th, 50th and 90th percentiles was added in turn and tested by a likelihood ratio test with $q = 1$.
+For age, systolic blood pressure, total and HDL cholesterol, the log follow-up time and the geometric features, the nonlinear term of a restricted cubic spline with knots at the 10th, 50th and 90th percentiles was added in turn and tested by a likelihood ratio test with $q = 1$.
 Collinearity was assessed by the variance inflation factor of each covariate.
 Both checks were reported, and the covariates were kept linear.

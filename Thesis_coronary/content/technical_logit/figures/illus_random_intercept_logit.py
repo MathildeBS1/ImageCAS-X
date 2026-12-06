@@ -95,7 +95,7 @@ for b, col in people:
 ax.annotate("", xy=(bd, 1.1), xytext=(0, 1.1),
             arrowprops=dict(AX, color=C["main"], lw=0.8))
 ax.text(bd / 2, 1.14, r"$b_i$", ha="center", va="bottom")
-ax.text(0, -0.06, r"$\beta_0 + \sum_k \beta_k x_{ik}$".replace(r"\sum", r"{\sum}"),
+ax.text(0, -0.06, r"$\alpha + \sum_k \beta_k x_{ik}$".replace(r"\sum", r"{\sum}"),
         ha="center", va="top", fontsize=9)
 ax.text(2.6, -0.06, r"$\eta$", ha="center", va="top")
 
@@ -151,9 +151,9 @@ ax.text(1.0, 0.86, rf"predicted risk: {pred:.2f}", ha="center", va="center", fon
 
 # formulas in a band above the axes
 FY = PT - 0.085
-forms = [r"$\eta_i = \beta_0 + {\sum}_k\, \beta_k x_{ik} + b_i$",
+forms = [r"$\eta_i = \alpha + {\sum}_k\, \beta_k x_{ik} + b_i$",
          r"odds$_i = e^{b_i} \times$ odds at $b = 0$",
-         r"$p_i(b) = 1/\{1 + e^{-(\eta_i + b)}\}$"]
+         r"$p_i = e^{\eta_i} / (1 + e^{\eta_i})$"]
 for k, f in enumerate(forms):
     fig.text(L + k * (pw + GAP) + pw / 2, FY, f, ha="center", va="center",
              fontsize=9.5, linespacing=1.5)

@@ -2,6 +2,7 @@
 % Results 02: reliability of the geometric features (outline 2026-11-25, user). Mirrors sec:method-validity
 % (Methods 03_measurement_quality): the counts, bias, limits and ICCs that Methods leaves to Results.
 % The Medis comparison lies outside the plaque-free cohort; the first sentence of the subsection says so.
+% 2026-12-01 (user): Bland--Altman figure moved here from Appendix app:medis-ba (section removed).
 \section{Reliability of the Geometric Features}
 \label{sec:results-validity}
 
@@ -43,7 +44,7 @@ The LAD/LCx asymmetry could be compared in only 39 participants, all with plaque
 The bias of $|a|$ was 0.021, and the ICC was 0.65, lower than for the other two features.
 For the signed asymmetry $a$, the ICC was 0.83.
 
-The Bland--Altman plots of the three features are in Appendix~\ref{app:medis-ba}.
+Figure~\ref{fig:results-medis-ba} shows the Bland--Altman plots of the three features.
 For each feature, the pair with the largest difference and the pair with the closest agreement are shown in Appendix~\ref{app:medis-examples}.
 
 \begin{table}[htbp]
@@ -70,6 +71,34 @@ For each feature, the pair with the largest difference and the pair with the clo
     \bottomrule
   \end{tabular}
 \end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{content/results/figures/reliability/bland_altman_curvature.png}
+    \caption{Average curvature.}
+    \label{fig:results-ba-curvature}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{content/results/figures/reliability/bland_altman_angle.png}
+    \caption{LM bifurcation angle.}
+    \label{fig:results-ba-angle}
+  \end{subfigure}
+
+  \vspace{0.5em}
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{content/results/figures/reliability/bland_altman_asymmetry.png}
+    \caption{LAD/LCx asymmetry $|a|$.}
+    \label{fig:results-ba-asymmetry}
+  \end{subfigure}
+  \caption{Bland--Altman plots of CoronaryExplorer against Medis, one dot per pair. Each dot shows the difference, CoronaryExplorer minus Medis, against the mean of the two. The solid line is the bias, the dashed lines are the limits of agreement and the dotted line is zero. (a) Average curvature over the part of the artery that both centerlines cover, coloured by artery. (b) LM bifurcation angle. (c) LAD/LCx asymmetry $|a|$.}
+  \label{fig:results-medis-ba}
+\end{figure}
+\FloatBarrier
 
 \subsection{Known Groups}
 \label{sec:results-known-groups}

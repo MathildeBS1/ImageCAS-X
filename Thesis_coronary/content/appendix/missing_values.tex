@@ -1,3 +1,6 @@
+% 2026-12-04 (user, plan generic-swimming-eagle): outcome -> incident obstructive coronary plaque (moderate or
+%   worse). The outcome columns and percentages were any grade and are now \mock{[n]}; the missing counts are kept.
+%   CAREFUL when refilling: counts 1-4 must be shown as <5 (MIN_CELL, cohort_tables.md); the old table printed 4, 1, 4, 3.
 % Appendix to sec:results-features (results/01_cohort.tex): plaque among participants and segments with a
 %   geometric feature missing or available. Moved from sec:results-missing on 2026-11-26 (user: too many long
 %   tables in Results). Numbers from cohort_tables.md section 2; the history of the table is in the header of
@@ -6,35 +9,36 @@
 \label{app:missing-values}
 \label{sec:results-missing}
 
-Participants without the LAD/LCx asymmetry developed plaque in the proximal LAD or LCx about as often as those with a value (28.2\% against 29.4\%), and those without the bifurcation angle less often (25.2\% against 29.7\%) (Table~\ref{tab:results-missing}).
-Segments without a curvature value developed plaque less often in the proximal and mid LAD and the proximal LCx, most clearly in the proximal LAD (17.6\% against 26.7\% of those with a value).
-In the distal RCA they did so more often (11.4\% against 3.5\%).
+\clarify{The directions and percentages below were for the any-grade outcome; rewrite them from the rerun of cohort\_tables.py with the outcome moderate or worse.}
+Participants without the LAD/LCx asymmetry developed obstructive plaque in the proximal LAD or LCx about as often as those with a value (\mock{[\%]} against \mock{[\%]}), and those without the bifurcation angle less often (\mock{[\%]} against \mock{[\%]}) (Table~\ref{tab:results-missing}).
+Segments without a curvature value developed obstructive plaque less often in the proximal and mid LAD and the proximal LCx, most clearly in the proximal LAD (\mock{[\%]} against \mock{[\%]} of those with a value).
+In the distal RCA they did so more often (\mock{[\%]} against \mock{[\%]}).
 
 \begin{table}[!htb]
   \centering
-  \caption{Participants and segments with a geometric feature missing or available, and the number that developed plaque in each group. For the bifurcation angle and the LAD/LCx asymmetry, plaque means plaque in the proximal LAD or LCx; for curvature, plaque in the same segment.}
+  \caption{Participants and segments with a geometric feature missing or available, and the number that developed obstructive plaque in each group. For the bifurcation angle and the LAD/LCx asymmetry, this means obstructive plaque in the proximal LAD or LCx; for curvature, obstructive plaque in the same segment.}
   \label{tab:results-missing}
   \footnotesize
   \setlength{\tabcolsep}{5pt}
   \begin{tabular}{@{}lrcc@{}}
     \toprule
-    & & \multicolumn{2}{c}{Developed plaque, $n$ (\%)} \\
+    & & \multicolumn{2}{c}{Developed obstructive plaque, $n$ (\%)} \\
     \cmidrule(l){3-4}
     & Missing, $n$ & Missing & Available \\
     \midrule
-    Bifurcation angle & 115 & 29 (25.2) & 253 (29.7) \\
-    LAD/LCx asymmetry & 170 & 48 (28.2) & 234 (29.4) \\
+    Bifurcation angle & 115 & \mock{[n]} & \mock{[n]} \\
+    LAD/LCx asymmetry & 170 & \mock{[n]} & \mock{[n]} \\
     \addlinespace
     \multicolumn{4}{@{}l}{\emph{Curvature}} \\
-    \quad Proximal LAD & 85 & 15 (17.6) & 235 (26.7) \\
-    \quad Mid LAD & 43 & 5 (11.6) & 175 (19.0) \\
-    \quad Distal LAD & 49 & 4 (8.2) & 72 (7.9) \\
-    \quad Proximal LCx & 223 & 13 (5.8) & 75 (10.1) \\
-    \quad Mid LCx & 129 & 7 (5.4) & 29 (3.5) \\
-    \quad Distal LCx & 173 & 1 (0.6) & 11 (1.4) \\
-    \quad Proximal RCA & 39 & 4 (10.3) & 80 (8.6) \\
-    \quad Mid RCA & 25 & 3 (12.0) & 111 (11.8) \\
-    \quad Distal RCA & 44 & 5 (11.4) & 32 (3.5) \\
+    \quad Proximal LAD & 85 & \mock{[n]} & \mock{[n]} \\
+    \quad Mid LAD & 43 & \mock{[n]} & \mock{[n]} \\
+    \quad Distal LAD & 49 & \mock{[n]} & \mock{[n]} \\
+    \quad Proximal LCx & 223 & \mock{[n]} & \mock{[n]} \\
+    \quad Mid LCx & 129 & \mock{[n]} & \mock{[n]} \\
+    \quad Distal LCx & 173 & \mock{[n]} & \mock{[n]} \\
+    \quad Proximal RCA & 39 & \mock{[n]} & \mock{[n]} \\
+    \quad Mid RCA & 25 & \mock{[n]} & \mock{[n]} \\
+    \quad Distal RCA & 44 & \mock{[n]} & \mock{[n]} \\
     \bottomrule
   \end{tabular}
 \end{table}

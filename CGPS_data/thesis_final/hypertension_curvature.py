@@ -10,12 +10,12 @@ before the tracer cohort is linked to the outcome.
 
 Design, fixed before the run so that the expected direction gets its best fair chance:
   cohort      plaque-free baseline (BL ct_cag_sis == 0 and ct_cag_sss == 0) with both pruned BL tracer files.
-  groups      hypertension is recorded at each visit, so the two visits pick out the extremes.
-              long-standing hypertension: at BL clin_bp_sys_mean >= 140 or clin_bp_dia_mean >= 90 or
-                med_antihypertensive_any, and at FU demo_hypertension_deriv == 1.
-              normotensive: at BL no antihypertensive and sys < 130 and dia < 85, and at FU
-                demo_hypertension_deriv == 0.
-              Everyone else (status changed, borderline BL pressure, missing) is left out and counted.
+  groups      hypertension is recorded at each visit, so the two visits pick out the extremes. Both groups use
+              the same rule at BL and FU (user, 2026-12-05; FU was demo_hypertension_deriv before), from
+              clin_bp_sys_mean, clin_bp_dia_mean and med_antihypertensive_any of that visit.
+              long-standing hypertension: sys >= 140 or dia >= 90 or antihypertensive, at both visits.
+              normotensive: no antihypertensive and sys < 130 and dia < 85, at both visits.
+              Everyone else (status changed, borderline pressure at a visit, missing) is left out and counted.
   curvature   per artery the cohort's whole-artery mean, curvature_feature.artery_curvature over (0, end) as in
               medis_compare.tree_features, on the BL trees only. The tree average is the mean of the LAD, LCx and
               RCA values after z-scoring each artery over the people in the check (people with all three values
@@ -23,7 +23,7 @@ Design, fixed before the run so that the expected direction gets its best fair c
   primary     one test: BL tree average, one-sided (higher with hypertension). OR per SD of curvature from a
               logistic regression of group on curvature, age, sex and BSA (Wald 95% CI, one-sided p), and the AUC
               with a bootstrap 95% CI. The single arteries are estimates beside it, not further tests.
-No FU scans and no plaque outcome are used (2026-11-25): FU enters only through demo_hypertension_deriv.
+No FU scans and no plaque outcome are used (2026-11-25): FU enters only through its blood pressure and treatment.
 
 Plots (one dot per participant, allowed off the server: user, 2026-11-25), in the thesis colours, BL curvature by
 group with each panel's one-sided p: the tree average alone (hypertension_curvature_combined.png, main text) and
@@ -51,27 +51,35 @@ GROUPS = ("normotensive", "hypertension")
 GROUP_LABEL = {"normotensive": "Normotensive", "hypertension": "Long-standing hypertension"}
 TITLE = {"LAD": "LAD", "CX": "LCx", "RCA": "RCA", "avg": "LAD, LCx and RCA combined"}
 COLOR = dict(zip(GROUPS, SERIES[:2]))  # first two series colours of the thesis scheme
-HTN_SYS, HTN_DIA = 140, 90  # BL hypertension
-NORMO_SYS, NORMO_DIA = 130, 85  # BL normotensive: below both
+HTN_SYS, HTN_DIA = 140, 90  # hypertension, at both visits
+NORMO_SYS, NORMO_DIA = 130, 85  # normotensive: below both, at both visits
 COVARIATES = ("scan_age", "male", "clin_bsa")
 
 
 # ---------------------------------------------------------------- groups
 
-def hypertension_group(sys_, dia, med, fu):
+def visit_status(sys_, dia, med):
+    """Per person at one visit: "hypertension" (sys >= 140 or dia >= 90 or treated), "normotensive" (untreated,
+    sys < 130 and dia < 85), "borderline" (untreated, all known, in between) or "missing" (none of these)."""
+    h = (sys_ >= HTN_SYS) | (dia >= HTN_DIA) | (med == 1)
+    n = (med == 0) & (sys_ < NORMO_SYS) & (dia < NORMO_DIA)  # nan compares False: all three must be known
+    known = (med == 0) & sys_.notna() & dia.notna()
+    return pd.Series(np.select([h, n, known], ["hypertension", "normotensive", "borderline"], "missing"),
+                     index=sys_.index, dtype=object)
+
+
+def hypertension_group(bl, fu):
     """(group, reason) per person: long-standing hypertension, normotensive, or None with why it is left out.
-    sys_, dia: BL mmHg; med: BL antihypertensive 0/1; fu: FU demo_hypertension_deriv 0/1 (nan = unknown)."""
-    h_bl = (sys_ >= HTN_SYS) | (dia >= HTN_DIA) | (med == 1)
-    n_bl = (med == 0) & (sys_ < NORMO_SYS) & (dia < NORMO_DIA)  # nan compares False: all three must be known
-    group = pd.Series(None, index=sys_.index, dtype=object)
-    group[h_bl & (fu == 1)] = "hypertension"
-    group[n_bl & (fu == 0)] = "normotensive"
-    reason = pd.Series("ok", index=sys_.index, dtype=object)
-    out = group.isna()
-    reason[out & ((h_bl & (fu == 0)) | (n_bl & (fu == 1)))] = "status changed between the visits"
-    reason[out & ~h_bl & ~n_bl & fu.notna() & (sys_.notna() | dia.notna())] = "borderline or incomplete BL pressure"
-    reason[out & ~h_bl & ~n_bl & (fu == 1) & (sys_ < HTN_SYS) & (dia < HTN_DIA)] = "status changed between the visits"
-    reason[out & (reason == "ok")] = "missing"
+    bl, fu: (sys mmHg, dia mmHg, antihypertensive 0/1) at each visit; the same rule at both (user, 2026-12-05)."""
+    sb, sf = visit_status(*bl), visit_status(*fu)
+    group = pd.Series(None, index=sb.index, dtype=object)
+    for g in GROUPS:
+        group[(sb == g) & (sf == g)] = g
+    reason = pd.Series("missing", index=sb.index, dtype=object)
+    reason[(sb == "borderline") | (sf == "borderline")] = "borderline pressure at a visit"
+    reason[((sb == "hypertension") & (sf == "normotensive")) | ((sb == "normotensive") & (sf == "hypertension"))] = \
+        "status changed between the visits"
+    reason[group.notna()] = "ok"
     return group, reason
 
 
@@ -141,8 +149,8 @@ def run(limit=None):
               .drop_duplicates("id").set_index("id") for p in (BL_PATH, FU_PATH))
     fu = fu.reindex(bl.index)
     clean = (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0)
-    group, reason = hypertension_group(num(bl["clin_bp_sys_mean"]), num(bl["clin_bp_dia_mean"]),
-                                       yes(bl["med_antihypertensive_any"]), yes(fu["demo_hypertension_deriv"]))
+    group, reason = hypertension_group(
+        *[(num(v["clin_bp_sys_mean"]), num(v["clin_bp_dia_mean"]), yes(v["med_antihypertensive_any"])) for v in (bl, fu)])
 
     flow = Counter()
     flow["BL participants"] = len(bl)
@@ -185,9 +193,9 @@ def report(flow, R, boot=2000):
 
     L = ["# Curvature by long-standing hypertension: known-groups check (hypertension_curvature.py)\n",
          ("Plaque-free baseline cohort, BL tracer curvature (whole-artery mean, 1/mm; tree average in z units). "
-          f"Long-standing hypertension: BL sys >= {HTN_SYS} or dia >= {HTN_DIA} or antihypertensive, and FU "
-          f"demo_hypertension_deriv. Normotensive: BL no antihypertensive, sys < {NORMO_SYS} and dia < {NORMO_DIA}, "
-          "and not hypertensive at FU. Expected before the run: higher curvature with hypertension (OR > 1, "
+          f"Long-standing hypertension: sys >= {HTN_SYS} or dia >= {HTN_DIA} or antihypertensive, at both BL and "
+          f"FU. Normotensive: no antihypertensive, sys < {NORMO_SYS} and dia < {NORMO_DIA}, at both BL and FU. "
+          "Expected before the run: higher curvature with hypertension (OR > 1, "
           f"AUC > 0.5). Primary: BL tree average. Counts 1-4 shown as <5; statistics only from {MIN_CELL} per "
           "group.\n"),
          "## Flow\n", "| step | participants |", "|---|---|"]
@@ -287,14 +295,18 @@ def plot(R, folder):
 
 def check():
     """Known answers on synthetic numbers."""
-    s = pd.Series([150, 120, 135, 120, 120, np.nan, 125])
-    d = pd.Series([80, 70, 80, 70, 95, np.nan, 80])
-    med = pd.Series([0, 0, 0, 0, 0, np.nan, 0])
-    fu = pd.Series([1, 0, 0, 1, 0, 1, np.nan])
-    g, r = hypertension_group(s, d, med, fu)
+    st = visit_status(pd.Series([150, 120, 120, 135, 120, np.nan]), pd.Series([80, 95, 70, 70, 70, 70]),
+                      pd.Series([0, 0, 0, 0, 1, 0]))
+    assert list(st) == ["hypertension", "hypertension", "normotensive", "borderline", "hypertension", "missing"], list(st)
+    S = lambda *x: pd.Series(x, dtype=float)  # noqa: E731
+    bl = (S(150, 120, 135, 120, 120, np.nan, 125), S(80, 70, 80, 70, 95, np.nan, 80), S(0, 0, 0, 0, 0, np.nan, 0))
+    fu = (S(145, 125, 120, 150, 120, 150, 125), S(80, 80, 70, 80, 70, 80, 80), S(0, 0, 0, 0, 0, 0, np.nan))
+    g, r = hypertension_group(bl, fu)
     assert [None if pd.isna(v) else v for v in g] == ["hypertension", "normotensive", None, None, None, None, None], list(g)
-    assert list(r) == ["ok", "ok", "borderline or incomplete BL pressure", "status changed between the visits",
+    assert list(r) == ["ok", "ok", "borderline pressure at a visit", "status changed between the visits",
                        "status changed between the visits", "missing", "missing"], list(r)
+    g, r = hypertension_group(bl, (S(145, 135, 120, 150, 120, 150, 125),) + fu[1:])
+    assert pd.isna(g[1]) and r[1] == "borderline pressure at a visit", (g[1], r[1])  # normotensive needs < 130 at FU
 
     assert auc([2, 3], [0, 1]) == 1 and auc([1], [1]) == 0.5
     rng = np.random.default_rng(1)

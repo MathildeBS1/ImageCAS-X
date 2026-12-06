@@ -1,3 +1,7 @@
+% 2026-12-04 (user, plan generic-swimming-eagle): outcome -> incident obstructive coronary plaque (moderate or
+%   worse). Every outcome count (431/44.6%, 820, 234, 420/29) was for any grade and is now \mock{[n]} until
+%   cohort_tables.py is rerun on the server. Counts that do not depend on the outcome (flow, 966, 962, 7,884, 796)
+%   are kept. The missing-value directions are flagged with a \clarify. NOT FIXED: "could did so" (typo, user's text).
 % 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
 % Results 01: the study cohort (outline 2026-11-25, user; written with mock data 2026-11-25, user).
 % Owns the counts that Methods points to with sec:results-cohort (04_statistical_model, 05_curvature_fpca).
@@ -79,11 +83,12 @@ Of the 1,801 Herlev--{\O}sterbro participants, 1,077 were free of plaque at base
 Of these, 75 were excluded since their follow-up scan was too poor to grade plaque.
 CoronaryExplorer gave no output for three more, and 33 had a missing risk factor or follow-up time.
 The remaining 966 participants formed the analysed cohort.
-Over a median follow-up of \mock{10.1} years (IQR \mock{9.7} to \mock{12.8}), 431 (44.6\%) of them developed plaque.
+Over a median follow-up of \mock{10.1} years (IQR \mock{9.7} to \mock{12.8}), \mock{[n]} (\mock{[\%]}) of them developed obstructive plaque.
+\clarify{Every count of obstructive plaque in this section is a placeholder until cohort\_tables.py is rerun with the outcome moderate or worse.}
 
 The two models were fitted on different parts of this cohort.
-The curvature model held 7,884 segments of 962 participants, with plaque in 820 segments.
-The bifurcation model held the 796 participants with both the bifurcation angle and the LAD/LCx asymmetry, of whom 234 developed plaque in the proximal LAD or the proximal LCx.
+The curvature model held 7,884 segments of 962 participants, with obstructive plaque in \mock{[n]} segments.
+The bifurcation model held the 796 participants with both the bifurcation angle and the LAD/LCx asymmetry, of whom \mock{[n]} developed obstructive plaque in the proximal LAD or the proximal LCx.
 
 \begin{figure}[H]
   \centering
@@ -100,7 +105,7 @@ The bifurcation model held the 796 participants with both the bifurcation angle 
     \node[box] (all) {Herlev--{\O}sterbro participants\\with baseline and follow-up\\CCTA, \mbox{$n = 1{,}801$}};
     \node[box, below=of all] (free) {Plaque-free at baseline, \mbox{$n = 1{,}077$}};
     \node[box, below=of free] (grad) {Follow-up scan gradable, \mbox{$n = 1{,}002$}};
-    \node[box, below=10mm of grad, draw=fpcapurple!60, fill=fpcapurple!16] (rf) {Analysed cohort, \mbox{$n = 966$}\\developed plaque: 431 (44.6\%)};
+    \node[box, below=10mm of grad, draw=fpcapurple!60, fill=fpcapurple!16] (rf) {Analysed cohort, \mbox{$n = 966$}\\developed obstructive plaque: \mock{[n]}};
 
     \foreach \a/\b/\n/\t in {all/free/e1/{Plaque at baseline, \mbox{$n = 724$}},
                              free/grad/e2/{Follow-up image quality\\too low, \mbox{$n = 75$}},
@@ -112,8 +117,8 @@ The bifurcation model held the 796 participants with both the bifurcation angle 
     }
 
     \coordinate (split) at ($(rf.south) + (0, -3mm)$);
-    \node[model, anchor=north] (curv) at ($(rf.south) + (-3.2, -15.5mm)$) {Curvature model, 962 participants\\7,884 segments, 820 with plaque};
-    \node[model, anchor=north] (bif) at ($(rf.south) + (3.2, -15.5mm)$) {Bifurcation model\\796 participants\\234 with plaque in the\\proximal LAD or LCx};
+    \node[model, anchor=north] (curv) at ($(rf.south) + (-3.2, -15.5mm)$) {Curvature model, 962 participants\\7,884 segments, \mock{[n]} with\\obstructive plaque};
+    \node[model, anchor=north] (bif) at ($(rf.south) + (3.2, -15.5mm)$) {Bifurcation model\\796 participants\\\mock{[n]} with obstructive plaque\\in the proximal LAD or LCx};
     \draw (rf.south) -- (split);
     \foreach \b/\n/\t in {curv/e5/{No curvature in\\any segment, \mbox{$n = 4$}},
                           bif/e6/{No angle or LAD/LCx\\asymmetry, \mbox{$n = 170$}}} {
@@ -128,27 +133,28 @@ The bifurcation model held the 796 participants with both the bifurcation angle 
 \end{figure}
 \FloatBarrier
 
-Participants whose LAD/LCx asymmetry could not be computed developed plaque in the proximal LAD or LCx about as often as the others.
+\clarify{The directions below were read with the any-grade outcome; check them against the rerun.}
+Participants whose LAD/LCx asymmetry could not be computed developed obstructive plaque in the proximal LAD or LCx about as often as the others.
 Participants with no bifurcation angle could did so less often.
-For curvature, segments that could not be measured developed plaque less often in the proximal and mid LAD and the proximal LCx, and more often in the distal RCA (Appendix~\ref{app:missing-values}).
+For curvature, segments that could not be measured developed obstructive plaque less often in the proximal and mid LAD and the proximal LCx, and more often in the distal RCA (Appendix~\ref{app:missing-values}).
 
-\subsection{Where Plaque Developed}
+\subsection{Where Obstructive Plaque Developed}
 \label{sec:results-location}
 
-Of the 431 participants who developed plaque, \mock{420} (\mock{93.5}\%) had it in at least one segment of the analysed arteries (the LAD, the LCx or the RCA) (Table~\ref{tab:results-location}).
-The other \mock{29} (\mock{6.5}\%) had it only in the LM or a side branch, so the curvature model counted them as not having developed plaque.
+Of the \mock{[n]} participants who developed obstructive plaque, \mock{[n]} (\mock{[\%]}) had it in at least one segment of the analysed arteries (the LAD, the LCx or the RCA) (Table~\ref{tab:results-location}).
+The other \mock{[n]} (\mock{[\%]}) had it only in the LM or a side branch, so the curvature model counted them as not having developed obstructive plaque.
 
 \begin{table}[!htb]
   \centering
-  \caption{Participants who developed plaque, by where it developed, as $n$ (\%) of the 431 who developed plaque.}
+  \caption{Participants who developed obstructive plaque, by where it developed, as $n$ (\%) of the \mock{[n]} who developed obstructive plaque.}
   \label{tab:results-location}
   \footnotesize
   \begin{tabular}{@{}lc@{}}
     \toprule
-    & Developed plaque, $n$ (\%) \\
+    & Developed obstructive plaque, $n$ (\%) \\
     \midrule
-    LAD, LCx or RCA & \mock{420} (\mock{93.5}) \\
-    LM or side branch only & \mock{29} (\mock{6.5}) \\
+    LAD, LCx or RCA & \mock{[n]} (\mock{[\%]}) \\
+    LM or side branch only & \mock{[n]} (\mock{[\%]}) \\
     \bottomrule
   \end{tabular}
 \end{table}

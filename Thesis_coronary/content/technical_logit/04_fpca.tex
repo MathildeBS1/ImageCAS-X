@@ -1,3 +1,34 @@
+% 2026-12-05, shortest (user: "more general ... just shorter"): trade-off and coefficient merged into one sentence
+%   (wang2016fda stays on the estimation-error clause only); "few events" left to Methods 05; "and it shows how much
+%   of the variation the kept components describe" cut.
+% 2026-12-05, after final (user: "im not choosing fve but more how many components can my model take ... compared
+%   to outcomes"): CUT "A threshold on the FVE is a common but ad hoc way to choose K" (wang2016fda). NEW, UNCITED
+%   reasoning: each kept component adds a coefficient estimated from the outcome, so few events hold few components
+%   (no threshold, no events-per-variable rule: root CLAUDE.md, Riley dropped). FVE kept as a definition (Methods 05
+%   reports it), now with what it shows.
+% 2026-12-05, final (user: "can I remove the text about it ... if it is not used"): the two stability sentences
+%   cut; K is fixed in Methods 05, which describes the bootstrap check itself (app:fpca-model). "or by stability"
+%   not added: uncited, and song2018stability (abstract only, ordinary PCA) was dropped.
+% 2026-12-05, last (user: "make the edits with K = 2"): Methods fixes K = 2 from the events; stability is now a
+%   check, not the K rule. "K can also be chosen by how stable ..." -> "Whether a shape describes a pattern or noise
+%   shows when ..."; "Components are then kept as long as their shapes stay stable" cut.
+% 2026-12-05, later (user: "fix 2-4, can 1 be removed?"). CUT: song2018stability and its \clarify CHECK (only
+%   the abstract read; ordinary PCA, not FPCA). The stability sentence is now uncited reasoning, carried by the
+%   next sentence (shared patterns change little between samples, noise changes much). CUT: "They are written
+%   with x because their scores later enter a model as covariates" (the scores, not x, enter the model).
+%   "comparing ... with ... with" -> "setting ... against". fig:tech-fpca-steps-modes titles now the
+%   differences of the rounded shares left in fig:tech-fpca-steps (79/17/3%, was 79/16/4%).
+% 2026-12-05 (review, reports/Technical background error check.md): the mode multiplier alpha -> c, since alpha is
+%   the intercept in Methods (eq:method-lp-bif, eq:method-lp-fpca) and Methods 05 cites eq:tech-fpca-mode in the same
+%   section. song2018stability now carries a visible \clarify CHECK in the text (only the abstract read).
+%   Notation line below: alpha -> c. c is also the contour centroid in Methods 02b (l. 213), a different chapter
+%   and context. Then (user: "make the optional edits"): one sentence saying why x is reused for the functions
+%   (their scores enter a model as covariates). The level shift of fig:tech-fpca-steps is kept; Methods 05 now says
+%   that the components there describe the shape of the bending, since each curve is centred on its own mean.
+%   Wang page numbers not added: the arXiv pages above are not the journal pages; the journal PDF is not in papers/.
+% 2026-12-05 (user: "the thesis appendix is too long"): eq:tech-fpca-mode moved here from the trimmed Appendix
+%   app:fpca (Methods 05 cites it); wang2016fda arXiv p. 10: alpha in [-A, A], usually A = 2. Pointers to the cut
+%   sections app:fpca-rebuild and app:fpca-modes dropped.
 % Technical Background, section 3 of the chapter: functional principal component analysis. General
 % method only, present tense; no curvature, vessel, grid size, K rule or software (Methodology 07).
 % The dated edit log up to 2026-11-16 was moved out of this file to
@@ -129,8 +160,8 @@
 %     alignment: Methods 07 maps each segment by its two ends only, on purpose.
 %   - Captions: each says once that the curves are simulated; the steps caption no longer refers to
 %     the removed figure.
-% Notation: x_i(t), N, t and u in [0, 1], mu, Gamma, phi_k, lambda_k, xi_ik, K, alpha. Avoids j, s, S,
-%   b, beta, c, gamma, sigma (taken by the GLMM, the curvature section and the centerline).
+% Notation: x_i(t), N, t and u in [0, 1], mu, Gamma, phi_k, lambda_k, xi_ik, K, c (mode multiplier, was alpha
+%   until 2026-12-05). Avoids j, s, S, b, beta, alpha, gamma, sigma (taken by the GLMM, Methods and the centerline).
 % Terms: "function" is the observation (user, 2026-11-26; the fpca-wang skill says "curve"), "component" the shape with its
 %   variance, "score" is xi_ik. Never "FPC", "eigencomponent" or "trunk".
 % Labels: sec:tech-fpca, anchors sec:tech-fpca-components, sec:tech-fpca-k, sec:tech-fpca-domain;
@@ -207,9 +238,14 @@ The function can be rebuilt from its first $K$ components by adding each shape t
   x_i(t) \approx \mu(t) + \sum_{k=1}^{K} \xi_{ik}\, \phi_k(t),
   \label{eq:tech-fpca-kl}
 \end{equation}
-which is the Karhunen--Lo\`eve expansion truncated after $K$ components (Appendix~\ref{app:fpca-rebuild}) \cite{wang2016fda}.
-Which pattern a component describes is seen by comparing a function with much of the shape with one that deviates the opposite way.
-These functions are the mean plus and minus the shape at up to two standard deviations of its scores, and together they form the mode of variation of the component (Appendix~\ref{app:fpca-modes}) \cite{wang2016fda}.
+which is the Karhunen--Lo\`eve expansion truncated after $K$ components \cite{wang2016fda}.
+Which pattern a component describes is seen by setting a function with much of the shape against one that deviates the opposite way.
+These functions are the mean plus and minus the shape at up to two standard deviations of its scores,
+\begin{equation}
+  \mu(t) \pm c \sqrt{\lambda_k}\, \phi_k(t), \qquad 0 \le c \le 2,
+  \label{eq:tech-fpca-mode}
+\end{equation}
+and together they form the mode of variation of the component \cite{wang2016fda}.
 Figure~\ref{fig:tech-fpca-steps-modes} draws the two ends of each mode as solid and dashed functions.
 
 \begin{figure}[!htb]
@@ -221,10 +257,5 @@ Figure~\ref{fig:tech-fpca-steps-modes} draws the two ends of each mode as solid 
 
 \label{sec:tech-fpca-k}%
 How many components to keep, $K$, has to be chosen.
-Every added component describes the functions more closely, but each is an estimate and brings its own error \cite{wang2016fda}.
+Every added component describes the functions more closely but brings its own estimation error \cite{wang2016fda}, and when the scores enter a regression model, it also adds a coefficient.
 The share of the total variance that the first $K$ components explain is called the fraction of variance explained (FVE).
-A threshold on the FVE is a common but ad hoc way to choose $K$ \cite{wang2016fda}.
-Another way to choose $K$ rests on how stable the shapes are when FPCA is repeated on samples drawn at random from the functions \cite{song2018stability}.
-A shape that describes a pattern shared by many functions changes little from one sample to the next, while a shape fitted to noise changes much.
-Components are then kept as long as their shapes stay stable.
-

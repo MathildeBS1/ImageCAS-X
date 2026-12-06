@@ -7,16 +7,19 @@
 Rows: the 9 split trunk segments of each Medis tree (build: split_trunks.split, segments under 1 mm dropped) with a
 visual grade at BL and FU; occluded-at-BL segments are dropped. Segment outcome: higher grade at FU than at BL.
 Person outcome: any of the person's graded trunk segments progressed. People without SCORE2 or follow-up are
-dropped.
+dropped. Not the thesis outcome: since 2026-12-04 the thesis models (thesis_final/association_models.py) use incident
+obstructive plaque (moderate or worse) in the plaque-free cohort; this script was not changed to it.
 
 Geometry from thesis_final/ (the Methods modules): average curvature per segment (curvature_feature.artery_curvature,
 Menger, 5 mm chords) and the LM bifurcation angle (bifurcation_angle.lm_angle, fitted lines 5 to 10 mm from O).
 The daughter asymmetry needs tracer lumen contours (daughter_ratio.tracer_rings raises), so its column is empty on
 the Medis trees and the term is left out with a note in the report.
 
-Engine (experiments/who-progression/pooled_score2/pooling.md): a segment-level cloglog GLMM with a person random
+Engine (experiments/who-progression/pooled_score2/pooling.md): a segment-level logit GLMM with a person random
 intercept b ~ N(0, s^2), fitted by Gauss-Hermite quadrature with an analytic gradient, then pooled to person risk
-    P_i = 1 - int exp(-e^b sum_j exp(eta_ij)) phi(b; 0, s^2) db.
+    P_i = 1 - int prod_j {1 - expit(eta_ij + b)} phi(b; 0, s^2) db.
+Logit since 2026-11-30 (user: logit everywhere; was cloglog). The pooled person risk is dropped from the thesis
+(curvature is judged per segment, root CLAUDE.md); thesis_final/association_models.py holds the thesis models.
   B2  = log follow-up + log SCORE2 (score2, else score2_op; z)
         + segment position (ref pLAD) + log length + BL grade;
         --person factors replaces log SCORE2 by the refitted factors: age, male, current smoking, SBP, total
@@ -196,20 +199,18 @@ def design(d, train, terms, segs, grades, person):
     return np.column_stack(X), names
 
 
-# ---------------------------------------------------------------- engine: cloglog GLMM, person random intercept
+# ---------------------------------------------------------------- engine: logit GLMM, person random intercept
 def _nll(theta, X, y, starts, row_person, x, logw, l2):
     """Negative marginal log-likelihood and its gradient in (beta, log s)."""
     beta, ls = theta[:-1], theta[-1]
     u = np.sqrt(2.0) * np.exp(ls) * x                             # (K,) values of b at the nodes
     eta = np.clip((X @ beta)[:, None] + u[None], -30, 30)          # (n, K)
-    mu = np.exp(eta)                                               # segment hazard
-    em = np.exp(-mu)
     one = y[:, None] == 1
-    lij = np.where(one, np.log(-np.expm1(-mu)), -mu)               # log P(y | b), stable for small and large mu
+    lij = -np.logaddexp(0.0, np.where(one, -eta, eta))             # log P(y | b) = log expit(+-eta)
     a = np.add.reduceat(lij, starts, axis=0) + logw[None]          # (m, K) person log-lik per node
     lse = logsumexp(a, axis=1)
     r = np.exp(a - lse[:, None])[row_person]                       # posterior node weights, per row
-    g = np.where(one, mu * em / np.maximum(-np.expm1(-mu), 1e-300), -mu)  # d log P(y | b) / d eta
+    g = y[:, None] - 1 / (1 + np.exp(-eta))                        # d log P(y | b) / d eta
     rg = r * g
     grad = np.r_[X.T @ rg.sum(1), (rg * u[None]).sum()]
     grad[:-1] -= 2 * l2 * beta
@@ -223,7 +224,8 @@ def fit_glmm(X, y, ids, nodes, l2=1e-6, theta0=None):
     args = (X, y, starts, row_person, x, np.log(w / np.sqrt(np.pi)), l2)
     if theta0 is None:
         theta0 = np.zeros(X.shape[1] + 1)
-        theta0[0] = np.log(-np.log(1 - np.clip(y.mean(), 0.01, 0.99)))
+        p0 = np.clip(y.mean(), 0.01, 0.99)
+        theta0[0] = np.log(p0 / (1 - p0))
     bounds = [(None, None)] * X.shape[1] + [LOG_SIGMA_BOUNDS]
     r = minimize(_nll, theta0, args=args, jac=True, method="L-BFGS-B", bounds=bounds,
                  options={"maxiter": 5000, "maxfun": 10000})
@@ -246,15 +248,17 @@ def segment_risk(X, beta, sigma, nodes=40):
     """Marginal P(segment progresses), integrating over b: the pooled model's prediction for one segment."""
     x, w = np.polynomial.hermite.hermgauss(nodes)
     u, w = np.sqrt(2.0) * sigma * x, w / np.sqrt(np.pi)
-    return 1 - (w[None] * np.exp(-np.exp(u)[None] * np.exp(np.clip(X @ beta, -30, 30))[:, None])).sum(1)
+    eta = np.clip((X @ beta)[:, None] + u[None], -30, 30)
+    return (w[None] / (1 + np.exp(-eta))).sum(1)
 
 
 def person_risk(X, beta, sigma, ids, nodes=40):
     """P(any segment progresses) per person, integrating over b (pooling.md). Persons in row order."""
     x, w = np.polynomial.hermite.hermgauss(nodes)
     u, w = np.sqrt(2.0) * sigma * x, w / np.sqrt(np.pi)
-    S = np.add.reduceat(np.exp(np.clip(X @ beta, -30, 30)), starts_of(ids))
-    return 1 - (w[None] * np.exp(-np.exp(u)[None] * S[:, None])).sum(1)
+    eta = np.clip((X @ beta)[:, None] + u[None], -30, 30)
+    S = np.add.reduceat(-np.logaddexp(0.0, eta), starts_of(ids))   # (m, K) log P(no segment progresses | b)
+    return 1 - (w[None] * np.exp(S)).sum(1)
 
 
 # ---------------------------------------------------------------- metrics
@@ -475,7 +479,7 @@ def fig_confusion(panels, out_dir):
 
 # ---------------------------------------------------------------- self-test (no data)
 def synthetic(seed=1):
-    """Recover a known cloglog GLMM, check the gradient, and show why the two pooling shortcuts fail."""
+    """Recover a known logit GLMM, check the gradient, and show why the two pooling shortcuts fail."""
     rng = np.random.default_rng(seed)
     m, J, sigma = 1500, 9, 1.2
     ids = np.repeat(np.arange(m), J)
@@ -483,7 +487,7 @@ def synthetic(seed=1):
                          np.tile(np.arange(J) == 0, m).astype(float)])
     beta = np.array([-2.2, 0.4, 0.25, 0.6])
     b = np.repeat(rng.normal(0, sigma, m), J)
-    y = (rng.random(m * J) < 1 - np.exp(-np.exp(X @ beta + b))).astype(float)
+    y = (rng.random(m * J) < 1 / (1 + np.exp(-(X @ beta + b)))).astype(float)
     Y = np.add.reduceat(y, starts_of(ids)) > 0
 
     fit = fit_glmm(X, y, ids, 30)
@@ -494,10 +498,9 @@ def synthetic(seed=1):
                              fit["theta"], se):
         print(f"  {name:10s} true {t:+.3f}  est {e:+.3f}  (SE {s:.3f})")
     P = person_risk(X, fit["beta"], fit["sigma"], ids)
-    x, w = np.polynomial.hermite.hermgauss(40)
-    seg = 1 - (w / np.sqrt(np.pi) * np.exp(-np.exp(np.sqrt(2) * fit["sigma"] * x)[None] * np.exp(X @ fit["beta"])[:, None])).sum(1)
+    seg = segment_risk(X, fit["beta"], fit["sigma"])
     product = 1 - np.exp(np.add.reduceat(np.log1p(-seg), starts_of(ids)))
-    b0 = 1 - np.exp(-np.add.reduceat(np.exp(X @ fit["beta"]), starts_of(ids)))
+    b0 = 1 - np.exp(np.add.reduceat(-np.logaddexp(0.0, X @ fit["beta"]), starts_of(ids)))
     print(f"observed person prevalence {Y.mean():.3f}; mean risk: integral {P.mean():.3f}, "
           f"product of marginal segment risks {product.mean():.3f}, b = 0 {b0.mean():.3f}")
     print(f"integral 40 vs 200 nodes: max |diff| {np.abs(P - person_risk(X, fit['beta'], fit['sigma'], ids, 200)).max():.1e}")
@@ -632,7 +635,7 @@ def main():
     rep += [f"| {k} | {count(v)} |" for k, v in dom.reindex(Y.index).fillna("missing").value_counts().items()]
 
     rep += ["\n## Full-data fits\n",
-            f"Gauss-Hermite with {args.nodes} nodes, cloglog. exp(β) is a hazard ratio for the segment (per SD for z terms).\n",
+            f"Gauss-Hermite with {args.nodes} nodes, logit. exp(β) is an odds ratio for the segment (per SD for z terms).\n",
             "| term | B2 exp(β) (95% CI) | G02 exp(β) (95% CI) |", "|---|---|---|"]
     se = {m: wald_se(fits[m]) for m in MODELS}
     for nm in names["G02"][1:]:

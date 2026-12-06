@@ -1,3 +1,39 @@
+% 2026-12-05 (user: "make the optional edits", review reports/Technical background error check.md item 5): the
+%   sentence after the centring now says the components describe the shape of the bending and the average curvature
+%   how much it bends, since the Technical Background example (fig:tech-fpca-steps) has a level shift as its first shape.
+% 2026-12-05 (user: the curvature profile model "is not a secondary model"; move it "after curvature model and before
+%   association and predictive value"; plan golden-hugging-diffie): \section -> \subsection of sec:method-models (label
+%   sec:method-fpca kept), its subsections -> \subsubsection; methods.tex inputs it before 06_association_prediction.
+%   MOVED to 06 (sec:method-test, sec:method-added-value): the LR-test sentence (q = K, 0.05) and the added-value
+%   paragraph (measures over participants; FPCA refitted in each training fold, K fixed; held-out curves scored).
+% 2026-12-05 (user: "add that reason"): opener now gives the reason for a separate FPCA and model per segment: the
+%   same shape may relate differently to plaque in the proximal than in the mid LAD (a design reason, hedged with
+%   "may"; not shown by the data). Replaces the trailing clause "with a separate FPCA and model for each of the two
+%   segments". Uncited reasoning. The technical reasons (scores mean different shapes per segment, so no shared
+%   slope; two rows per person too thin for a GLMM) stay out of the text.
+% 2026-12-04 (user: "drop length for all models"): the log segment length cut from every model; here beta_L log L_i and "the segment length"
+%   cut from the base model, 10 -> 9 coefficients, 10 + K -> 9 + K in the \clarify.
+% 2026-12-04 (user, plan generic-swimming-eagle): outcome -> incident obstructive coronary plaque (moderate or worse).
+%   The choice of the pLAD and mLAD rested on the any-grade counts (275 and 201 events); \clarify added until the
+%   moderate-or-worse counts are known. No code for this model yet.
+% 2026-12-02 (user: prediction as important as the association, "yes add it"): added predictive value of each
+%   segment model (opener clause + new paragraph after the odds ratios): same CV, measures and repeats as
+%   sec:method-added-value, computed over participants as for the bifurcation model; the FPCA (mean curve, K
+%   components, score SDs) refitted in each training fold, K fixed from the outcome-free bootstrap choice, held-out
+%   curves projected. Not added as a column of tab:method-added-value (titled "two main models").
+%   CHECK (code): no FPCA code exists; association_models.cross_validate must refit the FPCA inside each fold.
+% 2026-12-01 (user: "use phrases that are more easily understood on the first read through. if the technical parts are
+%   too heavy for methodology, move it to appendix"): REWRITTEN in plainer words, no content dropped. MOVED to
+%   Appendix app:fpca-model (fpca_details.tex): the cosine stability rule (|cos|, median >= 0.9 over 200 samples), the
+%   sign convention, the integral form of beta(t) and the functional GLM cite (wang2016fda), "beta(t) only takes shapes
+%   the K components describe", and the band formula with its Wald and Scheffe reasoning (CHECK there).
+%   Kept here: the steps, all thresholds (50 positions, 10 mm, five points, 200 samples), both equations and labels.
+% 2026-12-01 (user: "simplest form ... standard high enough to be a secondary main model"): band \clarify resolved as a
+%   simultaneous Wald band (Scheffe multiplier sqrt(chi2_K,0.95)); covers beta(t) at all t at once, so beta(t) can be
+%   read along the segment; agrees with the Wald test of the K scores (band off zero anywhere => test rejects).
+%   Eigenfunctions held fixed: band somewhat too narrow; no bootstrap refit (sign/order matching). beta(t) does not
+%   depend on the sign convention. CHECK: Scheffe multiplier uncited; source not opened (e.g. Ruppert, Wand and
+%   Carroll, Semiparametric Regression). No FPCA code yet; the text must match it when written.
 % 2026-11-30 (user, /plan "rewrite ... it is a big part of my story"): REWRITTEN. Design changes (user, this
 %   session): the K scores in each segment are now TESTED (LR test base vs extended, q = K, alpha 0.05 as the main
 %   tests); the per-segment models hold NO risk factors (closes the open "1 df summary" question); base = intercept,
@@ -12,7 +48,28 @@
 %   is now in the base and the extended model, so the LR test asks about shape beyond the amount of bending.
 %   Reason: the real first component is nearly flat (memory, CGPS_data/saved.md), so without kappa its score would
 %   mostly carry the average curvature. CAREFUL: score 1 and kappa may then be strongly correlated; psi_1 can be
-%   wide. Check the VIF (association_models.model_checks) once the code exists.
+%   wide. Check the VIF (association_models.model_checks) once the code exists. Largely resolved by the
+%   curve centring below (2026-12-01, /plan).
+% 2026-12-01 (user, /plan cryptic-gathering-emerson: "remove average curvature first and then proceed"): each curve is
+%   now centred on the mean of its own 50 grid values before the FPCA (new sentences in "Curvature Profiles as
+%   Curves"; x_i(t) now names the centred curve, so mu(t), the scores and the integral of beta(t) hold unchanged).
+%   Reason: the real phi_1 is nearly flat, so its score was close to kappa tilde in the base. After centring no
+%   component can be a level shift: every eigenfunction, and so beta(t), integrates to about zero, and beta(t) reads
+%   as bending more than the segment's own average. kappa tilde stays in base and extended: the scores can still be
+%   correlated with it across participants (e.g. segments that bend more may bend more locally); keep the VIF check.
+%   The grid mean is close to, not equal to, kappa bar (eq:method-tl, area / length over the same first-to-last
+%   profile point stretch; they differ by the 50-point midpoint discretisation), hence "close to" in the text.
+%   Reading of beta(t) changed from "higher curvature at t" to "bending more at t than the segment's own average".
+%   Figure fig:method-fpca unchanged: it shows the uncentred curves and the flattened mean, which still holds.
+%   CHECK (code): the FPCA code, still unwritten, must subtract each row mean of the participant x grid matrix
+%   (M - M.mean(axis=1, keepdims=True)) before the column centring and SVD. Expect K to drop by about one.
+% 2026-12-01 (user: "fit a fpca base model with average curvature and all other risk models and then add the K
+%   terms"): the six risk factors r_il are now in the base and the extended model (index l, since k counts the
+%   components). Base = intercept + 6 factors + log follow-up + log length + kappa tilde = 10 coefficients; extended
+%   10 + K. Supersedes "no risk factors" of 2026-11-30: the LR test now asks the thesis question (beyond the
+%   established risk factors) and beyond the average curvature. CAREFUL: the reason for leaving them out was too few
+%   events per segment; check the pLAD and mLAD event counts (cohort_tables.md, tab:results-location) against
+%   10 + K coefficients once the real rows are linked.
 % 2026-11-30 (user: "remove link choice and all cloglog"): logit link since 2026-11-30, so hazard ratio -> odds
 %   ratio (and cloglog -> logit) in the text of this file.
 %   CHECK: no FPCA model code in CGPS_data/thesis_final/ yet; the link follows the decision, not code.
@@ -86,57 +143,60 @@
 %     Wang does not divide by sqrt(lambda_k): that factor comes from the standardised scores (own derivation).
 %   - No citation in the alignment paragraph: it points back to sec:tech-fpca-domain, which carries wang2016fda for
 %     landmarks (p. 28). marron2015amplitude not cited (not opened this session).
-%   - song2018stability: cited only in sec:tech-fpca-k (NOT opened, CHECK there); this section points back to it.
+% 2026-12-05 (user: "my amount of outcomes can probably not handle K components ... the first 2 or 3"; then
+%   "make the edits with K = 2"). K fixed at 2 in both segments before the outcome is linked, from the expected
+%   few events at moderate or worse; supersedes "K by bootstrap stability alone". The bootstrap |cos| check stays
+%   as a check of the two components (app:fpca-model), with FVE reported. Extended model 11 coefficients.
+%   NEW \clarify: what to do if component 2 is unstable. The K rules below are history.
+%   - song2018stability: no longer cited (2026-12-05); sec:tech-fpca-k states the stability idea uncited; this
+%     section points back to it.
 % FORWARD REFERENCE: sec:results-cohort (counts of incident plaque per segment) does not exist yet.
-% Figure: figures/curvature_shape_figure.py (made-up arteries, real curvature_profile; its on_grid copies the code's).
-\section{Curvature Profile Model}
+% 2026-12-01 (user: "remove the illustration for now"): fig:method-fpca removed, since it showed the uncentred curves
+%   only. Script kept: figures/curvature_shape_figure.py. Proposed replacement: A artery profile; B two segments with
+%   the same average curvature (one sharp bend, one even); C the centred curves.
+\subsection{Curvature Profile Model}
 \label{sec:method-fpca}
 
-The average curvature of the curvature model gives the same value to a segment with one sharp bend as to a segment that bends evenly along its length (Section~\ref{sec:method-curvature}).
-To test whether the shape of the bending is associated with incident coronary plaque beyond how much the segment bends, the whole curvature profile was described by FPCA (Section~\ref{sec:tech-fpca}) and related to the outcome in a model of its own.
-This was done in the proximal and the mid LAD, where plaque developed most often (Section~\ref{sec:results-cohort}), with a separate FPCA and model in each of the two segments.
+The average curvature gives the same value to a segment with one sharp bend as to a segment that bends evenly along its length (Section~\ref{sec:method-curvature}).
+To test whether the shape of the bending is associated with incident obstructive coronary plaque beyond how much the segment bends, and to estimate how much it adds to predicting it, the whole curvature profile was summarised by FPCA (Section~\ref{sec:tech-fpca}) and related to the outcome in a model of its own.
+This was done in the proximal and the mid LAD, where obstructive plaque developed most often (Section~\ref{sec:results-cohort}).
+A sharp bend at the start of the proximal LAD may relate to plaque differently from the same bend in the mid LAD, so each of the two segments had its own FPCA and its own model.
+\clarify{Check against the counts at moderate or worse that the proximal and mid LAD are still the two segments with most events, and that each has enough events for a model with 11 coefficients.}
 
-\subsection{Curvature Profiles as Curves}
+\subsubsection{Curvature Profiles as Curves}
 
-Following the computation of the curvature profile (Eq.~\eqref{eq:method-profile}), its values inside the proximal or the mid LAD of participant $i$ formed the curve $x_i(t)$.
-To place segments of different length on one domain, the position $t$ ran from 0 at the first to 1 at the last profile point of the segment, and each curve was read off at 50 equally spaced positions by linear interpolation between its profile values (Figure~\ref{fig:method-fpca}).
+The curvature profile (Eq.~\eqref{eq:method-profile}) inside the proximal or the mid LAD of participant $i$ formed one curve.
+Segments differ in length, so the position $t$ along each segment ran from 0 at its first to 1 at its last profile point, and the curve was read off at 50 equally spaced positions by linear interpolation.
+Each curve was then shifted to a mean of zero by subtracting the mean of its 50 values, which is close to the average curvature $\bar\kappa$ (Eq.~\eqref{eq:method-tl}).
+The shifted curve $x_i(t)$ showed where the segment bent more or less than its own average, so the components described the shape of the bending and the average curvature how much the segment bent.
 Segments shorter than 10\,mm or with fewer than five profile points were left out.
-Only the two ends of the segment served as landmarks (Appendix~\ref{app:fpca-grid}), so the curves kept the position of their bends, which is the information the average curvature lacks.
-A component can therefore describe a shift in where a bend lies as well as a change in how sharply the artery bends.
+Only the two ends of each segment were aligned (Appendix~\ref{app:fpca-grid}), so each bend stayed where it lay in the segment.
+A component can therefore describe where a bend lies as well as how sharp it is.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{content/methodology/figures/curvature_shape_figure.pdf}
-  \caption{From the curvature profile of an artery to a curve on the positions from 0 to 1, on made-up arteries computed with the thesis code. The proximal segment (shaded) runs from its first (0) to its last (1) profile point before the segment boundary (dotted) (A). Read at the 50 positions (dots), its bend lies elsewhere than in eleven other made-up segments (grey), which flattens the mean of all twelve (dashed) (B).}
-  \label{fig:method-fpca}
-\end{figure}
+\subsubsection{Number of Components}
 
-\subsection{Number of Components}
+Few participants developed obstructive plaque in each segment, so the number of components was fixed at $K = 2$ in both segments before the outcome was linked (Section~\ref{sec:tech-fpca-k}).
+Their FVE was reported, and their stability was checked by repeating FPCA on 200 bootstrap samples of the participants with a curve in the segment (Appendix~\ref{app:fpca-model}).
+\clarify{Decide before the outcome is linked what is done if the second component is unstable.}
+Each component was read from its mode of variation (Eq.~\eqref{eq:tech-fpca-mode}).
 
-The number of components $K$ was fixed from the curves alone, before the scores were related to the outcome, by how stable the components were when the sample changed (Section~\ref{sec:tech-fpca-k}).
-FPCA was repeated on 200 bootstrap samples of the participants with a curve in the segment.
-Each component of the full sample was compared with the most similar shape of each bootstrap sample by the absolute cosine between the two shapes over the 50 positions, which is 1 when they agree up to their sign.
-A component counted as stable when the median of this value over the 200 samples was at least 0.9, and $K$ was the number of stable components before the first unstable one.
-The FVE of the $K$ components was reported beside $K$, and each component was read from its mode of variation (Eq.~\eqref{eq:tech-fpca-mode}), with the sign of its eigenfunction fixed so that its value at the start of the segment was positive.
+\subsubsection{Relation to Incident Obstructive Coronary Plaque}
 
-\subsection{Relation to Incident Coronary Plaque}
-
-Following the choice of $K$, the scores of each segment were related to incident coronary plaque in that segment by a logistic GLM with one row per participant (Section~\ref{sec:tech-glmi}).
-The extended model had the linear predictor
+In each segment, incident obstructive coronary plaque was related to the scores by a logistic GLM with one row per participant (Section~\ref{sec:tech-glmi}).
+The base model held the six risk factors, the follow-up time and the average curvature, and the extended model added the $K$ scores,
 \begin{equation}
-  \eta_i = \alpha + \gamma \log E_i + \beta_L \log L_i + \beta_\kappa \tilde{\kappa}_i + \sum_{k=1}^{K} \psi_k \frac{\xi_{ik}}{\sqrt{\lambda_k}} ,
+  \eta_i = \alpha + \sum_{l=1}^{6} \beta_l r_{il} + \gamma \log E_i + \beta_\kappa \tilde{\kappa}_i + \sum_{k=1}^{K} \psi_k \frac{\xi_{ik}}{\sqrt{\lambda_k}} ,
   \label{eq:method-lp-fpca}
 \end{equation}
-where $\xi_{ik}$ is the $k$th score of participant $i$ (Eq.~\eqref{eq:tech-fpca-score}), divided by its standard deviation $\sqrt{\lambda_k}$, and $E_i$, $L_i$ and $\tilde{\kappa}_i$ are the follow-up time, the segment length and the standardised average curvature as in Eq.~\eqref{eq:method-lp}.
-The model held no risk factors, since a single segment had too few events for six more terms.
-As for the main models (Section~\ref{sec:method-test}), the base model with the average curvature but without the scores was compared with the extended model by a likelihood ratio test, here with $q = K$ and at a significance level of 0.05, and each $\exp(\psi_k)$ was reported as an odds ratio per SD of the score with its 95\% confidence interval.
+where $\xi_{ik}$ is the $k$th score of participant $i$ (Eq.~\eqref{eq:tech-fpca-score}), divided by its standard deviation $\sqrt{\lambda_k}$, and the other terms are those of Eq.~\eqref{eq:method-lp}.
+The base model thus held 9 coefficients and the extended model 11.
+Each $\exp(\psi_k)$ was reported as an odds ratio per SD of the score with its 95\% confidence interval.
 
-Since the components are ordered by how much the curves vary along them, a single $\psi_k$ can be hard to read, so the $K$ terms were combined into one coefficient function along the segment,
+A single odds ratio refers to one component and can be hard to read, so the $K$ score terms were combined into one coefficient function along the segment,
 \begin{equation}
-  \beta(t) = \sum_{k=1}^{K} \frac{\psi_k}{\sqrt{\lambda_k}}\, \phi_k(t) ,
+  \beta(t) = \sum_{k=1}^{K} \frac{\psi_k}{\sqrt{\lambda_k}}\, \phi_k(t)
   \label{eq:method-fpca-beta}
 \end{equation}
-where the division by $\sqrt{\lambda_k}$ returns $\psi_k$ to the scale of the curvature profile.
-The $K$ score terms of Eq.~\eqref{eq:method-lp-fpca} then equal $\int_0^1 \{ x_i(t) - \mu(t) \}\, \beta(t)\, \mathrm{d}t$, which makes the model a functional generalised linear model whose coefficient function is expanded in the first $K$ eigenfunctions \cite{wang2016fda}.
-A positive $\beta(t)$ means that higher curvature at position $t$ went with higher odds of developing plaque in the segment, and $\beta(t)$ can only take shapes that the $K$ components describe.
-It was shown along the segment with a band \clarify{band method: bootstrap over participants, with FPCA refitted in each sample or the eigenfunctions kept fixed, and a pointwise or simultaneous band}.
+(Appendix~\ref{app:fpca-model}).
+A positive $\beta(t)$ means that bending more at position $t$ than the segment's own average went with higher odds of developing obstructive plaque in the segment.
+$\beta(t)$ was shown with a 95\% band that holds along the whole segment at once, so it can be read at every position (Appendix~\ref{app:fpca-model}).

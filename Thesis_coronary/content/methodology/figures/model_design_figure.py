@@ -7,11 +7,14 @@ a wall edge and shading (2026-11-23, user: "more volume ... look like real arter
 have the centerlines run inside"); each centerline runs inside its lumen; short side branches and the aortic root in
 grey. Segment boundaries sit at fixed fractions of each artery, for drawing only.
 Panels, left to right (no letters, as the feature figures):
-- Bifurcation model: close-up of the LM bifurcation. The proximal LAD and proximal LCx in their artery colours on a
-  grey area that marks the one outcome per participant, the rest of the arteries grey; the angle theta at O, the two
-  daughter diameters behind a, and a plaque on the wall of the proximal LAD.
+- Bifurcation model: close-up of the LM bifurcation. The proximal LAD and proximal LCx in the proximal colour of the
+  right panel on a grey area that marks the one outcome per participant, the rest of the arteries grey; the angle
+  theta at O, the two daughter diameters behind a, and a plaque on the wall of the proximal LAD.
 - Curvature model: the LAD, LCx and RCA divided into proximal, mid and distal segments (series colours), the LM grey;
   thin lines join the nine segments to one participant intercept b_i; a plaque on the wall of the mid LAD.
+2026-12-02 (user): the RCA bends in its proximal and distal segments and runs straight in the mid; the proximal LAD
+and LCx of the left panel yellow, as in the right panel; the plaque darker purple, so it shows on the yellow;
+the side branch of the RCA removed.
 Style and colours as angle_steps_figure.py. Writes model_design_figure.{pdf,png} next to this file.
 """
 import sys
@@ -29,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "Thesis_coronary" / "setup"))
 from figure_colours import INK, INK2, MUTED, PALETTE, SERIES  # noqa: E402
 
-MAIN, SECOND, THIRD = PALETTE[3], PALETTE[1], PALETTE[2]  # purple, pink, green, as angle_steps_figure.py
+THIRD = PALETTE[2]  # green, as angle_steps_figure.py
 
 mpl.rcParams.update({
     "font.family": "serif", "font.serif": ["cmr10"],
@@ -48,10 +51,10 @@ def darken(hex_, a=0.3):
     return tuple((1 - a) * c + a * np.array(to_rgb(INK)))
 
 
-LAD_COL, CX_COL, LM_COL, ANG_COL = MAIN, darken(SECOND), INK2, THIRD
+LM_COL, ANG_COL = INK2, THIRD
 SEG_COL = (darken(SERIES[0], 0.15), darken(SERIES[1], 0.15), SERIES[2])  # proximal, mid, distal
 GREY = tint(MUTED, 0.45)
-PLAQUE = tint(SERIES[0], 0.45)  # light yellow, as plaque on the wall
+PLAQUE = darken(SERIES[2], 0.15)  # darker purple, visible on the yellow proximal and the pink mid segments
 LIGHT = np.array([-0.45, 0.89])  # direction of the light for the shading
 
 
@@ -73,8 +76,8 @@ O = np.array([9.0, -2.0])
 lm = vessel(np.array([0.0, 0.0]), -12, lambda s: 0 * s, np.linalg.norm(O), 2.3, 2.2)
 lad = vessel(O, -60, lambda s: -0.30 + 0.8 * np.sin(s / 7), 58, 1.9, 0.8)
 cx = vessel(O, 6, lambda s: -1.9 + 1.0 * np.sin(s / 5), 40, 1.7, 0.8)
-rca = vessel(np.array([-6.0, 0.5]), -172, lambda s: 3.4 * np.exp(-((s - 20) / 14) ** 2) + 0.4 * np.sin(s / 6), 62,
-             2.0, 0.9)
+rca = vessel(np.array([-6.0, 0.5]), -172,  # bent in the proximal and distal segments, straight in the mid
+             lambda s: 4.5 * np.exp(-((s - 10) / 7) ** 2) + 4.5 * np.exp(-((s - 52) / 6) ** 2), 62, 2.0, 0.9)
 ARTERIES = {"LAD": lad, "LCx": cx, "RCA": rca}
 FRACS = {"LAD": (0.32, 0.66), "LCx": (0.40, 0.72), "RCA": (0.34, 0.68)}
 
@@ -87,7 +90,7 @@ def side_branch(parent, s0, turn, length, bend=0.0):
 
 # side branches at the segment boundaries, where the landmark method places them
 BRANCHES = [side_branch(lad, FRACS["LAD"][0] * 58, -38, 11, 1.0), side_branch(lad, FRACS["LAD"][1] * 58, -35, 8, 1.2),
-            side_branch(cx, FRACS["LCx"][0] * 40, -50, 8, -1.0), side_branch(rca, FRACS["RCA"][1] * 62, 55, 10, 1.5)]
+            side_branch(cx, FRACS["LCx"][0] * 40, -50, 8, -1.0)]  # none on the RCA (user, 2026-12-02)
 
 
 def parts(name):
@@ -142,7 +145,7 @@ def plaque(ax, Y, s, r, s0, s1, side=-1, hmax=0.6):
     Yk, rk, nk = Y[k], r[k], side * normals(Y)[k]
     h = hmax * rk * np.sin(np.pi * (s[k] - s0) / (s1 - s0)) ** 1.4
     P = np.vstack([Yk + nk * rk[:, None], (Yk + nk * (rk - h)[:, None])[::-1]])
-    ax.add_patch(Polygon(P, closed=True, fc=PLAQUE, ec=darken(SERIES[0], 0.25), lw=0.6, zorder=4))
+    ax.add_patch(Polygon(P, closed=True, fc=PLAQUE, ec=darken(SERIES[2], 0.5), lw=0.6, zorder=4))
 
 
 # ---------------------------------------------------------------- layout
@@ -188,28 +191,28 @@ for Y, s_, r in (lm, lad, cx, *BRANCHES[:3]):
 for Y, s_, r in (lad, cx, *BRANCHES[:3]):
     tube_fill(ax, Y, r, MUTED)
 tube_fill(ax, lm[0], lm[2], LM_COL)
-for (Y, r), col in (((pl, rl), LAD_COL), ((pc, rc), CX_COL)):
+PROX = SEG_COL[0]  # the proximal colour of the curvature panel
+for Y, r in ((pl, rl), (pc, rc)):
     ax.add_patch(Polygon(band(Y, r + 2.0), closed=True, fc=tint(INK2, 0.10), ec="none", zorder=0))
-    tube_edge(ax, Y, r, darken(col, 0.15), EW)
-for (Y, r), col in (((pl, rl), LAD_COL), ((pc, rc), CX_COL)):
-    tube_fill(ax, Y, r, col)
+    tube_edge(ax, Y, r, darken(PROX, 0.15), EW)
+for Y, r in ((pl, rl), (pc, rc)):
+    tube_fill(ax, Y, r, PROX)
 plaque(ax, *lad, 11.0, 16.5)
 for Y, s_, r in (lad, cx):
     centerline(ax, Y, tint(INK2, 0.75), lw=0.7)
 centerline(ax, lm[0], INK2, lw=0.7)
-centerline(ax, pl, darken(LAD_COL, 0.35), lw=0.9)
-centerline(ax, pc, darken(CX_COL, 0.2), lw=0.9)
+for Y in (pl, pc):
+    centerline(ax, Y, darken(PROX, 0.35), lw=0.9)
 ax.text(*(pc[-1] + [-3.0, 4.6]), "outcome", color=INK2, ha="left", va="center", fontsize=8)
 a_lad, a_cx = heading(lad[0], 12), heading(cx[0], 12)  # directions 3 from O, for drawing the arc
 ax.add_patch(Arc(O, 9, 9, theta1=a_lad, theta2=a_cx, color=ANG_COL, lw=1.2, zorder=6))
 mid = np.radians((a_lad + a_cx) / 2)
 ax.text(*(O + 6.4 * np.array([np.cos(mid), np.sin(mid)])), r"$\theta$", ha="center", va="center", fontsize=10,
         zorder=7)
-for (Y, s_, r), col, lab, side, i in ((lad, LAD_COL, r"$D_{\mathrm{LAD}}$", -1, 30),
-                                     (cx, CX_COL, r"$D_{\mathrm{LCx}}$", 1, 30)):
+for (Y, s_, r), lab, side, i in ((lad, r"$D_{\mathrm{LAD}}$", -1, 30), (cx, r"$D_{\mathrm{LCx}}$", 1, 30)):
     n = normal(Y, i)  # i = 30: 7.5 from O, inside the 5 to 10 stretch of the diameters
-    ax.plot(*np.array([Y[i] - r[i] * n, Y[i] + r[i] * n]).T, color=darken(col, 0.3), lw=1.1, zorder=6)
-    ax.text(*(Y[i] + side * (r[i] + 2.6) * n), lab, color=darken(col, 0.1), ha="center", va="center", fontsize=8)
+    ax.plot(*np.array([Y[i] - r[i] * n, Y[i] + r[i] * n]).T, color=darken(PROX, 0.45), lw=1.1, zorder=6)
+    ax.text(*(Y[i] + side * (r[i] + 2.6) * n), lab, color=darken(PROX, 0.4), ha="center", va="center", fontsize=8)
 dot(ax, O, ms=3)
 ax.text(*(O + [-0.8, 2.6]), r"$O$", ha="center", va="bottom")
 ax.text(*(lm[0][0] + [0.0, 3.0]), "LM", color=LM_COL, ha="center", va="bottom", fontsize=9)

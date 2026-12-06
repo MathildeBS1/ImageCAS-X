@@ -3,8 +3,10 @@
     python CGPS_data/thesis_final/medis_compare.py [--limit N] [--boot 2000] [--out MD] [--rows DIR]
     python CGPS_data/thesis_final/medis_compare.py --check   # synthetic shapes, needs no data
 
-Baseline only, the Medis participants (all have plaque at baseline). Tracer and Medis points are both in LPS mm
-(tracer_probe.md), so no mapping is applied.
+Baseline only, the Medis participants with plaque at baseline (not the clean baseline of CGPS_data/CLAUDE.md, BL
+ct_cag_sis == 0 and ct_cag_sss == 0). The one plaque-free participant with a Medis tree is left out before
+anything is computed (2026-11-29, user: the thesis reports 599 Medis participants, all with plaque). Tracer and
+Medis points are both in LPS mm (tracer_probe.md), so no mapping is applied.
 
 The rule (2026-11-19, replaces the comparison over the stretch both centerlines cover, 2026-11-18): every tracer
 value is the value the plaque-free cohort gets. tree_features computes it with the cohort's own functions from the
@@ -260,6 +262,17 @@ def reliability(x, y, pid, boot=2000, seed=0):
 
 # ---------------------------------------------------------------- data run (server)
 
+def plaque_at_baseline():
+    """Ids with plaque at baseline: every BL participant without a clean baseline (ct_cag_sis == 0 and
+    ct_cag_sss == 0, CGPS_data/CLAUDE.md), as cohort_tables.cohort defines the plaque-free cohort."""
+    import hoe10y_qc as hq
+    from cgps_stats import BL_PATH, load, num
+
+    bl = load(BL_PATH)
+    clean = (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0)
+    return set(bl.loc[~clean, "study_id"].map(hq.norm_id))
+
+
 def run(limit=None, src=None, lumen=None, medis=None):
     import centerline_qc as cq
     import hoe10y_qc as hq
@@ -271,10 +284,12 @@ def run(limit=None, src=None, lumen=None, medis=None):
     trees = {hq.id_from_name(p.name): p for p in tracer_io.MEDIS_TREES.rglob("*.vtk")}
     hq.read_label_codes((f, f) for f in trees.values())
     have = tracer_io.tracer_ids(src)
-    ids = sorted(trees, key=int)[:limit]
-
+    plaque = plaque_at_baseline()
     flow, A, P = Counter(), [], []
-    flow["Medis trees"] = len(ids)
+    flow["Medis trees"] = len(trees)
+    flow["plaque-free at baseline (left out)"] = sum(pid not in plaque for pid in trees)
+    ids = sorted((pid for pid in trees if pid in plaque), key=int)[:limit]
+    flow["with plaque at baseline"] = len(ids)
     for pid in ids:
         if pid not in have:
             flow["no tracer pair"] += 1
@@ -539,7 +554,7 @@ def report(flow, A, P, boot):
 
     L += ["\n## Reliability: measurement error against the spread between people\n",
           ("Same pairs as the main agreement rows above. ICC(C,1) (consistency) ignores a constant bias, which does "
-           "not change a per-SD hazard ratio; ICC(A,1) (absolute agreement) also counts the bias (McGraw and Wong "
+           "not change a per-SD odds ratio; ICC(A,1) (absolute agreement) also counts the bias (McGraw and Wong "
            "1996). With no ground truth, Medis is a second error-prone measurement, not the truth; the ICC is the "
            "share of the variance between pairs that the two methods agree on.\n"),
           "| | pairs | mean tracer | mean Medis | SD tracer | SD Medis | SD of differences | ICC(C,1) (95% CI) | "

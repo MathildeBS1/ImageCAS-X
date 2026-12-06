@@ -1,4 +1,4 @@
-"""The two association models of Methods §Statistical Model and Evaluation (04_statistical_model.tex), with their
+"""The two association models of Methods §Statistical Analysis (04_statistical_model.tex), with their
 likelihood ratio tests, odds ratios and the secondary analyses (sec:method-sensitivity).
 
     python CGPS_data/thesis_final/association_models.py [--rows DIR] [--out MD] [--nodes 30] [--by artery|segment]
@@ -464,7 +464,7 @@ def report(out, S, script=None):
     from cgps_stats import MIN_CELL, count
     code = hashlib.sha256(Path(script).read_bytes()).hexdigest()[:12] if script else "-"
     fits, tests = out["fits"], out["tests"]
-    rep = ["# Association models (Methods §Statistical Model and Evaluation)\n",
+    rep = ["# Association models (Methods §Statistical Analysis)\n",
            f"Aggregates only; counts 1-4 shown as <{MIN_CELL}. Logit link. Script sha256 {code}.\n",
            "## Participants and events\n",
            "| model | outcome | participants | rows | events (rows) | participants who developed obstructive plaque |",

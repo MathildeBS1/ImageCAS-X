@@ -1,3 +1,50 @@
+% 2026-12-05 (user: "the thesis appendix is too long"): Appendix app:glmm retired to
+%   outdated/thesis_retired/appendix/mixed_model_details_2026-12-05.tex; the quadrature pointer now goes to
+%   sec:tech-glmm-likelihood only.
+% 2026-12-05 (user: the curvature profile model "is not a secondary model"; only secondary analysis = the cohort with
+%   plaque at baseline; plan golden-hugging-diffie): opener names three models (profile model no longer "secondary");
+%   "both models" -> "all three models" for the risk factors; fig:method-models caption "The two main models" -> "The
+%   bifurcation and the curvature model"; tab:method-covariates gains the profile model (average curvature in its base,
+%   K scores in its extended; segment intercepts only in the curvature model). MOVED OUT: sec:method-test and
+%   sec:method-added-value to 06_association_prediction.tex (after the profile model, 05); sec:method-sensitivity (the
+%   Mundlak split and tab:method-secondary) to Appendix app:secondary (appendix/secondary_analyses.tex). The comments
+%   below about those subsections are history; their current notes are in the new files.
+% 2026-12-04 (user: "drop length for all models, I don't know if the visual analysis and my cutting align"): the log
+%   segment length is out of every model. Cut: beta_L log L_ij from eq:method-lp, its where-clause and reason sentence,
+%   the Segment length row of tab:method-covariates and the \clarify on the proximal LAD/LCx length in the bifurcation
+%   model (answered: no). Curvature model 17/18 -> 16/17 coefficients. The landmark-boundary sentence of
+%   sec:method-split already states the reason (boundaries may not agree with the reader's).
+% 2026-12-04 (user: "the new thing I'm predicting is plaque obstruction, defined as having plaque graded moderate or
+%   worse in the visual analysis"; plan generic-swimming-eagle): outcome -> incident obstructive coronary plaque,
+%   moderate or worse per segment (cohort_tables.MODERATE); cohort unchanged. The mild-or-worse sensitivity analysis is
+%   REMOVED (user: "delete the sensitivity, only have obstruction as outcomes"): its table row, paragraph and \clarify
+%   gone; the subsection is now Secondary Analysis (label sec:method-sensitivity kept). "primary outcome" -> "outcome".
+%   CAREFUL: the event count at moderate or worse is not known yet (cohort_tables.py not rerun); the 2026-11-23 note
+%   below expected it to be rare. association_models.py skips a model with fewer than five events or non-events.
+% 2026-12-01 (user: "simplest form while making the standard high enough to be a secondary main model"): opener
+%   names the curvature profile model as the secondary model and states its question (shape beyond the average
+%   curvature); its test is in sec:method-test and sec:method-fpca.
+% 2026-12-01 (user: "review ... for unnecessary long explanation and repetition, remove and rewrite. concise"): opener
+%   "the features were then" -> "they were"; outcome-locality sentence shortened; SCORE2 reason folded into the
+%   adjustment sentence (3 -> 2 sentences); log length reason first; LM sentence cut to "short and nearly straight";
+%   segment-averaging paragraph 3 -> 2 (dropped "still lies closer to its outcome", which repeated the dilution
+%   reason); "the test used all nine segments together" folded into the LR sentence; between/within 3 -> 2 sentences;
+%   same-folds sentence shortened; sensitivity opener lost the sentence repeating tab:method-secondary; mild-or-worse
+%   test sentence shortened; Mundlak "for its kind rather than which segment it is" shortened. No content removed.
+% 2026-12-01 (user: "yes", closing the statistical guide, Thesis_coronary/statistical_guide.md): ADDED to
+%   sec:method-population one sentence that the outcome was observed at every cohort participant's follow-up scan, so
+%   it was analysed as binary with follow-up length as a covariate (answers the guide's pointer to the Lifetime Data
+%   Analysis paper, doi 10.1007/s10985-022-09564-6, NOT opened; CHECK it before citing or discussing it). True by
+%   cohort_tables.py: participants with no FU row are excluded with the image-quality step. REWORDED sec:method-cv:
+%   the marginal risk of the curvature model now carries its reason (risks from the same model as the test), which
+%   answers the guide's suggestion of a model without the random intercept for prediction. Log loss: already dropped
+%   from the input technical_logit/03_prediction.tex (Brier only); technical/03_prediction.tex is not input.
+%   No selection into the follow-up scan (user, 2026-12-01: "everyone stayed"), so no Discussion limitation on it.
+% 2026-12-01 (user: "yes", after the question whether the FPCA model belongs in tab:method-association): ADDED one
+%   sentence to sec:method-test naming the two FPCA LR tests (pLAD, mLAD) with a pointer to sec:method-fpca, so every
+%   LR test of the thesis is named in one place. They stay OUT of tab:method-association: they ask a narrower question
+%   (shape beyond the risk factors and the average curvature, two segments only) and are secondary in the testing
+%   order (Methods 00 stage 5); as co-primary they would make four tests and invite a multiplicity question.
 % 2026-12-01 (user: specifications to an appendix, few changes in Methods): missing data (cohort_tables.models) added; 60-node result dropped (code run on simulated data
 %   only; the check -> app:model-fitting); measurement-error sentence limited to the angle and curvature (not true for |a|);
 %   spline/VIF and fold stratification -> app:model-fitting; added value reported per model and C/Brier as differences
@@ -255,14 +302,15 @@
 %   CITATION WANTED: the spline form and knot placement are Harrell's (Regression Modeling Strategies, 2nd ed.,
 %   Sec. 2.4.5); not in papers/, so uncited. steyerberg2010performance only uses splines in an example (p. 380 of
 %   the PMC text), so it does not support the method. Not run on the real rows yet.
-\section{Statistical Model and Evaluation}
+\section{Statistical Analysis}
 \label{sec:method-models}
 
-Following the computation and reliability check of the geometric features, the features were then related to incident coronary plaque in two models, both adjusted for the established risk factors.
-The first question was whether the features are associated with incident coronary plaque beyond these risk factors, and the second was how much they add to predicting who develops plaque.
+Following the computation and reliability check of the geometric features, they were related to incident obstructive coronary plaque in three models, all adjusted for the established risk factors.
+The first question was whether the features are associated with incident obstructive coronary plaque beyond these risk factors, and the second was how much they add to predicting who develops obstructive plaque.
 The bifurcation angle and the LAD/LCx asymmetry were measured once per participant, so they were analysed in a generalised linear model, referred to as the \emph{bifurcation model} (Section~\ref{sec:tech-glmi}).
 Curvature was measured in each of the nine segments of a participant, so it was analysed in a generalised linear mixed model, referred to as the \emph{curvature model} (Section~\ref{sec:tech-glmm}).
-Both models used the logit link, which gives each coefficient as an odds ratio (Section~\ref{sec:tech-glmi-odds}), and each was fitted twice, as a base model with the covariates and as an extended model that added its geometric features.
+The shape of the curvature profile in the proximal and the mid LAD was related to the outcome beyond the average curvature in one generalised linear model per segment, referred to as the \emph{curvature profile model} (Section~\ref{sec:method-fpca}).
+All models used the logit link, which gives each coefficient as an odds ratio (Section~\ref{sec:tech-glmi-odds}), and each was fitted twice, as a base model with the covariates and as an extended model that added its geometric features.
 
 \subsection{Study Cohort, Outcome and Covariates}
 \label{sec:method-population}
@@ -271,49 +319,46 @@ The study cohort consisted of the Herlev--{\O}sterbro participants without coron
 Measuring the features in plaque-free coronary trees ensured that an association with plaque at follow-up could not be explained by geometry already altered by the disease (Section~\ref{sec:lit-risk}).
 Participants whose follow-up scan had too low image quality for the plaque to be graded confidently were also excluded, and the cohort that remained is described in Section~\ref{sec:results-cohort}.
 
-The primary outcome was incident coronary plaque, defined in a segment as stenosis graded minimal or worse at follow-up by the visual analysis (Section~\ref{sec:data-plaque-location}).
+The outcome was incident obstructive coronary plaque, defined in a segment as stenosis graded moderate or worse at follow-up by the visual analysis (Section~\ref{sec:data-plaque-location}).
+The outcome was observed at the follow-up scan of every participant in the cohort, so it was analysed as binary, with the length of follow-up as a covariate (Section~\ref{sec:method-covariates}).
 
-The geometry is thought to lower wall shear stress in the region near a bend or a branch (Section~\ref{sec:wss}), and plaque further away could therefore weaken an association, so each model only used the outcome in the segments closest to its features.
-For the bifurcation model, this was plaque in the proximal LAD or the proximal LCx.
+The geometry is thought to lower wall shear stress only near a bend or a branch (Section~\ref{sec:wss}), so each model used the outcome in the segments closest to its features.
+For the bifurcation model, this was obstructive plaque in the proximal LAD or the proximal LCx.
 For the curvature model, each of the nine segments had its own outcome, related to the curvature of that segment (Figure~\ref{fig:method-models}).
 
 % Figure from figures/model_design_figure.py (made-up tree, no patient data, nothing computed).
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{content/methodology/figures/model_design_figure.pdf}
-  \caption{The two models on a made-up coronary tree with a plaque in the LAD. In the bifurcation model (left), the angle $\theta$ at the bifurcation point $O$ and the LAD/LCx asymmetry from $D_{\mathrm{LAD}}$ and $D_{\mathrm{LCx}}$ are related to one outcome per participant, plaque in the proximal LAD or LCx (shaded). In the curvature model (right), the average curvature of each of the nine segments is related to the outcome of that segment, and the segments of a participant share the random intercept $b_i$.}
+  \caption{The bifurcation and the curvature model on a made-up coronary tree with a plaque in the LAD. In the bifurcation model (left), the angle $\theta$ at the bifurcation point $O$ and the LAD/LCx asymmetry from $D_{\mathrm{LAD}}$ and $D_{\mathrm{LCx}}$ are related to one outcome per participant, obstructive plaque in the proximal LAD or LCx (shaded). In the curvature model (right), the average curvature of each of the nine segments is related to the outcome of that segment, and the segments of a participant share the random intercept $b_i$.}
   \label{fig:method-models}
 \end{figure}
 
 \label{sec:method-covariates}%
-An association with the features should not simply stand in for age or another established risk factor, so both models were adjusted for six risk factors: age, sex, current smoking, systolic blood pressure, total cholesterol and HDL cholesterol.
-These exact risk factors were chosen since they are the ones in SCORE2 \cite{score2_2021}, so the set was fixed in advance by an external source.
-Each factor entered as its own linear term with a weight estimated for incident coronary plaque.
+To keep an association with the features from standing in for an established risk factor, all three models were adjusted for the six risk factors of SCORE2 \cite{score2_2021}: age, sex, current smoking, systolic blood pressure, total cholesterol and HDL cholesterol.
+Taking them from SCORE2 fixed the set in advance by an external source, and each factor entered as its own linear term with a coefficient estimated for incident obstructive coronary plaque.
 The factors and the geometric features were divided by their SD, so that their odds ratios are per SD and can be compared between covariates measured in different units (Section~\ref{sec:tech-glmi-odds}).
 For curvature, the mean and SD were taken over the participants separately for each segment, so a standardised curvature of one marks a segment one SD more curved than the same segment in the other participants.
-The risk of developing plaque grows with the time between the two scans, so the follow-up time entered as its logarithm with a coefficient $\gamma$ estimated from the data (Section~\ref{sec:tech-glmi-odds}).
-\clarify{Should the bifurcation model also hold the length of the proximal LAD and LCx?}
-Each model used the participants with all six risk factors and a follow-up time.
-The bifurcation model also required the angle, the asymmetry and a graded outcome in both the proximal LAD and LCx, and the curvature model used each segment with a curvature value and a graded outcome (Appendix~\ref{app:missing-values}).
-The covariates of both models are summarised in Table~\ref{tab:method-covariates}.
+The risk of developing obstructive plaque grows with the time between the two scans, so the follow-up time entered as its logarithm with a coefficient $\gamma$ estimated from the data (Section~\ref{sec:tech-glmi-odds}).
+The bifurcation model required the angle, the asymmetry and a graded outcome in both the proximal LAD and LCx, and the curvature model used each segment with a curvature value and a graded outcome (Appendix~\ref{app:missing-values}).
+The covariates of the three models are summarised in Table~\ref{tab:method-covariates}.
 
 \begin{table}[htbp]
   \centering
-  \caption{Summary of the covariates of the bifurcation and the curvature model, including the level at which each is measured, the form in which it entered and the models that held it.}
+  \caption{Summary of the covariates of the bifurcation, the curvature and the curvature profile model, including the level at which each is measured, the form in which it entered and the models that held it.}
   \label{tab:method-covariates}
   \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.5cm}}
     \toprule
     Covariate & Level & Form & Model \\
     \midrule
-    Age, systolic blood pressure & participant & linear, per SD & all models \\
-    Total and HDL cholesterol & participant & linear, per SD & all models \\
+    Age, systolic blood pressure, total and HDL cholesterol & participant & linear, per SD & all models \\
     Sex, current smoking & participant & yes or no & all models \\
     Follow-up time & participant & logarithm & all models \\
     Bifurcation angle & participant & linear, per SD & bifurcation, extended \\
     LAD/LCx asymmetry & participant & absolute value, per SD & bifurcation, extended \\
-    Segment & segment & nine intercepts & all curvature models \\
-    Segment length & segment & logarithm & all curvature models \\
-    Curvature & segment & linear, per SD within segment & curvature, extended \\
+    Segment & segment & nine intercepts & curvature \\
+    Curvature & segment & linear, per SD within segment & curvature, extended; profile, base \\
+    Curvature profile scores & segment & $K$ scores, per SD & profile, extended \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -330,144 +375,37 @@ where $\alpha$ is the intercept, $r_{ik}$ are the six risk factors (Section~\ref
 The geometric features are the bifurcation angle $\theta_i$ and the absolute LAD/LCx asymmetry $|a_i|$ (Eqs.~\eqref{eq:method-angle} and~\eqref{eq:method-asymmetry}), with the tilde denoting standardisation.
 The base model held 8 coefficients and the extended model 10.
 
+% 2026-12-01 (user: "yes" to moving it): the random-error sentence of sec:method-test (odds ratio pulled towards one,
+%   weaker association for a feature that agreed poorly with Medis) moved to the Discussion, Limitations, as a
+%   \todonote. Reason: it interprets a result and no correction is applied. The participant-intercept sentence stays
+%   until the artery-level random effect is decided.
+% 2026-12-01 (user: "add it [the random intercept] to the equation instead of just referring to it"): b_i and
+%   b_i ~ N(0, sigma_b^2) now in eq:method-lp (sigma_b^2 as in eq:tech-glmm); the sentence after points to
+%   sec:tech-random-intercept instead of eq:tech-glmm. 2026-12-05: eta_ij includes b_i here and, since that
+%   day, also in the Technical Background (eq:tech-glmm). app:mundlak (eq:app-mundlak-lp) still adds
+%   b_i in words.
 \subsection{Curvature Model}
 \label{sec:method-curvature-model}
 
 \label{sec:method-estimation}%
 For segment $j$ of participant $i$, the extended curvature model had the linear predictor
 \begin{equation}
-  \eta_{ij} = \alpha_j + \sum_{k=1}^{6} \beta_k r_{ik} + \gamma \log E_i + \beta_L \log L_{ij} + \beta_\kappa \tilde{\kappa}_{ij} ,
+  \eta_{ij} = \alpha_j + \sum_{k=1}^{6} \beta_k r_{ik} + \gamma \log E_i + \beta_\kappa \tilde{\kappa}_{ij} + b_i ,
+  \qquad
+  b_i \sim \mathcal{N}(0, \sigma_b^2) ,
   \label{eq:method-lp}
 \end{equation}
-where $\alpha_j$ is the intercept of segment $j$, $L_{ij}$ is the segment length in mm, $\tilde{\kappa}_{ij}$ is the standardised average curvature $\bar\kappa$ of the segment (Eq.~\eqref{eq:method-tl}) and the other terms are those of Eq.~\eqref{eq:method-lp-bif}.
-The log length was included with an estimated coefficient, as a longer segment had more wall where plaque could develop.
-The base model held 17 coefficients and the extended model 18.
-The nine segments of participant $i$ shared the random intercept $b_i$, which was added to $\eta_{ij}$ as in Eq.~\eqref{eq:tech-glmm}.
-Since $b_i$ is not observed, the likelihood of each participant was averaged over its distribution by Gauss--Hermite quadrature with 30 nodes (Section~\ref{sec:tech-glmm-likelihood}, Appendix~\ref{app:glmm-fitting}).
+where $\alpha_j$ is the intercept of segment $j$, $\tilde{\kappa}_{ij}$ is the standardised average curvature $\bar\kappa$ of the segment (Eq.~\eqref{eq:method-tl}) and the other terms are those of Eq.~\eqref{eq:method-lp-bif}.
+The base model held 16 coefficients and the extended model 17.
+The nine segments of participant $i$ shared the random intercept $b_i$ (Section~\ref{sec:tech-random-intercept}), whose variance $\sigma_b^2$ was estimated with the coefficients.
+Since $b_i$ is not observed, the likelihood of each participant was averaged over its distribution by Gauss--Hermite quadrature with 30 nodes (Section~\ref{sec:tech-glmm-likelihood}).
 
 \label{sec:method-split}%
 \label{sec:method-split-validation}%
-The curvature model was limited to the LAD, the LCx and the RCA, as these arteries apart from the LM are the widest and expected to be traced most reliably.
-The LM was left out, since it is short and nearly straight, and its curvature was therefore not expected to be informative.
+The curvature model was limited to the LAD, the LCx and the RCA, since they are the widest arteries apart from the LM and expected to be traced most reliably.
+The short and nearly straight LM was left out.
 
-The outcome was graded per segment, so curvature was averaged within each proximal, mid and distal segment (Eq.~\eqref{eq:method-tl}), which keeps a local association from being diluted over the whole artery.
-The visual analysis does not record where one segment ends and the next begins, so the boundaries were placed with a landmark method (Appendix~\ref{sec:app-split}).
-These boundaries may not fully agree with those of the clinician who graded the plaque, but the curvature of a segment still lies closer to its outcome than an average over the whole artery.
+To keep a local association from being diluted over the whole artery, curvature was averaged within each segment, the level at which the outcome was graded (Eq.~\eqref{eq:method-tl}).
+CoronaryExplorer labels whole arteries (Section~\ref{sec:method-tracer}), and the visual analysis does not record where one segment ends and the next begins.
+The boundaries were therefore placed with a landmark method (Appendix~\ref{sec:app-split}), and they may not fully agree with those of the clinician who graded the plaque.
 
-\subsection{Association with Incident Coronary Plaque}
-\label{sec:method-test}
-
-To answer the first question, the base and the extended model were compared with a likelihood ratio test (Eq.~\eqref{eq:tech-lr}), with $q = 2$ degrees of freedom in the bifurcation model and $q = 1$ in the curvature model (Table~\ref{tab:method-association}).
-The test of the curvature model used all nine segments together, each against its own outcome.
-The models, both tests and their significance level of 0.05 were fixed before the geometric features were related to the outcome.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Tests and estimates of the association with incident coronary plaque in the two models.}
-  \label{tab:method-association}
-  \begin{tabular}{lll}
-    \toprule
-     & Bifurcation model & Curvature model \\
-    \midrule
-    Outcome & Proximal LAD or LCx & Each of the nine segments \\
-    Unit & Participant & Segment \\
-    Likelihood ratio test & $q = 2$ & $q = 1$ \\
-    Odds ratio per SD & Angle, asymmetry & Curvature \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-The size of each association was reported as the odds ratio per SD of the feature with its 95\% confidence interval (Section~\ref{sec:tech-lr}).
-In the curvature model, the odds ratio draws on two comparisons of the standardised curvature.
-It compares segments of different participants, and it compares segments of the same participant, which share the risk factors and the random intercept (Section~\ref{sec:tech-glmm}).
-The two comparisons were separated in a secondary analysis (Section~\ref{sec:method-sensitivity}).
-Random error in the angle or the curvature tends to pull its odds ratio towards one, so a feature that agreed poorly with Medis (Section~\ref{sec:method-medis-agreement}) may show a weaker association than its true one.
-
-The linear form of each continuous covariate and the collinearity of the covariates were checked in the extended models (Appendix~\ref{app:model-fitting}).
-The test in the curvature model assumes that the participant intercept captures the dependence between the nine segments, although segments of the same artery may be more alike than segments of different arteries (Appendix~\ref{app:glmm-variance}).
-\clarify{Should an artery-level random effect be fitted, or should the single participant intercept be kept and discussed as a limitation?}
-
-\subsection{Added Predictive Value}
-\label{sec:method-added-value}
-
-To answer the second question, the cross-validated risks of the base and the extended model were compared with the observed outcome (Table~\ref{tab:method-added-value}).
-\label{sec:method-cv}%
-The risks were obtained by 10-fold cross-validation with the folds divided by participant (Figure~\ref{fig:method-evaluation}, Appendix~\ref{app:model-fitting}), so that the nine segments of a participant were never split between fitting and testing.
-Everything estimated from the data, including the standardisation, was estimated on the training folds alone, so that the held-out participants did not inform the model that predicted them.
-The same folds were used for the base and the extended model, so that the two were compared on the same division of the participants.
-
-% Figure from figures/model_evaluation_figure.py (schematic, no data).
-\begin{figure}[htbp]
-  \centering
-  \includegraphics{content/methodology/figures/model_evaluation_figure.pdf}
-  \caption{The 10-fold cross-validation. The participants are divided into ten groups with all segments of a participant in the same group. In each fold, the model is fitted on nine groups (grey) and predicts the risks of the held-out group (purple). The held-out risks of the ten folds are compared with the observed outcome by the C-statistic, calibration and the Brier score, and the procedure is repeated 50 times with a new division.}
-  \label{fig:method-evaluation}
-\end{figure}
-
-The risks of the two models were compared by the C-statistic, the calibration slope and intercept and the Brier score (Section~\ref{sec:tech-prediction}).
-The bifurcation model predicts one outcome per participant, so its measures were computed over the participants.
-In the curvature model, the random intercept of a held-out participant is unknown, so the risk of each segment was averaged over the distribution of the intercepts (Figure~\ref{fig:techlg-random}).
-Two different segments, such as a proximal LAD and a distal RCA, are told apart mainly by their segment intercepts, which both models share, so the C-statistic only compared the same segment in two participants.
-It was reported for each of the nine segments and pooled over their pairs.
-Calibration and the Brier score compare each risk with its own outcome, so they used all segment rows.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Measures of the added predictive value in the two models, each reported for both models, and the C-statistic and the Brier score also as the difference between the extended and the base model. In the curvature model, the C-statistic was reported for each segment and pooled over the nine.}
-  \label{tab:method-added-value}
-  \begin{tabular}{lll}
-    \toprule
-     & Bifurcation model & Curvature model \\
-    \midrule
-    Risk compared & Per participant & Per segment \\
-    C-statistic & All pairs of participants & Pairs within the same segment \\
-    Calibration slope and intercept & All participants & All segment rows \\
-    Brier score & All participants & All segment rows \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-These measures were computed on the held-out risks of all ten folds together, and the cross-validation was repeated 50 times, so that neither a single test fold nor a single division of the participants could drive the result.
-Each measure was reported for both models as its mean over the repeats.
-For the C-statistic and the Brier score, the difference between the extended and the base model was also reported with its 2.5th and 97.5th percentiles over the repeats, which show how much the difference depends on the division into folds.
-The two sets of risks were shown as back-to-back histograms.
-
-\subsection{Secondary and Sensitivity Analyses}
-\label{sec:method-sensitivity}
-
-One sensitivity analysis and three secondary analyses followed the main analyses, each changing one part of a main model and keeping the rest (Table~\ref{tab:method-secondary}).
-The sensitivity analysis concerned the outcome, while the secondary analyses examined how the associations vary within each model.
-
-\begin{table}[htbp]
-  \centering
-  \caption{The sensitivity and secondary analyses, each a change to one of the main models.}
-  \label{tab:method-secondary}
-  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.2cm}}
-    \toprule
-    Analysis & Model & Change from the main model & Reported \\
-    \midrule
-    Mild or worse plaque & Both & Outcome restricted to mild or worse stenosis & Likelihood ratio tests, odds ratios \\
-    Curvature $\times$ artery & Curvature & One curvature term per artery & Three odds ratios per SD \\
-    Mundlak split & Curvature & Curvature split into the participant mean and each segment's deviation from it & Two odds ratios per SD \\
-    Angle $\times$ signed asymmetry & Bifurcation & Signed asymmetry and its product with the angle added & Likelihood ratio test ($q = 2$), odds ratios \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-To assess whether the associations with the geometric features depended on minimal plaque, both models were refitted with the outcome restricted to plaque graded as mild or worse stenosis (Section~\ref{sec:method-population}).
-The base and the extended models were then compared by the same likelihood ratio tests as in the main analysis, and the odds ratios were reported in the same way.
-\clarify{Are there enough participants with mild or worse plaque in the proximal LAD or LCx to fit the bifurcation model?}
-
-To examine whether the association of curvature differs between the arteries, the single curvature term of the extended curvature model was replaced by one term per artery.
-This gives curvature its own odds ratio in the LAD, the LCx and the RCA, and the three were reported per SD with 95\% confidence intervals as descriptive estimates.
-\clarify{Should curvature get its own odds ratio in each of the nine segments instead of each artery? Per artery is used for now, since the distal segments are expected to have few events.}
-
-To separate the two comparisons of the curvature model (Section~\ref{sec:method-test}), its standardised curvature $\tilde{\kappa}_{ij}$ (Eq.~\eqref{eq:method-lp}) was split into two terms, referred to as the Mundlak split (Appendix~\ref{app:mundlak}).
-The first is the mean $m_i$ of $\tilde{\kappa}_{ij}$ over the segments of participant $i$, and the second is the deviation $d_{ij} = \tilde{\kappa}_{ij} - m_i$ of segment $j$ from this mean, so that $\tilde{\kappa}_{ij} = m_i + d_{ij}$.
-Curvature had already been standardised within each segment, so both terms describe how curved a segment is for its kind rather than which segment it is.
-The odds ratio of $m_i$ compares participants, and the odds ratio of $d_{ij}$ compares segments of the same participant.
-Both were reported per within-segment SD of curvature with 95\% confidence intervals as descriptive estimates.
-
-To examine whether the association of the angle depends on which of the LAD and the LCx is wider, a second extended bifurcation model added the signed asymmetry $a_i$ and its product with the angle.
-The product allows the odds ratio of the angle to change sign between a wider LCx and a wider LAD.
-The two terms were tested together against the extended model by a two-sided likelihood ratio test with $q = 2$ and reported as odds ratios with 95\% confidence intervals.

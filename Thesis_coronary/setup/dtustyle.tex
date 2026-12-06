@@ -133,12 +133,12 @@
     % Cover image (optional)
     \IfFileExists{figures/\coverimagefile}{%
       \node[anchor=north,inner sep=0pt]
-        at ([shift={(0,-235)}]current page.north)
-        {\includegraphics[width=255pt]{\coverimagefile}};}{}
+        at ([shift={(0,-210)}]current page.north)
+        {\includegraphics[height=218pt]{\coverimagefile}};}{}
     % Authors and supervisors
     \node[anchor=north west,inner sep=0pt,text width=330pt,align=left,
           font=\dtuheadfont\fontsize{10}{17.9}\selectfont]
-      at ([shift={(50.5,-428)}]current page.north west)
+      at ([shift={(50.5,-440)}]current page.north west)
       {{\bfseries Author\thesisauthorsuffix:}\\[0pt] \coverauthors\\[17.9pt]
        {\bfseries Supervisors:}\\[0pt] \coversupervisors};
     % Logo and place/year

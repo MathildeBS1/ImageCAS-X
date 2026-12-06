@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023) (preloaded format=pdflatex 2023.6.16)  1 DEC 2026 00:04
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023) (preloaded format=pdflatex 2023.6.16)  6 DEC 2026 11:26
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1406,6 +1406,11 @@ LaTeX Font Info:    Font shape `T1/phv/b/n' will be
 (Font)              scaled to size 18.39996pt on input line 21.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
 (Font)              scaled to size 11.95998pt on input line 21.
+<figures//coverimage.png, id=328, 794.97pt x 682.55pt>
+File: figures//coverimage.png Graphic file (type png)
+<use figures//coverimage.png>
+Package pdftex.def Info: figures//coverimage.png  used on input line 21.
+(pdftex.def)             Requested size: 253.89825pt x 218.0pt.
 LaTeX Font Info:    Font shape `T1/phv/b/n' will be
 (Font)              scaled to size 31.27994pt on input line 21.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
@@ -1414,7 +1419,8 @@ LaTeX Font Info:    Font shape `T1/phv/m/n' will be
 
 
 {/usr/local/texlive/2023/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/loc
-al/texlive/2023/texmf-dist/fonts/enc/dvips/base/8r.enc}]
+al/texlive/2023/texmf-dist/fonts/enc/dvips/base/8r.enc} <./figures//coverimage.
+png>]
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
 (Font)              scaled to size 7.81998pt on input line 22.
 LaTeX Font Info:    Font shape `T1/phv/b/n' will be
@@ -1476,14 +1482,20 @@ LaTeX Font Info:    Font shape `T1/phv/m/n' will be
 
 {/usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}] [2
 
-])
-(./content/frontmatter/acknowledgements.tex [3] [4
+]
+<figures//signature.png, id=353, 118.4425pt x 40.15pt>
+File: figures//signature.png Graphic file (type png)
+<use figures//signature.png>
+Package pdftex.def Info: figures//signature.png  used on input line 21.
+(pdftex.def)             Requested size: 134.30112pt x 45.52458pt.
+)
+(./content/frontmatter/acknowledgements.tex [3 <./figures//signature.png>]
+[4
 
 ]
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
 (Font)              scaled to size 12.87997pt on input line 10.
-)
-(./content/frontmatter/abbreviations.tex [5] [6
+) (./content/frontmatter/abbreviations.tex [5] [6
 
 ]) [7] [8
 
@@ -1494,8 +1506,8 @@ LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <7> on input line 8.
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <5> on input line 8.
- [9]
-[10])
+
+[9] [10])
 \tf@toc=\write6
 \openout6 = `main.toc'.
 
@@ -1507,60 +1519,9 @@ LaTeX Font Info:    External font `lmex10' loaded for size
  (./content/introduction.tex
 Chapter 1.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 16.55997pt on input line 58.
+(Font)              scaled to size 16.55997pt on input line 118.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 36.79993pt on input line 58.
-
-LaTeX Warning: Citation 'stark2025gbd' on page 1 undefined on input line 61.
-
-
-LaTeX Warning: Citation 'stark2025gbd' on page 1 undefined on input line 63.
-
-
-LaTeX Warning: Citation 'libby2019atherosclerosis' on page 1 undefined on input
- line 67.
-
-
-LaTeX Warning: Citation 'chatzizisis2007ess' on page 1 undefined on input line 
-72.
-
-
-LaTeX Warning: Citation 'asakura1990flow' on page 1 undefined on input line 74.
-
-
-
-LaTeX Warning: Citation 'temov2016bifurcation' on page 1 undefined on input lin
-e 78.
-
-
-LaTeX Warning: Citation 'score2_2021' on page 1 undefined on input line 84.
-
-
-Overfull \hbox (2.99255pt too wide) in paragraph at lines 78--85
-[]\T1/lmr/m/n/10 Coronary ge-om-e-try varies con-sid-er-ably be-tween in-di-vid
--u-als [[]],
- []
-
-
-LaTeX Warning: Citation 'cui2017bifurcation' on page 1 undefined on input line 
-88.
-
-
-LaTeX Warning: Citation 'kashyap2022tortuosity' on page 1 undefined on input li
-ne 88.
-
-
-LaTeX Warning: Citation 'han2022plaque' on page 1 undefined on input line 90.
-
-
-Overfull \hbox (15.83286pt too wide) in paragraph at lines 86--91
-\T1/lmr/m/n/10 tently, and the def-i-ni-tion can de-cide whether a re-la-tion-s
-hip is found [[],
- []
-
-
-LaTeX Warning: Citation 'fuchs2023cgps' on page 1 undefined on input line 96.
-
+(Font)              scaled to size 36.79993pt on input line 118.
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
@@ -1569,219 +1530,72 @@ pdfTeX warning (ext4): destination with the same identifier (name{page.1}) has
 been already used, duplicate ignored
 <to be read again> 
                    \relax 
-l.109 
-       [1
+l.163 I
+       n the baseline scans, the deep learning model CoronaryExplorer segmen...
+[1
 
 
-])
+]
+<content/introduction/figures/intro_design_figure.pdf, id=510, 455.30101pt x 53
+4.79799pt>
+File: content/introduction/figures/intro_design_figure.pdf Graphic file (type p
+df)
+<use content/introduction/figures/intro_design_figure.pdf>
+Package pdftex.def Info: content/introduction/figures/intro_design_figure.pdf  
+used on input line 195.
+(pdftex.def)             Requested size: 370.3126pt x 434.98743pt.
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <8> on input line 207.
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <6> on input line 207.
+
+
+LaTeX Warning: Float too large for page by 44.9567pt on input line 209.
+
+)
 pdfTeX warning (ext4): destination with the same identifier (name{page.2}) has 
 been already used, duplicate ignored
 <to be read again> 
                    \relax 
 l.34 \include{content/introduction}
-                                    [2]
+                                    [2] [3{/usr/local/texlive/2023/texmf-dist/f
+onts/enc/dvips/lm/lm-mathit.enc} <./content/introduction/figures/intro_design_f
+igure.pdf>]
 \openout2 = `content/litterature_review.aux'.
 
  (./content/litterature_review.tex
-(./content/litterature_review/00_chapter_intro.tex
-Chapter 2.
-) (./content/litterature_review/01_geometry_wss.tex
-
-LaTeX Warning: Citation 'asakura1990flow' on page 3 undefined on input line 220
-.
-
-
-LaTeX Warning: Citation 'gijsen2019wss' on page 3 undefined on input line 222.
-
-
-LaTeX Warning: Citation 'kashyap2022tortuosity' on page 3 undefined on input li
-ne 225.
-
-
-LaTeX Warning: Citation 'zhang2024curvature' on page 3 undefined on input line 
-229.
-
-
-LaTeX Warning: Citation 'garcha2025sensitivity' on page 3 undefined on input li
-ne 237.
-
-
-LaTeX Warning: Citation 'kashyap2022tortuosity' on page 3 undefined on input li
-ne 247.
-
-
-LaTeX Warning: Citation 'zhang2024curvature' on page 3 undefined on input line 
-247.
-
-
-LaTeX Warning: Citation 'garcha2025sensitivity' on page 3 undefined on input li
-ne 247.
-
-) (./content/litterature_review/02_quantifying_geometry.tex
-Overfull \hbox (17.91655pt too wide) in paragraph at lines 244--126
-\T1/lmr/m/n/10 where the two branches dif-fer in width [[], [],
- []
-
-
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [3
+(./content/litterature_review/00_chapter_intro.tex [4
 
 
 
 
 ]
+Chapter 2.
+) (./content/litterature_review/01_geometry_wss.tex
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
-LaTeX Warning: Citation 'gertheiss2024fda' on page 4 undefined on input line 13
-2.
-
-
-LaTeX Warning: Citation 'kashyap2022tortuosity' on page 4 undefined on input li
-ne 134.
-
-
-Overfull \hbox (7.23pt too wide) in paragraph at lines 130--135
-\T1/lmr/m/n/10 eral sum-maries have been used and none has been agreed on [[]].
- 
- []
-
-
-LaTeX Warning: Citation 'li2011tortuosity' on page 4 undefined on input line 13
-8.
-
-
-LaTeX Warning: Citation 'telloayala2026tortuosity' on page 4 undefined on input
- line 140.
-
-
-LaTeX Warning: Citation 'gertheiss2024fda' on page 4 undefined on input line 14
-8.
-
-
-LaTeX Warning: Citation 'sangalli2009aneurisk' on page 4 undefined on input lin
-e 149.
-
-
-LaTeX Warning: Citation 'sangalli2009aneurisk' on page 4 undefined on input lin
-e 155.
-
-
-LaTeX Warning: Citation 'telloayala2026tortuosity' on page 4 undefined on input
- line 155.
-
-) (./content/litterature_review/03_geometry_risk.tex
-
-LaTeX Warning: Citation 'li2011tortuosity' on page 4 undefined on input line 11
-8.
-
-
-LaTeX Warning: Citation 'zhang2024curvature' on page 4 undefined on input line 
-118.
-
-
-LaTeX Warning: Citation 'han2022plaque' on page 4 undefined on input line 118.
-
-
-LaTeX Warning: Citation 'tommasino2024clap' on page 4 undefined on input line 1
-18.
-
-
-LaTeX Warning: Citation 'telloayala2026tortuosity' on page 4 undefined on input
- line 118.
-
-
-LaTeX Warning: Citation 'glagov1987remodeling' on page 4 undefined on input lin
-e 119.
-
-
-Overfull \hbox (43.46432pt too wide) in paragraph at lines 118--124
-[]\T1/lmr/m/n/10 , [], [], []].
- []
-
-[4]
-
-LaTeX Warning: Citation 'won2022paradigm' on page 5 undefined on input line 126
-.
-
-
-LaTeX Warning: Citation 'lee2024radiomics' on page 5 undefined on input line 12
-9.
-
-
-LaTeX Warning: Citation 'bergstrom2021scapis' on page 5 undefined on input line
- 138.
-
-
-LaTeX Warning: Citation 'good2026scapis' on page 5 undefined on input line 140.
-
-
-
-LaTeX Warning: Citation 'won2022paradigm' on page 5 undefined on input line 145
-.
-
-
-LaTeX Warning: Citation 'lee2024radiomics' on page 5 undefined on input line 14
-5.
-
-
-LaTeX Warning: Citation 'kashyap2022tortuosity' on page 5 undefined on input li
-ne 147.
-
-
-LaTeX Warning: Citation 'tommasino2024clap' on page 5 undefined on input line 1
-47.
-
-
-LaTeX Warning: Citation 'zhang2024curvature' on page 5 undefined on input line 
-148.
-
-
-LaTeX Warning: Citation 'garcha2025sensitivity' on page 5 undefined on input li
-ne 148.
-
-
-LaTeX Warning: Citation 'telloayala2026tortuosity' on page 5 undefined on input
- line 149.
-
-
-Overfull \hbox (53.99435pt too wide) in paragraph at lines 144--153
-\T1/lmr/m/n/10 [[], []], the left coro-nary tree [[],
- []
-
-)) [5] [6]
+ [5])
+(./content/litterature_review/02_quantifying_geometry.tex)
+(./content/litterature_review/03_geometry_risk.tex [6])) [7]
 \openout2 = `content/background.aux'.
 
- (./content/background.tex (./content/background/chapter_intro.tex
+
+(./content/background.tex (./content/background/chapter_intro.tex [8
+
+
+
+
+]
 Chapter 3.
 ) (./content/background/heart_anatomy.tex
-
-LaTeX Warning: Citation 'weinhaus2024anatomy' on page 7 undefined on input line
- 43.
-
-
-LaTeX Warning: Citation 'weinhaus2024anatomy' on page 7 undefined on input line
- 45.
-
-
-LaTeX Warning: Citation 'devos2024coronary' on page 7 undefined on input line 4
-7.
-
-
-LaTeX Warning: Citation 'devos2024coronary' on page 7 undefined on input line 5
-0.
-
-
-LaTeX Warning: Citation 'devos2024coronary' on page 7 undefined on input line 5
-1.
-
-<content/background/figures/heart_chambers.pdf, id=557, 665.48625pt x 653.44125
+<content/background/figures/heart_chambers.pdf, id=643, 665.48625pt x 653.44125
 pt>
 File: content/background/figures/heart_chambers.pdf Graphic file (type pdf)
 <use content/background/figures/heart_chambers.pdf>
 Package pdftex.def Info: content/background/figures/heart_chambers.pdf  used on
  input line 59.
 (pdftex.def)             Requested size: 155.53061pt x 152.7112pt.
-<content/background/figures/coronary_arteries.pdf, id=558, 1050.92625pt x 675.5
+<content/background/figures/coronary_arteries.pdf, id=644, 1050.92625pt x 675.5
 2374pt>
 File: content/background/figures/coronary_arteries.pdf Graphic file (type pdf)
 <use content/background/figures/coronary_arteries.pdf>
@@ -1789,120 +1603,18 @@ Package pdftex.def Info: content/background/figures/coronary_arteries.pdf  used
  on input line 65.
 (pdftex.def)             Requested size: 199.96631pt x 128.52606pt.
 
+
 LaTeX Warning: `h' float specifier changed to `ht'.
 
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
 (Font)              scaled to size 11.03998pt on input line 71.
-
-LaTeX Warning: Citation 'devos2024coronary' on page 7 undefined on input line 7
-4.
-
-
-LaTeX Warning: Citation 'devos2024coronary' on page 7 undefined on input line 7
-5.
-
-
-LaTeX Warning: Citation 'obrien2007anatomy' on page 7 undefined on input line 7
-5.
-
-
-LaTeX Warning: Citation 'devos2024coronary' on page 7 undefined on input line 7
-6.
-
-
-LaTeX Warning: Citation 'obrien2007anatomy' on page 7 undefined on input line 7
-6.
-
-
-LaTeX Warning: Citation 'devos2024coronary' on page 7 undefined on input line 7
-7.
-
-
-LaTeX Warning: Citation 'obrien2007anatomy' on page 7 undefined on input line 7
-7.
-
-
-LaTeX Warning: Citation 'devos2024coronary' on page 7 undefined on input line 7
-9.
-
-
-LaTeX Warning: Citation 'obrien2007anatomy' on page 7 undefined on input line 7
-9.
-
-
-LaTeX Warning: Citation 'devos2024coronary' on page 7 undefined on input line 8
-0.
-
-
-LaTeX Warning: Citation 'obrien2007anatomy' on page 7 undefined on input line 8
-0.
-
-[7
-
-
-
-
-]
-
-LaTeX Warning: Citation 'devos2024coronary' on page 8 undefined on input line 8
-5.
-
-
-LaTeX Warning: Citation 'ihdayhid2021ethnic' on page 8 undefined on input line 
-86.
-
-
-LaTeX Warning: Citation 'dodge1992diameter' on page 8 undefined on input line 8
-7.
-
-) (./content/background/disease_and_risk.tex
-
-LaTeX Warning: Citation 'devos2024coronary' on page 8 undefined on input line 4
-2.
-
-
-LaTeX Warning: Citation 'chatzizisis2007ess' on page 8 undefined on input line 
-45.
-
-
-LaTeX Warning: Citation 'devos2024coronary' on page 8 undefined on input line 4
-6.
-
-[8 <./content/background/figures/heart_chambers.pdf> <./content/background/figu
-res/coronary_arteries.pdf
+) (./content/background/disease_and_risk.tex [9] [10 <./content/background/figu
+res/heart_chambers.pdf> <./content/background/figures/coronary_arteries.pdf
 
 pdfTeX warning: pdflatex (file ./content/background/figures/coronary_arteries.p
 df): PDF inclusion: multiple pdfs with page group included in a single page
 >]
-
-LaTeX Warning: Citation 'devos2024coronary' on page 9 undefined on input line 4
-9.
-
-
-LaTeX Warning: Citation 'chatzizisis2007ess' on page 9 undefined on input line 
-50.
-
-
-LaTeX Warning: Citation 'davies1984thrombosis' on page 9 undefined on input lin
-e 50.
-
-
-LaTeX Warning: Citation 'devos2024coronary' on page 9 undefined on input line 5
-0.
-
-
-Overfull \hbox (22.76193pt too wide) in paragraph at lines 48--51
-\T1/lmr/m/n/10 The sec-ond is abrupt: plaque has a fatty core cov-ered by a fi-
-brous cap [[]],
- []
-
-
-Overfull \hbox (54.89272pt too wide) in paragraph at lines 48--51
-\T1/lmr/m/n/10 and when this cap tears, a clot forms at the tear and can block 
-the ves-sel [[]],
- []
-
-<content/background/figures/atherosclerosis_nhlbi.png, id=788, 451.6875pt x 452
+<content/background/figures/atherosclerosis_nhlbi.png, id=901, 451.6875pt x 452
 .69125pt>
 File: content/background/figures/atherosclerosis_nhlbi.png Graphic file (type p
 ng)
@@ -1911,12 +1623,7 @@ Package pdftex.def Info: content/background/figures/atherosclerosis_nhlbi.png
 used on input line 54.
 (pdftex.def)             Requested size: 185.1563pt x 185.57007pt.
 ) (./content/background/wall_shear_stress.tex
-
-LaTeX Warning: Citation 'chatzizisis2007ess' on page 9 undefined on input line 
-80.
-
-[9 <./content/background/figures/atherosclerosis_nhlbi.png>]
-<content/background/figures/asakura1990_fig4_bifurcation.png, id=796, 175.79677
+<content/background/figures/asakura1990_fig4_bifurcation.png, id=904, 175.79677
 pt x 169.1118pt>
 File: content/background/figures/asakura1990_fig4_bifurcation.png Graphic file 
 (type png)
@@ -1924,7 +1631,7 @@ File: content/background/figures/asakura1990_fig4_bifurcation.png Graphic file
 Package pdftex.def Info: content/background/figures/asakura1990_fig4_bifurcatio
 n.png  used on input line 86.
 (pdftex.def)             Requested size: 118.50273pt x 114.00102pt.
-<content/background/figures/asakura1990_fig4_bends.png, id=797, 197.11642pt x 9
+<content/background/figures/asakura1990_fig4_bends.png, id=905, 197.11642pt x 9
 0.15683pt>
 File: content/background/figures/asakura1990_fig4_bends.png Graphic file (type 
 png)
@@ -1932,14 +1639,14 @@ png)
 Package pdftex.def Info: content/background/figures/asakura1990_fig4_bends.png 
  used on input line 92.
 (pdftex.def)             Requested size: 229.592pt x 105.01257pt.
-<content/background/figures/asakura1990_fig7a.png, id=798, 409.7709pt x 314.013
+<content/background/figures/asakura1990_fig7a.png, id=906, 409.7709pt x 314.013
 15pt>
 File: content/background/figures/asakura1990_fig7a.png Graphic file (type png)
 <use content/background/figures/asakura1990_fig7a.png>
 Package pdftex.def Info: content/background/figures/asakura1990_fig7a.png  used
  on input line 100.
 (pdftex.def)             Requested size: 122.20383pt x 93.64406pt.
-<content/background/figures/asakura1990_fig12a.png, id=799, 430.0065pt x 180.67
+<content/background/figures/asakura1990_fig12a.png, id=907, 430.0065pt x 180.67
 5pt>
 File: content/background/figures/asakura1990_fig12a.png Graphic file (type png)
 
@@ -1947,232 +1654,78 @@ File: content/background/figures/asakura1990_fig12a.png Graphic file (type png)
 Package pdftex.def Info: content/background/figures/asakura1990_fig12a.png  use
 d on input line 106.
 (pdftex.def)             Requested size: 233.29874pt x 98.02344pt.
-
-
-LaTeX Warning: Citation 'asakura1990flow' on page 10 undefined on input line 11
-5.
-
 LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 1
 15.
+
 (/usr/local/texlive/2023/texmf-dist/tex/latex/lm/ts1lmr.fd
 File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
-)
-
-LaTeX Warning: Citation 'asakura1990flow' on page 10 undefined on input line 11
-5.
-
-
-LaTeX Warning: Citation 'chatzizisis2007ess' on page 10 undefined on input line
- 119.
-
-
-LaTeX Warning: Citation 'ku1997blood' on page 10 undefined on input line 121.
-
-
-LaTeX Warning: Citation 'asakura1990flow' on page 10 undefined on input line 12
-2.
-
-
-LaTeX Warning: Citation 'ku1997blood' on page 10 undefined on input line 124.
-
-
-LaTeX Warning: Citation 'chatzizisis2007ess' on page 10 undefined on input line
- 125.
-
-
-LaTeX Warning: Citation 'asakura1990flow' on page 10 undefined on input line 12
-6.
-
-) (./content/background/ccta.tex
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [10{/usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-ts1.enc} <./conte
-nt/background/figures/asakura1990_fig4_bifurcation.png (PNG copy)> <./content/b
-ackground/figures/asakura1990_fig4_bends.png (PNG copy)> <./content/background/
-figures/asakura1990_fig7a.png (PNG copy)> <./content/background/figures/asakura
-1990_fig12a.png (PNG copy)>]
-
-LaTeX Warning: Citation 'vrints2024esc' on page 11 undefined on input line 51.
-
-
-LaTeX Warning: Citation 'abbara2016scct' on page 11 undefined on input line 52.
-
-
-
-LaTeX Warning: Citation 'abbara2016scct' on page 11 undefined on input line 53.
-
-
-
-LaTeX Warning: Citation 'abbara2016scct' on page 11 undefined on input line 56.
-
-
-
-LaTeX Warning: Citation 'abbara2016scct' on page 11 undefined on input line 57.
-
-
-) (./content/technical/00_chapter_intro.tex [11] [12
+) [11 <./content/background/figures/atherosclerosis_nhlbi.png>]) (./content/bac
+kground/ccta.tex
+[12{/usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-ts1.enc} <./conten
+t/background/figures/asakura1990_fig4_bifurcation.png (PNG copy)> <./content/ba
+ckground/figures/asakura1990_fig4_bends.png (PNG copy)> <./content/background/f
+igures/asakura1990_fig7a.png (PNG copy)> <./content/background/figures/asakura1
+990_fig12a.png (PNG copy)>]) (./content/technical/00_chapter_intro.tex [13]
+[14
 
 ]
 Chapter 4.
 ) (./content/technical_logit/01_glm.tex
-
-LaTeX Warning: Citation 'dobson2002glm' on page 13 undefined on input line 46.
-
-<content/technical_logit/figures/01_logit_link.pdf, id=819, 455.30101pt x 104.7
+<content/technical_logit/figures/01_logit_link.pdf, id=947, 455.30101pt x 104.7
 915pt>
 File: content/technical_logit/figures/01_logit_link.pdf Graphic file (type pdf)
 
 <use content/technical_logit/figures/01_logit_link.pdf>
 Package pdftex.def Info: content/technical_logit/figures/01_logit_link.pdf  use
-d on input line 56.
+d on input line 67.
 (pdftex.def)             Requested size: 370.3126pt x 85.23402pt.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <9> on input line 59.
-
-LaTeX Warning: Citation 'dobson2002glm' on page 13 undefined on input line 66.
-
-
-LaTeX Warning: Citation 'dobson2002glm' on page 13 undefined on input line 78.
-
-[13{/usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/l
-ocal/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{/usr/local/texlive/2
-023/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}{/usr/local/texlive/2023/texmf-
-dist/fonts/enc/dvips/lm/lm-mathsy.enc} <./content/technical_logit/figures/01_lo
-git_link.pdf>]
-
-LaTeX Warning: Citation 'dobson2002glm' on page 14 undefined on input line 87.
-
-
-LaTeX Warning: Citation 'dobson2002glm' on page 14 undefined on input line 90.
-
-
-LaTeX Warning: Citation 'dobson2002glm' on page 14 undefined on input line 111.
-
-
-
-LaTeX Warning: Citation 'dobson2002glm' on page 14 undefined on input line 114.
-
-
-[14]
-
-LaTeX Warning: Citation 'dobson2002glm' on page 15 undefined on input line 125.
-
-
-) (./content/technical_logit/02_glmm.tex
-
-LaTeX Warning: Citation 'dobson2002glm' on page 15 undefined on input line 19.
-
-
-LaTeX Warning: Citation 'dobson2002glm' on page 15 undefined on input line 21.
-
-
-LaTeX Warning: Citation 'dobson2002glm' on page 15 undefined on input line 22.
-
-
-Overfull \hbox (40.59767pt too wide) in paragraph at lines 19--24
-\T1/lmr/m/n/10 The GLM as-sumes that the out-comes are in-de-pen-dent given the
-ir co-vari-ates [[]].
- []
-
-<content/technical_logit/figures/04_random_intercept.pdf, id=874, 455.30101pt x
- 187.902pt>
+(Font)              <9> on input line 70.
+ [15{/usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{/usr/loca
+l/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}{/usr/local/texlive/
+2023/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc} <./content/technical_logit/fi
+gures/01_logit_link.pdf>] [16])
+(./content/technical_logit/02_glmm.tex
+<content/technical_logit/figures/04_random_intercept.pdf, id=1013, 455.30101pt 
+x 187.902pt>
 File: content/technical_logit/figures/04_random_intercept.pdf Graphic file (typ
 e pdf)
 <use content/technical_logit/figures/04_random_intercept.pdf>
 Package pdftex.def Info: content/technical_logit/figures/04_random_intercept.pd
-f  used on input line 36.
+f  used on input line 54.
 (pdftex.def)             Requested size: 370.3126pt x 152.83342pt.
-
-LaTeX Warning: Citation 'dobson2002glm' on page 15 undefined on input line 52.
-
-) (./content/technical_logit/03_prediction.tex
-
-LaTeX Warning: Citation 'steyerberg2010performance' on page 15 undefined on inp
-ut line 64.
-
-[15]
-
-LaTeX Warning: Citation 'steyerberg2010performance' on page 16 undefined on inp
-ut line 67.
-
-
-LaTeX Warning: Citation 'steyerberg2010performance' on page 16 undefined on inp
-ut line 69.
-
-
-LaTeX Warning: Citation 'steyerberg2010performance' on page 16 undefined on inp
-ut line 72.
-
-) (./content/technical_logit/04_fpca.tex
-
-LaTeX Warning: Citation 'wang2016fda' on page 16 undefined on input line 166.
-
-
-LaTeX Warning: Citation 'wang2016fda' on page 16 undefined on input line 169.
-
-[16 <./content/technical_logit/figures/04_random_intercept.pdf>]
-<content/technical/figures/fpca_mean.pdf, id=920, 455.30101pt x 166.22101pt>
+)
+(./content/technical_logit/03_prediction.tex [17])
+(./content/technical_logit/04_fpca.tex [18 <./content/technical_logit/figures/0
+4_random_intercept.pdf>]
+<content/technical/figures/fpca_mean.pdf, id=1068, 455.30101pt x 166.22101pt>
 File: content/technical/figures/fpca_mean.pdf Graphic file (type pdf)
 <use content/technical/figures/fpca_mean.pdf>
 Package pdftex.def Info: content/technical/figures/fpca_mean.pdf  used on input
- line 178.
+ line 209.
 (pdftex.def)             Requested size: 370.3126pt x 135.19879pt.
-
-
-LaTeX Warning: Citation 'wang2016fda' on page 17 undefined on input line 187.
-
-<content/technical/figures/fpca_steps.pdf, id=924, 455.30101pt x 433.62pt>
+<content/technical/figures/fpca_steps.pdf, id=1073, 455.30101pt x 433.62pt>
 File: content/technical/figures/fpca_steps.pdf Graphic file (type pdf)
 <use content/technical/figures/fpca_steps.pdf>
 Package pdftex.def Info: content/technical/figures/fpca_steps.pdf  used on inpu
-t line 191.
+t line 222.
 (pdftex.def)             Requested size: 370.3126pt x 352.69252pt.
-
-LaTeX Warning: Citation 'wang2016fda' on page 17 undefined on input line 201.
-
-
+ [19 <./content/technical/figures/fpca_mean.pdf>]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [17 <./content/technical/figures/fpca_mean.pdf>]
-
-LaTeX Warning: Citation 'wang2016fda' on page 18 undefined on input line 210.
-
-
-LaTeX Warning: Citation 'wang2016fda' on page 18 undefined on input line 212.
-
-
-Overfull \hbox (3.59079pt too wide) in paragraph at lines 209--214
-\T1/lmr/m/n/10 which is the Karhunen--Loève ex-pan-sion trun-cated af-ter $\OML
-/lmm/m/it/10 K$ \T1/lmr/m/n/10 com-po-nents (Ap-pendix []D.2[])
- []
-
-
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [18 <./content/technical/figures/fpca_steps.pdf>]
-<content/technical/figures/fpca_steps_modes.pdf, id=987, 455.30101pt x 166.2210
-1pt>
+ [20 <./content/technical/figures/fpca_steps.pdf>]
+<content/technical/figures/fpca_steps_modes.pdf, id=1136, 455.30101pt x 166.221
+01pt>
 File: content/technical/figures/fpca_steps_modes.pdf Graphic file (type pdf)
 <use content/technical/figures/fpca_steps_modes.pdf>
 Package pdftex.def Info: content/technical/figures/fpca_steps_modes.pdf  used o
-n input line 217.
+n input line 253.
 (pdftex.def)             Requested size: 370.3126pt x 135.19879pt.
-
-
-LaTeX Warning: Citation 'wang2016fda' on page 19 undefined on input line 224.
-
-
-LaTeX Warning: Citation 'wang2016fda' on page 19 undefined on input line 226.
-
-
-LaTeX Warning: Citation 'song2018stability' on page 19 undefined on input line 
-227.
-
-)) [19 <./content/technical/figures/fpca_steps_modes.pdf>]
+)) [21 <./content/technical/figures/fpca_steps_modes.pdf>]
 \openout2 = `content/data.aux'.
 
- (./content/data.tex
-(./content/data/00_chapter_intro.tex [20
+ (./content/data.tex (./content/data/00_chapter_intro.tex
+[22
 
 
 
@@ -2184,260 +1737,121 @@ Chapter 5.
 Package hyperref Warning: Difference (2) between bookmark levels is greater 
 (hyperref)                than one, level fixed on input line 13.
 
-) (./content/data/02_visual_analysis.tex
-
-LaTeX Warning: Citation 'score2_2021' on page 21 undefined on input line 24.
-
-) (./content/data/03_medis_reference.tex
+) (./content/data/02_visual_analysis.tex)
+(./content/data/03_medis_reference.tex
 Underfull \vbox (badness 3547) has occurred while \output is active []
 
- [21]))
-[22]
+ [23]))
+[24]
 \openout2 = `content/methods.aux'.
 
  (./content/methods.tex (./content/methodology/00_chapter_intro.tex
 Chapter 6.
 
-LaTeX Warning: Reference `fig:method-overview' on page 23 undefined on input li
-ne 31.
+LaTeX Warning: Reference `fig:method-overview' on page 25 undefined on input li
+ne 35.
 
 ) (./content/methodology/01_inhouse_tracer.tex
-Underfull \hbox (badness 10000) in paragraph at lines 38--31
+Underfull \hbox (badness 10000) in paragraph at lines 42--40
 
  []
 
-[23
+[25
 
 
 
 
 ]
-
-LaTeX Warning: Citation 'bransby2026coronaryexplorer' on page 24 undefined on i
-nput line 38.
-
-
-Overfull \hbox (18.83418pt too wide) in paragraph at lines 38--41
-\T1/lmr/m/n/10 seg-ments the coro-nary lu-men and the outer ves-sel wall [[]].
- []
-
-
-LaTeX Warning: Citation 'bransby2026coronaryexplorer' on page 24 undefined on i
-nput line 42.
-
-
-Overfull \hbox (97.25043pt too wide) in paragraph at lines 42--50
-\T1/lmr/m/n/10 a wide range of dis-ease bur-den, ac-qui-si-tion pro-to-cols and
- scan-ner mod-els [[]].
- []
-
-
-LaTeX Warning: Citation 'bransby2026imagecasx' on page 24 undefined on input li
-ne 51.
-
-
-LaTeX Warning: Citation 'bransby2026coronaryexplorer' on page 24 undefined on i
-nput line 55.
-
-
-LaTeX Warning: Citation 'bransby2026imagecasx' on page 24 undefined on input li
-ne 57.
-
-
-LaTeX Warning: Citation 'bransby2026coronaryexplorer' on page 24 undefined on i
-nput line 60.
-
-
-LaTeX Warning: Citation 'bransby2026imagecasx' on page 24 undefined on input li
-ne 65.
-
-
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [24])
-(./content/methodology/02_features.tex
+LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 7
+2.
+ (/usr/local/texlive/2023/texmf-dist/tex/latex/lm/t1lmtt.fd
+File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
+))
+(./content/methodology/02_features.tex [26]
 (./content/methodology/02a_bifurcation_angle.tex
-
-LaTeX Warning: Citation 'medranogracia2016atlas' on page 25 undefined on input 
-line 134.
-
-[25]
-<content/methodology/figures/angle_steps_figure.pdf, id=1072, 455.30101pt x 180
+<content/methodology/figures/angle_steps_figure.pdf, id=1228, 455.30101pt x 180
 .675pt>
 File: content/methodology/figures/angle_steps_figure.pdf Graphic file (type pdf
 )
 <use content/methodology/figures/angle_steps_figure.pdf>
 Package pdftex.def Info: content/methodology/figures/angle_steps_figure.pdf  us
-ed on input line 151.
+ed on input line 154.
 (pdftex.def)             Requested size: 370.3126pt x 146.9552pt.
-
-
-LaTeX Warning: Citation 'zhang2024curvature' on page 26 undefined on input line
- 160.
-
-
-LaTeX Warning: Citation 'cui2017bifurcation' on page 26 undefined on input line
- 160.
-
-) (./content/methodology/02b_daughter_ratio.tex [26 <./content/methodology/figu
-res/angle_steps_figure.pdf>]
-
-LaTeX Warning: Citation 'garcha2025sensitivity' on page 27 undefined on input l
-ine 207.
-
-
-LaTeX Warning: Citation 'medranogracia2016atlas' on page 27 undefined on input 
-line 209.
-
-<content/methodology/figures/surface_cut_figure.pdf, id=1115, 455.30101pt x 137
+)
+(./content/methodology/02b_daughter_ratio.tex [27] [28 <./content/methodology/f
+igures/angle_steps_figure.pdf>]
+<content/methodology/figures/surface_cut_figure.pdf, id=1285, 455.30101pt x 137
 .313pt>
 File: content/methodology/figures/surface_cut_figure.pdf Graphic file (type pdf
 )
 <use content/methodology/figures/surface_cut_figure.pdf>
 Package pdftex.def Info: content/methodology/figures/surface_cut_figure.pdf  us
-ed on input line 230.
+ed on input line 233.
 (pdftex.def)             Requested size: 370.3126pt x 111.68594pt.
-) (./content/methodology/02c_curvature.tex [27]
-<content/methodology/figures/curvature_radius_figure.pdf, id=1123, 166.22101pt 
+) (./content/methodology/02c_curvature.tex
+[29 <./content/methodology/figures/surface_cut_figure.pdf>]
+<content/methodology/figures/curvature_radius_figure.pdf, id=1317, 166.22101pt 
 x 256.5585pt>
 File: content/methodology/figures/curvature_radius_figure.pdf Graphic file (typ
 e pdf)
 <use content/methodology/figures/curvature_radius_figure.pdf>
 Package pdftex.def Info: content/methodology/figures/curvature_radius_figure.pd
-f  used on input line 521.
+f  used on input line 522.
 (pdftex.def)             Requested size: 140.7206pt x 217.19885pt.
 
-Underfull \hbox (badness 5302) in paragraph at lines 522--522
+Underfull \hbox (badness 5302) in paragraph at lines 523--523
 []\T1/lmr/bx/n/9 Figure 6.3 |\T1/lmr/m/n/9 Cur-va-ture along a
  []
 
-
-LaTeX Warning: Citation 'vanzandwijk2019curvature' on page 28 undefined on inpu
-t line 526.
-
-
-LaTeX Warning: Citation 'menger1930metrik' on page 28 undefined on input line 5
-27.
-
-
-Underfull \hbox (badness 1320) in paragraph at lines 526--530
-[]\T1/lmr/m/n/10 The third fea-ture de-scribes how much each
- []
-
-
-Underfull \hbox (badness 2261) in paragraph at lines 526--530
-\T1/lmr/m/n/10 seg-ment of an ar-terie bends, quan-ti-fied as
- []
-
-
-Underfull \hbox (badness 3343) in paragraph at lines 526--530
-\T1/lmr/m/n/10 the av-er-age cur-va-ture. The method was
- []
-
-
-Underfull \hbox (badness 3746) in paragraph at lines 526--530
-\T1/lmr/m/n/10 closely adapted from van Zand-wijk et al.
- []
-
-
-LaTeX Warning: Citation 'vanzandwijk2019curvature' on page 28 undefined on inpu
-t line 536.
-
-
-Underfull \vbox (badness 2460) has occurred while \output is active []
-
- [28 <./content/methodology/figures/surface_cut_figure.pdf> <./content/methodol
-ogy/figures/curvature_radius_figure.pdf>]
-<content/methodology/figures/curvature_steps_figure.pdf, id=1190, 455.30101pt x
+<content/methodology/figures/curvature_steps_figure.pdf, id=1326, 455.30101pt x
  209.58301pt>
 File: content/methodology/figures/curvature_steps_figure.pdf Graphic file (type
  pdf)
 <use content/methodology/figures/curvature_steps_figure.pdf>
 Package pdftex.def Info: content/methodology/figures/curvature_steps_figure.pdf
-  used on input line 551.
+  used on input line 553.
 (pdftex.def)             Requested size: 370.3126pt x 170.46805pt.
+)
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
-
-LaTeX Warning: Citation 'kashyap2022tortuosity' on page 29 undefined on input l
-ine 560.
-
-
-LaTeX Warning: Citation 'li2011tortuosity' on page 29 undefined on input line 5
-60.
-
-
-LaTeX Warning: Citation 'telloayala2026tortuosity' on page 29 undefined on inpu
-t line 560.
-
-) [29 <./content/methodology/figures/curvature_steps_figure.pdf>])
-(./content/methodology/03_measurement_quality.tex [30]
-
-LaTeX Warning: Citation 'han2012twisted' on page 31 undefined on input line 251
-.
-
-
-LaTeX Warning: Citation 'williams2018esh' on page 31 undefined on input line 25
-6.
-
-) (./content/methodology/04_statistical_model.tex [31]
-Overfull \hbox (0.68692pt too wide) in paragraph at lines 266--269
+ [30 <./content/methodology/figures/curvature_radius_figure.pdf>])
+(./content/methodology/03_measurement_quality.tex [31 <./content/methodology/fi
+gures/curvature_steps_figure.pdf>] [32])
+(./content/methodology/04_statistical_model.tex [33]
+Overfull \hbox (0.68692pt too wide) in paragraph at lines 318--321
 \T1/lmr/m/n/10 plaque at base-line, de-fined by a seg-ment in-volve-ment score 
 (SIS) of zero (Sec-tion []5.0.2[]).
  []
 
-<content/methodology/figures/model_design_figure.pdf, id=1259, 455.30101pt x 19
+<content/methodology/figures/model_design_figure.pdf, id=1446, 455.30101pt x 19
 8.7425pt>
 File: content/methodology/figures/model_design_figure.pdf Graphic file (type pd
 f)
 <use content/methodology/figures/model_design_figure.pdf>
 Package pdftex.def Info: content/methodology/figures/model_design_figure.pdf  u
-sed on input line 279.
+sed on input line 332.
 (pdftex.def)             Requested size: 370.3126pt x 161.65073pt.
+[34] [35 <./content/methodology/figures/model_design_figure.pdf>]
 
-LaTeX Warning: Citation 'score2_2021' on page 32 undefined on input line 286.
-
-[32]
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [33 <./content/methodology/figures/model_design_figure.pdf>]
-
-LaTeX Warning: Reference `sec:app-split' on page 34 undefined on input line 349
+LaTeX Warning: Reference `sec:app-split' on page 36 undefined on input line 410
 .
 
-[34] [35]
-<content/methodology/figures/model_evaluation_figure.pdf, id=1319, 323.41951pt 
+) (./content/methodology/05_curvature_fpca.tex [36]
+Underfull \vbox (badness 1675) has occurred while \output is active []
+
+ [37])
+(./content/methodology/06_association_prediction.tex [38]
+<content/methodology/figures/model_evaluation_figure.pdf, id=1528, 323.41951pt 
 x 160.91147pt>
 File: content/methodology/figures/model_evaluation_figure.pdf Graphic file (typ
 e pdf)
 <use content/methodology/figures/model_evaluation_figure.pdf>
 Package pdftex.def Info: content/methodology/figures/model_evaluation_figure.pd
-f  used on input line 399.
+f  used on input line 67.
 (pdftex.def)             Requested size: 323.41872pt x 160.91106pt.
- [36 <./content/methodology/figures/model_evaluation_figure.pdf>]
-Overfull \hbox (40.4645pt too wide) in paragraph at lines 415--425
- [][] 
- []
-
-[37]) (./content/methodology/05_curvature_fpca.tex
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [38]
-<content/methodology/figures/curvature_shape_figure.pdf, id=1357, 520.34402pt x
- 195.129pt>
-File: content/methodology/figures/curvature_shape_figure.pdf Graphic file (type
- pdf)
-<use content/methodology/figures/curvature_shape_figure.pdf>
-Package pdftex.def Info: content/methodology/figures/curvature_shape_figure.pdf
-  used on input line 104.
-(pdftex.def)             Requested size: 370.3126pt x 138.87303pt.
-
-Underfull \vbox (badness 1668) has occurred while \output is active []
-
- [39 <./content/methodology/figures/curvature_shape_figure.pdf>]
-
-LaTeX Warning: Citation 'wang2016fda' on page 40 undefined on input line 135.
-
-)) [40] [41]
+ [39])
+(./content/methodology/07_secondary_plaque.tex [40 <./content/methodology/figur
+es/model_evaluation_figure.pdf>])) [41]
 \openout2 = `content/results.aux'.
 
  (./content/results.tex [42
@@ -2450,278 +1864,189 @@ Chapter 7.
 (./content/results/01_cohort.tex
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [43])
-(./content/results/02_reliability.tex [44] [45]
-<content/results/figures/reliability/dominance_scatter_clean.png, id=1490, 379.
+ [43]
+[44]) (./content/results/02_reliability.tex [45]
+<content/results/figures/reliability/bland_altman_curvature.png, id=1602, 346.8
+96pt x 317.988pt>
+File: content/results/figures/reliability/bland_altman_curvature.png Graphic fi
+le (type png)
+<use content/results/figures/reliability/bland_altman_curvature.png>
+Package pdftex.def Info: content/results/figures/reliability/bland_altman_curva
+ture.png  used on input line 79.
+(pdftex.def)             Requested size: 181.4552pt x 166.33482pt.
+<content/results/figures/reliability/bland_altman_angle.png, id=1603, 346.896pt
+ x 317.988pt>
+File: content/results/figures/reliability/bland_altman_angle.png Graphic file (
+type png)
+<use content/results/figures/reliability/bland_altman_angle.png>
+Package pdftex.def Info: content/results/figures/reliability/bland_altman_angle
+.png  used on input line 86.
+(pdftex.def)             Requested size: 181.4552pt x 166.33482pt.
+<content/results/figures/reliability/bland_altman_asymmetry.png, id=1604, 346.8
+96pt x 317.988pt>
+File: content/results/figures/reliability/bland_altman_asymmetry.png Graphic fi
+le (type png)
+<use content/results/figures/reliability/bland_altman_asymmetry.png>
+Package pdftex.def Info: content/results/figures/reliability/bland_altman_asymm
+etry.png  used on input line 94.
+(pdftex.def)             Requested size: 181.4552pt x 166.33482pt.
+ [46] [47 <./content/results/figures/reliability/bland_altman_curvature.png> <.
+/content/results/figures/reliability/bland_altman_angle.png> <./content/results
+/figures/reliability/bland_altman_asymmetry.png>]
+<content/results/figures/reliability/dominance_scatter_clean.png, id=1619, 379.
 1766pt x 332.442pt>
 File: content/results/figures/reliability/dominance_scatter_clean.png Graphic f
 ile (type png)
 <use content/results/figures/reliability/dominance_scatter_clean.png>
 Package pdftex.def Info: content/results/figures/reliability/dominance_scatter_
-clean.png  used on input line 99.
+clean.png  used on input line 128.
 (pdftex.def)             Requested size: 181.4552pt x 159.08844pt.
-<content/results/figures/reliability/hypertension_curvature_combined.png, id=14
-92, 346.896pt x 317.988pt>
+<content/results/figures/reliability/hypertension_curvature_combined.png, id=16
+20, 346.896pt x 317.988pt>
 File: content/results/figures/reliability/hypertension_curvature_combined.png G
 raphic file (type png)
 <use content/results/figures/reliability/hypertension_curvature_combined.png>
 Package pdftex.def Info: content/results/figures/reliability/hypertension_curva
-ture_combined.png  used on input line 106.
+ture_combined.png  used on input line 135.
 (pdftex.def)             Requested size: 181.4552pt x 166.33482pt.
-)
-(./content/results/03_models.tex) (./content/results/04_curvature_fpca.tex))
+) (./content/results/03_models.tex)
+(./content/results/04_plaque_cohort.tex))
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [46 <./content/results/figures/reliability/dominance_scatter_clean.png> <./con
-tent/results/figures/reliability/hypertension_curvature_combined.png>] [47]
+ [48 <./content/results/figures/reliability/dominance_scatter_clean.png> <./con
+tent/results/figures/reliability/hypertension_curvature_combined.png>] [49]
 \openout2 = `content/discussion.aux'.
 
 
-(./content/discussion.tex [48
+(./content/discussion.tex [50
 
 
 
 
 ]
 Chapter 8.
-) [49]
+
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [51]
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [52])
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [53]
+[54]
 \openout2 = `content/conclusion.aux'.
 
- (./content/conclusion.tex [50
-
-
-
-
-]
+ (./content/conclusion.tex
 Chapter 9.
-) [51]
-
-LaTeX Warning: Empty bibliography on input line 43.
-
-(./content/appendix/bifurcation_point.tex [52
+) [55
 
 
+
+
+] [56
+
+
+
+] [57] [58]
+Overfull \hbox (1.89697pt too wide) in paragraph at lines 43--43
+\T1/lmr/m/n/10 istry''. In: \T1/lmr/m/it/10 Car-dio-vas-cu-lar Di-a-betol-ogy \
+T1/lmr/m/n/10 21.1 (2022), p. 239. \T1/lmr/m/sc/10 doi\T1/lmr/m/n/10 : []$\T1/l
+mtt/m/n/10 10 . 1186 / s12933 -[]
+ []
+
+
+Overfull \hbox (7.91774pt too wide) in paragraph at lines 43--43
+\T1/lmr/m/n/10 Hyuk-Jae Chang, et al. ``Pre-dic-tion of the de-vel-op-ment of n
+ew coro-nary atheroscle-
+ []
+
+
+Overfull \hbox (9.02542pt too wide) in paragraph at lines 43--43
+\T1/lmr/m/n/10 meth-ods, and man-age-ment of in-ci-den-tal find-ings''. In: \T1
+/lmr/m/it/10 Jour-nal of In-ter-nal Medicine
+ []
+
+
+Overfull \hbox (3.1889pt too wide) in paragraph at lines 43--43
+\T1/lmr/m/n/10 ``The Coro-nary Vas-cu-lar Sys-tem and As-so-ci-ated Anatom-i-ca
+l Fea-tures''. In: \T1/lmr/m/it/10 Hand-
+ []
+
+[59]
+Overfull \hbox (13.66383pt too wide) in paragraph at lines 43--43
+\T1/lmr/m/n/10 mated Coro-nary Artery and Plaque Seg-men-ta-tion at CT An-giog-
+ra-phy''. Manuscript
+ []
+
+
+Overfull \hbox (31.49287pt too wide) in paragraph at lines 43--43
+\T1/lmr/m/n/10 anatomy''. In: \T1/lmr/m/it/10 Eu-roIn-t-er-ven-tion \T1/lmr/m/n
+/10 12.7 (2016), pp. 845^^U854. \T1/lmr/m/sc/10 doi\T1/lmr/m/n/10 : []$\T1/lmtt
+/m/n/10 10 . 4244 / EIJV12I7A139$[]\T1/lmr/m/n/10 . 
+ []
+
+[60] (./content/appendix/method_details.tex [61] [62
 
 ]
 Appendix A.
+[63] [64]) (./content/appendix/secondary_analyses.tex [65] [66
 
-LaTeX Warning: Citation 'medranogracia2016atlas' on page 53 undefined on input 
-line 56.
-
-) (./content/appendix/mixed_model_details.tex [53] [54]
+]
 Appendix B.
-
-LaTeX Warning: Citation 'liu1994gausshermite' on page 55 undefined on input lin
-e 50.
-
-
-LaTeX Warning: Citation 'pinheiro1995approximations' on page 55 undefined on in
-put line 50.
-
-
-LaTeX Warning: Citation 'joe2008laplace' on page 55 undefined on input line 51.
-
-
-<content/technical/figures/11_illus_fits.pdf, id=1545, 455.30101pt x 209.58301p
-t>
-File: content/technical/figures/11_illus_fits.pdf Graphic file (type pdf)
-<use content/technical/figures/11_illus_fits.pdf>
-Package pdftex.def Info: content/technical/figures/11_illus_fits.pdf  used on i
-nput line 55.
-(pdftex.def)             Requested size: 370.3126pt x 170.46805pt.
-<content/technical/figures/12_illus_spread.pdf, id=1548, 455.30101pt x 195.129p
-t>
-File: content/technical/figures/12_illus_spread.pdf Graphic file (type pdf)
-<use content/technical/figures/12_illus_spread.pdf>
-Package pdftex.def Info: content/technical/figures/12_illus_spread.pdf  used on
- input line 70.
-(pdftex.def)             Requested size: 370.3126pt x 158.71162pt.
-
-LaTeX Warning: Citation 'moineddin2007multilevel' on page 55 undefined on input
- line 82.
-
-
-LaTeX Warning: Citation 'austin2010clusters' on page 55 undefined on input line
- 82.
-
-
-Overfull \hbox (3.15309pt too wide) in paragraph at lines 82--83
-\T1/lmr/m/n/10 mated poorly when clus-ters are small and events are rare [[],
- []
-
-
-LaTeX Warning: Citation 'self1987boundary' on page 55 undefined on input line 8
-6.
-
-
-LaTeX Warning: Citation 'stram1994variance' on page 55 undefined on input line 
-86.
-
-) (./content/appendix/mundlak.tex [55
-
-] [56 <./content/technical/figures/11_illus_fits.pdf> <./content/technical/figu
-res/12_illus_spread.pdf>] [57] [58
-
-]
+[67]) (./content/appendix/fpca_details.tex [68]
 Appendix C.
-[59]) (./content/appendix/fpca_details.tex [60]
+[69
+
+]) (./content/appendix/missing_values.tex [70]
 Appendix D.
+) (./content/appendix/hypertension_arteries.tex [71
 
-LaTeX Warning: Citation 'wang2016fda' on page 61 undefined on input line 32.
+] [72
 
-
-LaTeX Warning: Citation 'wang2016fda' on page 61 undefined on input line 33.
-
-
-LaTeX Warning: Citation 'wang2016fda' on page 61 undefined on input line 34.
-
-
-LaTeX Warning: Citation 'wang2016fda' on page 61 undefined on input line 36.
-
-
-Overfull \hbox (6.2271pt too wide) in paragraph at lines 36--38
-[]\T1/lmr/m/n/10 Across the func-tions, the scores on shape $\OML/lmm/m/it/10 k
-$ \T1/lmr/m/n/10 (Eq. []) have vari-ance $\OML/lmm/m/it/10 ^^U[]$ \T1/lmr/m/n/1
-0 [[]].
- []
-
-
-LaTeX Warning: Citation 'wang2016fda' on page 61 undefined on input line 46.
-
-<content/technical/figures/fpca_reconstruction.pdf, id=1647, 455.30101pt x 317.
-98799pt>
-File: content/technical/figures/fpca_reconstruction.pdf Graphic file (type pdf)
-
-<use content/technical/figures/fpca_reconstruction.pdf>
-Package pdftex.def Info: content/technical/figures/fpca_reconstruction.pdf  use
-d on input line 50.
-(pdftex.def)             Requested size: 370.3126pt x 258.64116pt.
-
-LaTeX Warning: Citation 'wang2016fda' on page 61 undefined on input line 64.
-
-[61
-
-] [62 <./content/technical/figures/fpca_reconstruction.pdf>]
-<content/technical/figures/fpca_modes.pdf, id=1682, 455.30101pt x 173.448pt>
-File: content/technical/figures/fpca_modes.pdf Graphic file (type pdf)
-<use content/technical/figures/fpca_modes.pdf>
-Package pdftex.def Info: content/technical/figures/fpca_modes.pdf  used on inpu
-t line 72.
-(pdftex.def)             Requested size: 370.3126pt x 141.077pt.
-
-
-LaTeX Warning: Citation 'wang2016fda' on page 63 undefined on input line 81.
-
-
-LaTeX Warning: Citation 'wang2016fda' on page 63 undefined on input line 85.
-
-<content/technical/figures/fpca_phase.pdf, id=1685, 455.30101pt x 166.22101pt>
-File: content/technical/figures/fpca_phase.pdf Graphic file (type pdf)
-<use content/technical/figures/fpca_phase.pdf>
-Package pdftex.def Info: content/technical/figures/fpca_phase.pdf  used on inpu
-t line 90.
-(pdftex.def)             Requested size: 370.3126pt x 135.19879pt.
-) (./content/appendix/icc.tex [63 <./content/technical/figures/fpca_modes.pdf>]
-[64 <./content/technical/figures/fpca_phase.pdf>]
+]
 Appendix E.
-
-LaTeX Warning: Citation 'koo2016icc' on page 65 undefined on input line 23.
-
-
-Overfull \hbox (3.63316pt too wide) detected at line 37
-[][][][][] \OT1/lmr/m/n/10 = [] [] [][] \OML/lmm/m/it/10 ;  [][] \OT1/lmr/m/n/1
-0 = [] [] [] [][] \OML/lmm/m/it/10 ;
- []
-
-
-LaTeX Warning: Citation 'koo2016icc' on page 65 undefined on input line 38.
-
-
-LaTeX Warning: Citation 'koo2016icc' on page 65 undefined on input line 50.
-
-[65
-
-]
-
-LaTeX Warning: Citation 'koo2016icc' on page 66 undefined on input line 57.
-
-
-LaTeX Warning: Citation 'koo2016icc' on page 66 undefined on input line 58.
-
-) (./content/appendix/missing_values.tex [66]
-Appendix F.
-) (./content/appendix/hypertension_arteries.tex [67
-
-] [68
-
-]
-Appendix G.
-<content/results/figures/reliability/bland_altman_curvature.png, id=1758, 346.8
-96pt x 317.988pt>
-File: content/results/figures/reliability/bland_altman_curvature.png Graphic fi
-le (type png)
-<use content/results/figures/reliability/bland_altman_curvature.png>
-Package pdftex.def Info: content/results/figures/reliability/bland_altman_curva
-ture.png  used on input line 28.
-(pdftex.def)             Requested size: 181.4552pt x 166.33482pt.
-<content/results/figures/reliability/bland_altman_angle.png, id=1759, 346.896pt
- x 317.988pt>
-File: content/results/figures/reliability/bland_altman_angle.png Graphic file (
-type png)
-<use content/results/figures/reliability/bland_altman_angle.png>
-Package pdftex.def Info: content/results/figures/reliability/bland_altman_angle
-.png  used on input line 35.
-(pdftex.def)             Requested size: 181.4552pt x 166.33482pt.
-<content/results/figures/reliability/bland_altman_asymmetry.png, id=1760, 346.8
-96pt x 317.988pt>
-File: content/results/figures/reliability/bland_altman_asymmetry.png Graphic fi
-le (type png)
-<use content/results/figures/reliability/bland_altman_asymmetry.png>
-Package pdftex.def Info: content/results/figures/reliability/bland_altman_asymm
-etry.png  used on input line 43.
-(pdftex.def)             Requested size: 181.4552pt x 166.33482pt.
-[69] [70 <./content/results/figures/reliability/bland_altman_curvature.png> <./
-content/results/figures/reliability/bland_altman_angle.png> <./content/results/
-figures/reliability/bland_altman_asymmetry.png>]
-<content/results/figures/reliability/examples_curvature.png, id=1773, 455.301pt
+<content/results/figures/reliability/examples_curvature.png, id=1828, 455.301pt
  x 450.9648pt>
 File: content/results/figures/reliability/examples_curvature.png Graphic file (
 type png)
 <use content/results/figures/reliability/examples_curvature.png>
 Package pdftex.def Info: content/results/figures/reliability/examples_curvature
-.png  used on input line 59.
+.png  used on input line 28.
 (pdftex.def)             Requested size: 333.27908pt x 330.11674pt.
-<content/results/figures/reliability/examples_angle.png, id=1774, 455.301pt x 5
+<content/results/figures/reliability/examples_angle.png, id=1829, 455.301pt x 5
 52.1428pt>
 File: content/results/figures/reliability/examples_angle.png Graphic file (type
  png)
 <use content/results/figures/reliability/examples_angle.png>
 Package pdftex.def Info: content/results/figures/reliability/examples_angle.png
-  used on input line 66.
+  used on input line 35.
 (pdftex.def)             Requested size: 333.27908pt x 404.18143pt.
-<content/results/figures/reliability/examples_asymmetry.png, id=1775, 455.301pt
+<content/results/figures/reliability/examples_asymmetry.png, id=1830, 455.301pt
  x 436.5108pt>
 File: content/results/figures/reliability/examples_asymmetry.png Graphic file (
 type png)
 <use content/results/figures/reliability/examples_asymmetry.png>
 Package pdftex.def Info: content/results/figures/reliability/examples_asymmetry
-.png  used on input line 73.
+.png  used on input line 42.
 (pdftex.def)             Requested size: 333.27908pt x 319.53609pt.
- [71 <./content/results/figures/reliability/examples_curvature.png>] [72 <./con
-tent/results/figures/reliability/examples_angle.png>] [73 <./content/results/fi
-gures/reliability/examples_asymmetry.png>]
-<content/results/figures/reliability/hypertension_curvature_arteries.png, id=17
-95, 867.24pt x 317.988pt>
+[73] [74 <./content/results/figures/reliability/examples_curvature.png>]
+[75 <./content/results/figures/reliability/examples_angle.png>] [76 <./content/
+results/figures/reliability/examples_asymmetry.png>]
+<content/results/figures/reliability/hypertension_curvature_arteries.png, id=18
+53, 867.24pt x 317.988pt>
 File: content/results/figures/reliability/hypertension_curvature_arteries.png G
 raphic file (type png)
 <use content/results/figures/reliability/hypertension_curvature_arteries.png>
 Package pdftex.def Info: content/results/figures/reliability/hypertension_curva
-ture_arteries.png  used on input line 84.
+ture_arteries.png  used on input line 53.
 (pdftex.def)             Requested size: 370.3126pt x 135.78116pt.
-) (./content/aideclaration.tex [74 <./content/results/figures/reliability/hyper
-tension_curvature_arteries.png>]) [75
+)
+(./content/aideclaration.tex [77 <./content/results/figures/reliability/hyperte
+nsion_curvature_arteries.png>] [78
 
-] (./main.aux
+]) [79] (./main.aux
 (./content/introduction.aux) (./content/litterature_review.aux)
 (./content/background.aux) (./content/data.aux) (./content/methods.aux)
 (./content/results.aux) (./content/discussion.aux) (./content/conclusion.aux))
@@ -2729,50 +2054,47 @@ tension_curvature_arteries.png>]) [75
 LaTeX Warning: There were undefined references.
 
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: F3DC17D4C91DF6CFED95074212074763;16954.
-
-Package biblatex Warning: Please (re)run Biber on the file:
-(biblatex)                main
-(biblatex)                and rerun LaTeX afterwards.
-
+(rerunfilecheck)             Checksum: 921B8BE038C61BAE75AC5EA5ED5FA5B1;15049.
 Package logreq Info: Writing requests to 'main.run.xml'.
 \openout1 = `main.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
- 43968 strings out of 476025
- 918314 string characters out of 5790017
+ 44149 strings out of 476025
+ 925469 string characters out of 5790017
  1867388 words of memory out of 5000000
- 63269 multiletter control sequences out of 15000+600000
- 643015 words of font info for 126 fonts, out of 8000000 for 9000
+ 63420 multiletter control sequences out of 15000+600000
+ 646129 words of font info for 128 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 88i,14n,83p,1193b,2683s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 88i,14n,83p,1420b,2683s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/lo
 cal/texlive/2023/texmf-dist/fonts/type1/public/lm/lmbx8.pfb></usr/local/texlive
 /2023/texmf-dist/fonts/type1/public/lm/lmbx9.pfb></usr/local/texlive/2023/texmf
--dist/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2023/texmf-dist/font
-s/type1/public/lm/lmmi10.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/pu
-blic/lm/lmmi5.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmm
-i6.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmmi7.pfb></us
-r/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></usr/local/tex
-live/2023/texmf-dist/fonts/type1/public/lm/lmmi9.pfb></usr/local/texlive/2023/t
-exmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/local/texlive/2023/texmf-dist/f
-onts/type1/public/lm/lmr5.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/p
-ublic/lm/lmr6.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmr
-7.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/
-local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmr9.pfb></usr/local/texliv
-e/2023/texmf-dist/fonts/type1/public/lm/lmri10.pfb></usr/local/texlive/2023/tex
-mf-dist/fonts/type1/public/lm/lmri8.pfb></usr/local/texlive/2023/texmf-dist/fon
-ts/type1/public/lm/lmsy10.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/p
-ublic/lm/lmsy6.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lm
-sy7.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmsy8.pfb></u
-sr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmsy9.pfb></usr/local/te
-xlive/2023/texmf-dist/fonts/type1/urw/helvetic/uhvb8a.pfb></usr/local/texlive/2
-023/texmf-dist/fonts/type1/urw/helvetic/uhvr8a.pfb>
-Output written on main.pdf (89 pages, 3845998 bytes).
+-dist/fonts/type1/public/lm/lmcsc10.pfb></usr/local/texlive/2023/texmf-dist/fon
+ts/type1/public/lm/lmex10.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/p
+ublic/lm/lmmi10.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/l
+mmi5.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmmi6.pfb></
+usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmmi7.pfb></usr/local/t
+exlive/2023/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></usr/local/texlive/2023
+/texmf-dist/fonts/type1/public/lm/lmmi9.pfb></usr/local/texlive/2023/texmf-dist
+/fonts/type1/public/lm/lmr10.pfb></usr/local/texlive/2023/texmf-dist/fonts/type
+1/public/lm/lmr5.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/
+lmr6.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmr7.pfb></u
+sr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/local/tex
+live/2023/texmf-dist/fonts/type1/public/lm/lmr9.pfb></usr/local/texlive/2023/te
+xmf-dist/fonts/type1/public/lm/lmri10.pfb></usr/local/texlive/2023/texmf-dist/f
+onts/type1/public/lm/lmri8.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/
+public/lm/lmsy10.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/
+lmsy6.pfb></usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmsy7.pfb><
+/usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmsy8.pfb></usr/local/
+texlive/2023/texmf-dist/fonts/type1/public/lm/lmsy9.pfb></usr/local/texlive/202
+3/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/local/texlive/2023/texmf-di
+st/fonts/type1/urw/helvetic/uhvb8a.pfb></usr/local/texlive/2023/texmf-dist/font
+s/type1/urw/helvetic/uhvr8a.pfb>
+Output written on main.pdf (93 pages, 4193896 bytes).
 PDF statistics:
- 1995 PDF objects out of 2073 (max. 8388607)
- 1515 compressed objects within 16 object streams
- 245 named destinations out of 1000 (max. 500000)
- 898 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 2072 PDF objects out of 2073 (max. 8388607)
+ 1655 compressed objects within 17 object streams
+ 273 named destinations out of 1000 (max. 500000)
+ 803 words of extra memory for PDF output out of 10000 (max. 10000000)
 

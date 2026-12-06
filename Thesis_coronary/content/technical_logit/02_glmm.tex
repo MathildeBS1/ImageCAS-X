@@ -1,4 +1,17 @@
-% Technical Background, LOGIT VERSION (side copy, 2026-11-28), continuation of 01_glm.tex. Follows
+% 2026-12-05 (review, reports/Technical background error check.md):
+%   - eta_ij now includes b_i, as in Methods eq:method-lp (was: fixed effects only, b_i added outside).
+%     p_ij written as exp(eta)/{1 + exp(eta)}, the form of eq:tech-logit.
+%   - "more prone to the event than its covariates predict" -> "than a cluster with the same covariates and
+%     b_i = 0": the predicted risk of l. 52 is the risk averaged over b, which under the logit is not the risk
+%     at b = 0, so a cluster with a small positive b_i can lie below it.
+%   - Dobson 11.7 says only "For multilevel data, nested models can be compared using likelihood ratio
+%     statistics" (re-read 2026-12-05); the cite now sits on the LR test, the independence assumption is uncited.
+%     Dobson 11.1 and 11.5 re-read the same day by the review: 11.5 gives g(mu) = X beta + Z u, "binomial for
+%     y|u and Normal for u". The CHECK below is closed.
+%   - Then (user: "make the optional edits"): beta_0 -> alpha, as in 01_glm.tex and Methods. Figure
+%     illus_random_intercept_logit.py redrawn: alpha in the labels, and the right-hand formula p_i(b) =
+%     1/{1 + e^{-(eta_i + b)}}, which added b twice to an eta_i that already held b_i, -> p_i = e^eta_i/(1 + e^eta_i).
+% Technical Background, logit chapter (side copy of 2026-11-28, input since 2026-11-30), continuation of 01_glm.tex. Follows
 % technical/02_glmm.tex sentence by sentence, with the logit link: eq:tech-glmm uses the inverse logit;
 % exp(b_i) multiplies the odds of all units of a cluster (the cloglog "frailty" multiplies hazards, so the word and
 % its cite austin2017mhr Sec. 2.2 are dropped here); odds ratios compare units with the same random intercept.
@@ -10,6 +23,9 @@
 %   exp(b_i) times the one at b = 0) instead of the risk curve, so it shows what l. 27 points it to; caption updated.
 %   Then (user: odds_i = e^{b_i} x odds at b = 0 misleading with b = -0.95, +0.95): the grey curve labelled b_i = 0 and
 %   a second x e^{b_i} arrow drawn down to the low cluster, so one rule reads for both signs. Formula unchanged.
+% 2026-12-05 (user: "the thesis appendix is too long"): Appendix C (app:glmm) retired to
+%   outdated/thesis_retired/appendix/mixed_model_details_2026-12-05.tex; its pointer dropped. Its text described
+%   adaptive quadrature, while association_models.fit_glmm uses non-adaptive Gauss-Hermite nodes scaled by sigma_b.
 
 \section{Generalised Linear Mixed Models}
 \label{sec:tech-glmm}
@@ -22,14 +38,16 @@ Confidence intervals and tests from a model that ignores the clustering are not 
 The generalised linear mixed model (GLMM) solves this by adding a random intercept $b_i$ for each cluster to the linear predictor \cite[Section~11.5]{dobson2002glm}.
 With $i$ indexing the cluster and $j$ its units, the risk of Equation~\eqref{eq:tech-logit} then becomes
 \begin{equation}
-  p_{ij}(b_i) = \frac{1}{1 + \exp\{-(\eta_{ij} + b_i)\}},
+  p_{ij}(b_i) = \frac{\exp(\eta_{ij})}{1 + \exp(\eta_{ij})},
+  \qquad
+  \eta_{ij} = \alpha + \sum_k \beta_k x_{ijk} + b_i,
   \qquad
   b_i \sim \mathcal{N}(0, \sigma_b^2),
   \label{eq:tech-glmm}
 \end{equation}
-where $\eta_{ij} = \beta_0 + \sum_k \beta_k x_{ijk}$ holds the fixed effects from the GLM.
+where $\alpha$ and $\beta_k$ are the fixed effects from the GLM.
 All units of a cluster share the factor $\exp(b_i)$, which multiplies their odds (Figure~\ref{fig:techlg-random}, left and middle).
-A cluster with a positive $b_i$ is therefore more prone to the event than its covariates predict. The larger the variance $\sigma_b^2$, the more the risk varies between clusters with the same covariates, and with $\sigma_b^2 = 0$ the model is the GLM.
+A cluster with a positive $b_i$ is therefore more prone to the event than a cluster with the same covariates and $b_i = 0$. The larger the variance $\sigma_b^2$, the more the risk varies between clusters with the same covariates, and with $\sigma_b^2 = 0$ the model is the GLM.
 
 \begin{figure}[!htb]
   \centering
@@ -45,8 +63,7 @@ A cluster with a positive $b_i$ is therefore more prone to the event than its co
 \label{sec:tech-glmm-likelihood}%
 The coefficients and $\sigma_b^2$ are estimated together by maximum likelihood (Section~\ref{sec:tech-lr}).
 The odds ratios $\exp(\beta_k)$ compare units with the same random intercept.
-The random intercepts are not observed, so the likelihood of a cluster is the probability of its outcomes averaged over the values of $b$, each weighted by the normal distribution (Appendix~\ref{app:glmm}).
+The random intercepts are not observed, so the likelihood of a cluster is the probability of its outcomes averaged over the values of $b$, each weighted by the normal distribution.
 A new cluster has no observed outcomes, so its risk given $b$ is averaged over the fitted distribution $\mathcal{N}(0, \hat\sigma_b^2)$ into one predicted risk (Figure~\ref{fig:techlg-random}, right).
 As in the GLM, whether a set of covariates adds to the model is tested with the LR test
-(Section~\ref{sec:tech-lr}), assuming that the random intercept captures all dependence within clusters
-\cite[Section~11.7]{dobson2002glm}.
+(Section~\ref{sec:tech-lr}) \cite[Section~11.7]{dobson2002glm}, assuming that the random intercept captures all dependence within clusters.

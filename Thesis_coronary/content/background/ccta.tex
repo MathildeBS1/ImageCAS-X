@@ -1,3 +1,9 @@
+% 2026-12-02 (user): added the CGPS-1 (Herlev-Østerbro) acquisition protocol from the DTU Heart Center
+%   guide (github.com/RasmusRPaulsen/DTUHeartCenter, README "Image acquisition i CGPS-1"; protocol given by Michael
+%   Huy Cuong Pham, October 2025). The general CCTA text (vrints2024esc, abbara2016scct; contrast, rotation,
+%   heart-rate lowering, mid-diastole, voxels) is kept (user, same day); the protocol is the last paragraph.
+%   General text says mid-diastole (abbara2016scct p. 443); the CGPS protocol says end-diastolic best phase.
+%   CHECK: no citable source yet for the protocol (personal communication or a CGPS protocol paper).
 % Clinical Background v2, section 4. Source: clinical_background/03_ccta.tex.
 % CCTA is defined in the Introduction; only the abbreviation is used here.
 % FIGURE WANTED: acquisition schematic, or a clean vessel beside one degraded by motion and
@@ -46,7 +52,6 @@
 %   citation unchanged (abbara2016scct p. 439).
 \section{Coronary CT angiography}
 \label{sec:ccta}
-\clarify{Do we have a standard section on CCTA?}
 
 Coronary computed tomography angiography (CCTA) is the preferred test for ruling out obstructive CAD in patients with a low or moderate pre-test likelihood \cite{vrints2024esc}.
 To acquire a CCTA scan, the patient lies on the table of a computed tomography scanner, and a contrast agent containing iodine, which absorbs X-rays strongly, is injected into a vein \cite{abbara2016scct}.
@@ -54,4 +59,5 @@ The scan starts when the contrast agent fills the coronary arteries, so the lume
 The X-ray tube and its detector rotate around the patient, and the projections recorded at each angle are reconstructed into a three-dimensional volume.
 
 The coronary arteries move with the heartbeat, so the heart rate is lowered with medication before the scan, and the volume is reconstructed from the phase of least motion, usually mid-diastole, using the electrocardiogram (ECG) \cite{abbara2016scct}.
-The reconstructed volume is a grid of voxels, the three-dimensional equivalent of pixels, with slices as thin as 0.5 to 0.6\,mm \cite{abbara2016scct}, so a coronary artery a few millimetres across (Section~\ref{sec:dominance}) spans only a few voxels.
+The reconstructed volume is a grid of voxels, the three-dimensional equivalent of pixels.
+

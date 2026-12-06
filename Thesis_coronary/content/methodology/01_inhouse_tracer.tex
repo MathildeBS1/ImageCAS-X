@@ -1,31 +1,40 @@
 % Coronary centerline and lumen extraction with CoronaryExplorer (Kit Mills Bransby). Not the author's
 % contribution; described so the pipeline from scan to feature is shown. The author's check is sec:method-validity.
-% 2026-11-28 (user, /plan): written from the manuscript draft CoronaryExplorer_Radiology_AI.pdf (repo root, read in
-%   full; results are still placeholders, so no accuracy of the model itself is reported) and from ImageCAS-X
-%   (papers/ImageCAS-X_..., bransby2026imagecasx). The list of questions for Kit is replaced by the \clarify below.
-%   "In-house tracer" renamed CoronaryExplorer in all thesis prose (user). File name and label keep "tracer".
-% Provenance, paragraph by paragraph:
-%   1. Draft, Abstract and Model; 1,797 baseline participants with output from CGPS_data/thesis_final/tracer_probe.md.
-%   2. Draft, Datasets (Training datasets, External dataset). 278+261+397 = 936 in the draft's B1-B3, but it states
-%      1,652 for B, so the size of B is not given here.
-%   3. ImageCAS-X, Centerline Extraction and Vessel Segmentation (p. 5): automatic centerlines refined by trimming,
-%      removing spurious segments and drawing missing vessels; 18-segment model; "We do not distinguish between
-%      proximal, mid and distal segments of the left anterior descending (LAD) and left circumflex (LCx) because they
-%      depend on side branch positions which are highly variable" (the RCA is one segment too). The cMPR contours,
-%      the 3D U-Net on 100 vessels, the seven analysts and the senior reader reviewing all 1,020 scans are from the
-%      draft, Data Annotation (ImageCAS-X itself has four analysts, lumen only, 800 scans).
-%      Inter-observer numbers: ImageCAS-X, Inter-observer variability (p. 7, Table 1): 160 test scans re-annotated by
-%      a second analyst; DSC 92.8 for the lumen, ASSD 0.53 mm for the centerline. Same task (lumen segmentation and
-%      centerline extraction), but on ImageCAS scans and the ImageCAS-X protocol, not on CGPS and not for the outer
-%      wall, so the sentence says only how reproducible the reference is.
-%   4. Draft, Model. Centerlines: NOT in the draft. ImageCAS-X, Postprocessing (p. 5) makes its reference centerlines
-%      by skeletonising the masks (then Gaussian smoothing, sigma 0.5 mm, and start points within 5 mm of the
-%      TotalSegmentator aorta). The server files fit a skeleton traced from the ostia (tracer_probe.md:
-%      termination skeleton_end, seed_points, ostia_predicted, step_mm 0.5; a totalsegmentator folder beside the
-%      predictions, lumen_probe.md). Written as skeletonisation from the ostia in 0.5 mm steps; smoothing not stated.
+% 2026-12-05 (rewrite, parent request "explain CoronaryExplorer clearly, at most two pages"; previous version in git
+%   a73e5ad). The version that made the CGPS predictions is the nnFoundation model of the draft, "only trained on the
+%   ImageCAS-X dataset" (coronary_explorer/message_kit.md, Kit). Report: reports/CoronaryExplorer methods section.md.
+% 2026-12-05 (shortened, user: "the fewest possible details, while still being enough to make the reader understand
+%   how the centerlines and lumen mesh was produced"; the long version is in git). Cut: the ImageCAS-X cohort (stroke/TIA/
+%   PAD, Guangdong, 2012-2018, 200 of 1,000 excluded, 48.5% diseased, 560/80/160 split); the labelling protocol (cMPR,
+%   3D U-Net, slice-by-slice correction, outer-wall annotation); the inter-observer Dice 92.8% and 0.53 mm and the
+%   upper-bound remark; Kit's unpublished test results (nnfoundation_v3b_16class_adam300ep_summary.csv, ostium_pruned:
+%   lumen Dice 0.906, CL mean dist 0.85 mm, branches found 0.928, LAD 0.900, LCx 0.845, RCA 0.934, D1 0.662, OM1
+%   0.547); the entropy figure (coronaryexplorer_scans.png, coronaryexplorer_entropy.png, fig:method-tracer-shift;
+%   PNGs kept in figures/, unreferenced); the BL/FU length correlation r = 0.45 (bl_vs_fu_scatter_full.png). The
+%   accuracy part is one bridging sentence to sec:method-validity, which 03_measurement_quality.tex (line "trained on
+%   scans from other cohorts") relies on.
+% Provenance of the kept sentences:
+%   Training data: ImageCAS-X (papers/ImageCAS-X_..., read in full 2026-12-05), p. 3 and p. 6 (800 scans after
+%      exclusion, Siemens dual-source), p. 5 ("contained errors and were then manually refined by trimming, removing
+%      spurious segments, and drawing any missing vessels"; lumen masks "reviewed and manually corrected"; "We do not
+%      distinguish between proximal, mid and distal segments of the LAD and LCx because they depend on side branch
+%      positions which are highly variable, and for consistency we also consider the RCA as a single segment").
+%      "Trained on ImageCAS-X" is Kit's statement (message_kit.md), not a published sentence.
+%   Pipeline: draft (CoronaryExplorer_Radiology_AI.pdf), Model, reread 2026-12-05: nnFoundation, 2.1 million CT/MRI/PET,
+%      14 lumen segment classes and plaque, 0.5 mm, components not reachable from either ostium removed, majority vote
+%      per branch, lumen and vessel wall surfaces on a 0.2 mm grid, Taubin. The outer-wall surface is not used here, so
+%      only the lumen surface is named. 1,797 BL participants: CGPS_data/thesis_final/tracer_probe.md, lumen_probe.md.
+%   Centerlines: NOT in the draft for the model output. The server files fit a skeleton traced from the ostia
+%      (tracer_probe.md: termination skeleton_end, seed_points, ostia_predicted, step_mm 0.5). ImageCAS-X p. 5 made its
+%      reference centerlines by skeletonisation of the corrected masks plus Gaussian smoothing (sigma 0.5 mm); whether
+%      the model output is smoothed is asked in the \clarify. No citation on that sentence.
 %      CAREFUL: if the output centerlines are smoothed, sec:method-curvature ("no separate smoothing") must say so.
-%   5. What the thesis reads: tracer_io.py reads coronary_{left,right}_centerline_ostium_pruned.vtk and
-%      lumen_surface_ostium_pruned.vtk (lumen_probe.md).
+%   Toshiba vs Siemens: message_kit.md (trained on Siemens, CGPS on an older Toshiba scanner).
+%   What the thesis reads: tracer_io.py reads coronary_{left,right}_centerline_ostium_pruned.vtk and
+%      lumen_surface_ostium_pruned.vtk. CAREFUL: tracer_io.py's docstring says the pruning cuts off the stub grown into
+%      the aorta; the draft's postprocessing removes components unreachable from the ostia. Both may hold (\clarify).
+% FIGURE WANTED: one example of CoronaryExplorer output (labelled centerline tree on the lumen surface), drawn from a
+%   public ImageCAS scan so no CGPS individual data leave the server.
 % CHECK: bransby2026coronaryexplorer is an unpublished draft; the author list is not in it (refs.bib annotation).
 % Red notes need \usepackage{xcolor}. Remove before submission.
 
@@ -35,43 +44,29 @@
 \section{Coronary Centerline and Lumen Extraction}
 \label{sec:method-tracer}
 
-The coronary centerlines and the lumen surface were extracted from the baseline CCTA volumes (Section~\ref{sec:data-cohort}) with CoronaryExplorer, a deep learning model that segments the coronary lumen and the outer vessel wall \cite{bransby2026coronaryexplorer}.
-The model was developed and run by Kit Mills Bransby, and it gave output for the baseline scans of 1,797 participants.
-It is not part of the work of this thesis, but it is described here so that the whole path from scan to geometric feature can be followed.
+The coronary centerlines and the lumen surface were extracted from the baseline CCTA volumes (Section~\ref{sec:data-cohort}) with CoronaryExplorer, a deep learning model that segments the coronary lumen and the outer vessel wall and names each branch of the coronary tree \cite{bransby2026coronaryexplorer}.
+CoronaryExplorer was developed and run by Kit Mills Bransby, so it is not part of the work of this thesis.
+It gave output for the baseline scans of 1,797 participants.
 
-CoronaryExplorer was trained on 1,020 CCTA scans from six datasets, chosen to cover a wide range of disease burden, acquisition protocols and scanner models \cite{bransby2026coronaryexplorer}.
-The largest dataset held 800 patients with a history of stroke, transient ischaemic attack or peripheral artery disease, scanned in China on a Siemens dual-source scanner.
-The other five were smaller, with 40 to 60 patients each.
-Patients with suspected CAD came from New Zealand, scanned on a GE scanner, and from Italy, scanned on a Siemens scanner.
-Three Danish datasets added patients with chest pain and a high or an intermediate pretest probability of CAD, and patients with known CAD.
-The scans were split by patient into 760 for training, with five-fold cross-validation, and 260 for an internal test set.
-The model was also tested on an external Danish test set, which included asymptomatic participants of the Copenhagen General Population Study.
-None of the training data came from that study.
+CoronaryExplorer started from nnFoundation, a segmentation model pretrained on 2.1 million CT, MRI and PET volumes \cite{bransby2026coronaryexplorer}.
+The version used here was fine-tuned on ImageCAS-X, a set of 800 CCTA scans from one hospital in China, in which automatic centerlines and lumen masks had been corrected by hand \cite{bransby2026imagecasx}.
+None of these scans came from the Herlev--{\O}sterbro study.
+In ImageCAS-X, each branch is named by the 18-segment model, but the LAD, the LCx and the RCA are each named as one branch, since the boundaries between their proximal, mid and distal segments depend on where the side branches leave, and this varies a lot between people \cite{bransby2026imagecasx}.
 
-The reference annotations of the training data followed the protocol of ImageCAS-X \cite{bransby2026imagecasx}.
-First, the centerlines were extracted automatically and corrected by hand, by trimming them, removing false branches and tracing vessels that were missing.
-Each branch was then labelled by the 18-segment model of the coronary tree.
-The proximal, mid and distal segments of the main arteries were not told apart, since their boundaries depend on where the side branches leave, and this varies a lot between people.
-Along each centerline, the lumen and the outer vessel wall were drawn in a straightened view of the vessel, starting from the predictions of a 3D U-Net trained on 100 vessels annotated by hand \cite{bransby2026coronaryexplorer}.
-Seven trained analysts refined these contours, and a senior reader then reviewed and corrected all 1,020 scans.
-How closely such a reference can be reproduced was measured in ImageCAS-X, where a second analyst annotated 160 scans again without seeing the first labels \cite{bransby2026imagecasx}.
-The two lumen masks agreed with a Dice similarity coefficient of 92.8\%, and the two centerlines lay on average 0.53\,mm apart.
+Each volume was resampled to an isotropic spacing of 0.5\,mm, and CoronaryExplorer predicted the lumen of each voxel as one of 14 segment classes \cite{bransby2026coronaryexplorer}.
+Parts of the prediction that could not be reached from either coronary ostium were then removed, and each branch was given the class that most of its voxels received.
+The lumen surface was extracted from the prediction on a 0.2\,mm grid and smoothed with a Taubin filter.
+The centerlines were made by skeletonising the predicted lumen and tracing the skeleton from the two ostia in steps of 0.5\,mm.
+Every centerline point carries the name of its branch, so the LM, the LAD, the LCx and the RCA can be told apart from each other and from side branches such as the diagonals.
+As in the labels it learned from, each main artery is named as a whole, so the segment boundaries were placed by landmarks (Section~\ref{sec:method-split}), and the Medis segments were joined into whole arteries before the two were compared (Section~\ref{sec:method-medis-pairs}).
 
-The model itself started from nnFoundation, a segmentation model pretrained on 2.1 million CT, MRI and PET volumes, and was fine-tuned to predict 14 lumen segment classes and plaque \cite{bransby2026coronaryexplorer}.
-All volumes were resampled to an isotropic spacing of 0.5\,mm.
-Parts of the predicted segmentation that could not be reached from either coronary ostium were then removed.
-Voxels within a single branch could be predicted as different segments, so each branch was given the one class that most of its voxels received.
-The lumen and outer-wall surfaces were extracted on a 0.2\,mm grid and smoothed with a Taubin filter.
-Finally, the centerlines were made from the predicted lumen by skeletonisation, as for the ImageCAS-X reference \cite{bransby2026imagecasx}, and traced from the two ostia in steps of 0.5\,mm.
-Every centerline point carries the label of its branch, so the LM, the LAD, the LCx and the RCA can be told apart, together with side branches such as the diagonals.
-The arteries are labelled as whole arteries, so the Medis segments were joined into whole arteries before the two were compared (Section~\ref{sec:method-medis-pairs}).
-
-This thesis used the left and the right centerline tree of each participant, with their labels, and the lumen surface, all after the removal of the unreachable parts.
+This thesis used the left and the right centerline tree of each participant, with the branch names, and the lumen surface.
 The bifurcation angle and the curvature were computed on the centerlines, and the LAD/LCx asymmetry on the lumen surface (Section~\ref{sec:method-features}).
-The accuracy of CoronaryExplorer on the Herlev--{\O}sterbro scans was estimated indirectly, by comparison with Medis and between known groups (Section~\ref{sec:method-validity}).
+CoronaryExplorer was trained on scans from a Siemens scanner, while the Herlev--{\O}sterbro scans were acquired on an older Toshiba scanner, so its accuracy on these scans was estimated indirectly, by comparison with Medis and between known groups (Section~\ref{sec:method-validity}).
 
 \clarify{Questions for Kit.
 Are the centerlines a skeleton of the predicted lumen mask, traced from the ostia in 0.5\,mm steps, and are they smoothed afterwards (Gaussian, as in ImageCAS-X)? If so, Section~\ref{sec:method-curvature} must say so.
-Were the predictions an ensemble of the five folds?
-The draft says 14 lumen classes; the output files have 3, 16 and 29 classes. Which one gives the centerline labels?
+Was the model trained on the 560 training scans of ImageCAS-X (or 560 + 80), and are the predictions an ensemble of the five folds (folder \texttt{folds\_01234})?
+Does \texttt{ostium\_pruned} mean the removal of parts unreachable from the ostia, the cut of the stub in the aorta, or both?
+Which Toshiba scanner model?
 Who are the authors of the manuscript, for the reference?}

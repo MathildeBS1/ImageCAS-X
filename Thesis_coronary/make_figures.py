@@ -17,11 +17,13 @@ sys.path.insert(0, str(HERE / "setup"))
 import figure_colours  # noqa: E402
 
 SCRIPTS = (
+    "content/introduction/figures/intro_design_figure.py",
     "content/methodology/figures/turning_angle_3d.py",
     "content/methodology/figures/turning_feature_schematic.py",
     "content/methodology/figures/curvature_shape_figure.py",
     "content/methodology/figures/model_design_figure.py",
     "content/methodology/figures/model_evaluation_figure.py",
+    "content/methodology/figures/method_overview_figure.py",
     "content/technical/figures/fpca_figures.py",
     "content/technical/figures/mixed_model_figures.py",
     "content/technical/figures/mixed_model_illustrations.py",

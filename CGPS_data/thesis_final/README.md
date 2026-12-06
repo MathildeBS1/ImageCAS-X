@@ -44,6 +44,12 @@ functions on arrays, a `tree_*` wrapper on one centerline tree (arteries from `.
   curvature profiles with their averages; reads `medis_compare_arteries.csv`. `bifurcation_view.py` and
   `asymmetry_view.py` do the same for the angle and the asymmetry.
 
-The model script `../progression_who_pooled.py` imports the three feature modules. Removed 2026-11-18
+- `association_models.py`: the two models of Methods §Statistical Analysis (2026-11-30): logit
+  curvature GLMM (person random intercept, Gauss-Hermite) and bifurcation GLM, base and extended, the two LR
+  tests, Wald ORs, and the sensitivity and secondary analyses (mild or worse, curvature × artery or
+  `--by segment`, Mundlak split, angle × signed a). Reads the feature rows saved by `cohort_tables.py`.
+  No cross-validation yet. Writes `association_models.md` (aggregates); `--check` on simulated data.
+
+The older model script `../progression_who_pooled.py` (logit since 2026-11-30, Medis trees, pooled person risk) imports the three feature modules. Removed 2026-11-18
 (in git history): `turning_feature.py` (curvature before 2026-11-10) and `taper_feature.py` (taper
 dropped 2026-11-16).

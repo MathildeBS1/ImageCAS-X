@@ -214,11 +214,30 @@
 %   influence" at a neutral ratio; abstract "plays a substantial role".
 %   "and in some trees the bending" cut (user): inserted clause, held in one dominance group only, not
 %   used by the closing.
+% 2026-12-02 (user): Tommasino 2024 introduced here like Kashyap, Zhang and Garcha (before only in the
+%   Sec. 3 table and opener). PDF read (papers/Comprehensive Risk Assessment of LAD Disease Progression
+%   in.pdf). "referred ... suspected CAD": p. 2, Sec. 2.1, "Consecutive patients undergoing CCTA for
+%   suspected CAD", "referral for CCTA due to chest pain or other symptoms suggestive of CAD". Angle on
+%   CCTA: p. 2, Sec. 2.2. "stenosis": p. 5, "The mean LMBA was significantly wider in patients with
+%   significant LAD stenosis (106.4 +- 29.4) than in patients without stenosis (74.7 +- 27.2)". "adverse
+%   events within a year": p. 3, Sec. 2.4, one-year follow-up; p. 7, Cox model, LMBA > 80 a significant
+%   predictor of MACE. "most of them progression": p. 6, 42 of the 62 events (8.4% of 499) were disease
+%   progression in the proximal LAD. CAREFUL: the angle was tested against the MACE composite, not
+%   progression alone, so never write that it predicted progression; no effect size (Table 2 does not
+%   reproduce, see the Sec. 3 footnote). Progression imaging was done "when clinically indicated or in
+%   cases where baseline CCTA or ICA had identified a plaque with high-risk features" (p. 3). The
+%   closing synthesis does not cite Tommasino: it is about low WSS, which Tommasino did not compute.
+% 2026-12-04 (user: outcome now obstructive plaque): "stenosis" -> "severe stenosis", the paper's own word
+%   (abstract p. 1, "severe proximal LAD stenosis was detected in 32% (160/499) of patients by CCTA"; logistic
+%   model "associated with severe stenosis in the proximal LAD"). The 70% cut is stated only in Sec. 2.3 (p. 3,
+%   invasive angiography and 3D-QCA): "Significant stenosis in the proximal LAD was defined as a reduction in
+%   luminal diameter of 70% or more"; no CCTA cut is given, so not "obstructive" and no threshold here.
+%   CHECK: Results p. 5 give 204 patients with significant proximal LAD stenosis on CCTA, the abstract 160.
 \section{Coronary Geometry and Low Wall Shear Stress}
 \label{sec:lit-wss}
 
 Early foundational work by Asakura and Karino (1990) \cite{asakura1990flow} found that plaque formed predominantly at bifurcations and along the inner wall of bends, where wall shear stress (WSS) was low.
-Every coronary tree has bifurcations and bends, but their shape differs between people and may make some people more prone to low WSS and therefore plaque than others.
+Every coronary tree has bifurcations and bends, but their exact shape differs between people and may make some people more prone to low WSS and therefore plaque than others.
 The link from shape to low WSS is difficult to study in patients, as WSS cannot be measured directly in the coronary arteries \cite{gijsen2019wss}.
 Researchers have instead rebuilt arteries from scans and simulated the blood flow through them
 to find which geometric features are associated with regions of low WSS.
@@ -233,13 +252,16 @@ diameter to the summed daughter diameters (Finet's ratio).
 Average curvature was the only one that was significantly higher in the stenosed trees.
 
 Both studies used patients' arteries, which differ in many features at once.
-This can make it hard to tell which feature is behind a given effect.
+This can make it hard to tell the effects of the features apart.
 Garcha and Grande Guti\'errez (2025) \cite{garcha2025sensitivity} avoided this by generating a
 large set of artificial left coronary trees where they could change one feature at a time.
 They varied the angle between the two branches, how strongly the vessels bent, and how wide the
-left anterior descending (LAD) artery was compared with the left circumflex (LCx) artery. Of the three, only the LAD/LCx asymmetry had a strong effect on its own: the greater the asymmetry, the larger the area of low WSS at the bifurcation.
-This low WSS formed in the narrower of the two branches.
+left anterior descending (LAD) artery was compared with the left circumflex (LCx) artery. Of the three, only the LAD/LCx asymmetry had a strong effect on its own: the greater the asymmetry, the larger the area of low WSS at the bifurcation, which formed in the narrower of the two branches \cite{garcha2025sensitivity}.
 Asymmetry also made the angle matter more, but the direction of the angle's effect depended on which branch was wider.
+
+Tommasino et al.\ (2024) \cite{tommasino2024clap} related the left main bifurcation angle directly
+to disease in patients referred to CCTA for suspected CAD.
+A wider angle was associated with severe stenosis in the proximal LAD.
 
 Taken together, these studies point to average curvature and the LAD/LCx asymmetry as the features
 most closely tied to low WSS, and to the bifurcation angle mainly where the two branches differ in

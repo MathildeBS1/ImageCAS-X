@@ -4,7 +4,7 @@
     python CGPS_data/thesis_final/cohort_tables.py --check   # synthetic numbers, needs no data
 
 One report whose sections follow the section one to one: the flowchart (fig:results-flow), the missing values
-(tab:results-missing), the participant characteristics (tab:results-characteristics), where plaque developed
+(tab:results-missing), the participant characteristics (tab:results-characteristics), where obstructive plaque developed
 (tab:results-location) and the geometric features (tab:results-features). Written 2026-11-25 to replace the \\mock{}
 numbers of the section.
 
@@ -13,10 +13,14 @@ Rules (user, 2026-11-25, for this script):
   image quality a participant is excluded when FU ct_cag_uneval or ct_cag_incomplete is set (the whole-scan flag),
                 or has no FU row.
   tracer        excluded without both pruned BL tracer files (tracer_io.tracer_ids).
-  outcome       a segment developed plaque when its FU grade is minimal or worse; unevaluable or missing = no
-                outcome. A participant developed plaque when any of the 17 FU segments is minimal or worse. The
-                bifurcation outcome is the proximal LAD or proximal LCx minimal or worse, and is missing when either
-                of the two is not graded. Mild or worse (the sensitivity outcome) is any segment mild or worse.
+  outcome       incident obstructive plaque (user, 2026-12-04; was minimal or worse): a segment developed
+                obstructive plaque when its FU grade is moderate or worse; unevaluable or missing = no outcome. A
+                participant developed obstructive plaque when any of the 17 FU segments is moderate or worse. The
+                bifurcation outcome is the proximal LAD or proximal LCx moderate or worse, and is missing when either
+                of the two is not graded. No sensitivity outcome (the mild-or-worse one was removed 2026-12-04).
+  analysed      the analysed cohort of the text (user, 2026-11-26) is the tracer cohort with all six risk factors
+                and the follow-up time (R in report); the location and feature tables and the reasons for a missing
+                feature are over it. The flow keeps the tracer cohort (A) as a step.
   missing       complete cases in both models: a segment without curvature leaves the curvature model as a row; a
                 participant without the angle or the asymmetry leaves the bifurcation model. Both models also need
                 the six risk factors and the follow-up time.
@@ -54,7 +58,7 @@ BIF_SEGS = ("plad", "pcx")
 RISK = {"age": "scan_age", "male": "male", "smoking": "hist_smoking_current", "sbp": "clin_bp_sys_mean",
         "tc": "tot_cholesterol", "hdl": "hdl"}  # progression_who_pooled.SCORE2_COLS
 FU_QUALITY = ("ct_cag_uneval", "ct_cag_incomplete")
-MINIMAL, MILD = 1, 2  # ranks in hoe10y_qc.GRADES
+MODERATE = 3  # rank in hoe10y_qc.GRADES (none, minimal, mild, moderate, severe, occlusion)
 
 
 # ---------------------------------------------------------------- features (server)
@@ -154,12 +158,11 @@ def cohort(bl, fu, have, F):
 
     R = ranks(fu_c, SEGMENTS)
     graded = R.notna().any(axis=1)
-    P["developed"] = (R >= MINIMAL).any(axis=1).astype(float).where(graded & ~bad)
-    P["mild"] = (R >= MILD).any(axis=1).astype(float).where(graded & ~bad)
-    P["bif_y"] = (R[list(BIF_SEGS)] >= MINIMAL).any(axis=1).astype(float).where(R[list(BIF_SEGS)].notna().all(axis=1) & ~bad)
-    P["bif_any"] = (R[list(BIF_SEGS)] >= MINIMAL).any(axis=1).astype(float).where(~bad)  # location table: plaque in either
+    P["developed"] = (R >= MODERATE).any(axis=1).astype(float).where(graded & ~bad)
+    P["bif_y"] = (R[list(BIF_SEGS)] >= MODERATE).any(axis=1).astype(float).where(R[list(BIF_SEGS)].notna().all(axis=1) & ~bad)
+    P["bif_any"] = (R[list(BIF_SEGS)] >= MODERATE).any(axis=1).astype(float).where(~bad)  # location table: in either
     for s in SEGS:
-        P[f"y_{s}"] = (R[s] >= MINIMAL).astype(float).where(R[s].notna() & ~bad)
+        P[f"y_{s}"] = (R[s] >= MODERATE).astype(float).where(R[s].notna() & ~bad)
 
     feats = [f"{k}_{s}" for s in SEGS for k in ("T", "L")] + ["angle", "asym", "D_LAD", "D_CX"]
     F = F.reindex(columns=list(dict.fromkeys(["id", *feats, *F.columns])))  # all columns, also with no rows yet (run)
@@ -230,8 +233,9 @@ def report(flow, P, S):
     from cgps_stats import MIN_CELL, count
 
     A = P[P["status"] == "analysed"]
+    R = A[A["risk_ok"]]  # the analysed cohort of the thesis text (user, 2026-11-26): A with all risk factors and follow-up
     curv, bif = models(P, S)
-    dev = A[A["developed"] == 1]
+    dev = R[R["developed"] == 1]
     L = ["# Study cohort: every number of sec:results-cohort (cohort_tables.py)\n",
          ("Plaque-free baseline; FU whole-scan quality flag; pruned BL tracer files; complete cases in both models. "
           f"Counts 1-4 shown as <5 with their percentage kept; means from {MIN_CELL} values. Rules in the script header.\n")]
@@ -240,22 +244,25 @@ def report(flow, P, S):
     L += ["## 1. Flow (fig:results-flow)\n"] + md_table(["step", "participants"], [(k, count(v)) for k, v in flow.items()])
     no_curv = A[A[[f"T_{s}" for s in SEGS]].isna().all(axis=1)]
     L += md_table(["analysed cohort", "value"], [
-        ("developed plaque, n (%)", n_pct(A["developed"].sum(), A["developed"].notna().sum())),
-        ("developed plaque: outcome missing (all segments ungraded)", count(A["developed"].isna().sum())),
+        ("developed obstructive plaque, n (%)", n_pct(A["developed"].sum(), A["developed"].notna().sum())),
+        ("with all risk factors and follow-up (analysed cohort of the text)", count(len(R))),
+        ("  of these developed obstructive plaque, n (%)", n_pct(R["developed"].sum(), R["developed"].notna().sum())),
+        ("  of these follow-up, years, median (IQR)", med_iqr(R["years"])),
+        ("developed obstructive plaque: outcome missing (all segments ungraded)", count(A["developed"].isna().sum())),
         ("follow-up, years, median (IQR)", med_iqr(A["years"])),
         ("curvature model: participants", count(curv["id"].nunique())),
         ("curvature model: segments", count(len(curv))),
-        ("curvature model: segments with plaque", count(int(curv["y"].sum()))),
+        ("curvature model: segments with obstructive plaque", count(int(curv["y"].sum()))),
         ("left out of the curvature model: no curvature in any segment", count(len(no_curv))),
         ("bifurcation model: participants", count(len(bif))),
-        ("bifurcation model: plaque in the proximal LAD or LCx", count(int(bif["bif_y"].sum()))),
+        ("bifurcation model: obstructive plaque in the proximal LAD or LCx", count(int(bif["bif_y"].sum()))),
         ("left out of the bifurcation model: no asymmetry", count(A["asym"].isna().sum())),
         ("left out of the bifurcation model: no angle", count(A["angle"].isna().sum())),
     ])
 
     # 2 missing values
     rows = [("Follow-up image quality too low", "-", count((P["status"] == "fu_quality").sum()),
-             share(A["developed"]), "not graded"),
+             share(R["developed"]), "not graded"),
             ("No tracer centerlines", "any segment", count((P["status"] == "no_tracer").sum()),
              share(A["developed"]), share(P.loc[P["status"] == "no_tracer", "developed"])),
             ("Missing risk factor or follow-up", "any segment", count((~A["risk_ok"]).sum()),
@@ -270,21 +277,22 @@ def report(flow, P, S):
         rows.append((f"No curvature: {SEG_LABEL[s]}", "same segment", count(c["T"].isna().sum()),
                      share(c.loc[c["T"].notna(), "y"]), share(c.loc[c["T"].isna(), "y"])))
     L += ["## 2. Missing values (tab:results-missing)\n",
-          "Developed plaque, % (k/n), among those kept and those left out, on the outcome of the model.\n"]
+          "Developed obstructive plaque, % (k/n), among those kept and those left out, on the outcome of the model.\n"]
     L += md_table(["left out", "outcome", "n left out", "kept", "left out"], rows)
     unevaluable = [(SEG_LABEL[s], count(A[f"y_{s}"].isna().sum())) for s in SEGS]
     L += ["Segments without an FU grade in the analysed cohort (no outcome, not in the curvature model):\n"]
     L += md_table(["segment", "n"], unevaluable)
-    reasons = [("angle", r, count(n)) for r, n in A.loc[A["angle"].isna(), "reason_angle"].fillna("unknown").value_counts().items()]
-    reasons += [("asymmetry", r, count(n)) for r, n in A.loc[A["asym"].isna(), "reason_asym"].fillna("unknown").value_counts().items()]
+    reasons = [("angle", r, count(n)) for r, n in R.loc[R["angle"].isna(), "reason_angle"].fillna("unknown").value_counts().items()]
+    reasons += [("asymmetry", r, count(n)) for r, n in R.loc[R["asym"].isna(), "reason_asym"].fillna("unknown").value_counts().items()]
     for a in ARTERIES:
-        miss = A[A[[f"T_{s}" for s in NAMES[a]]].isna().any(axis=1)]
+        miss = R[R[[f"T_{s}" for s in NAMES[a]]].isna().any(axis=1)]
         why = miss[f"reason_{a}"].fillna("unknown").replace("ok", "fewer than two profile points")
         reasons += [(f"curvature {ARTERY_LABEL[a]} (a segment missing)", r, count(n)) for r, n in why.value_counts().items()]
     L += ["Reasons for a missing feature (analysed cohort):\n"] + md_table(["feature", "reason", "participants"], reasons)
 
     # 3 characteristics
-    groups = {"developed plaque": A[A["developed"] == 1], "did not develop plaque": A[A["developed"] == 0],
+    groups = {"developed obstructive plaque": A[A["developed"] == 1],
+              "did not develop obstructive plaque": A[A["developed"] == 0],
               "excluded, image quality": P[P["status"] == "fu_quality"]}
     rows = [("n", *(count(len(g)) for g in groups.values()))]
     for k, name, nd in (("age", "Age, years, mean (SD)", 1), ("male", "Men, n (%)", None),
@@ -305,23 +313,24 @@ def report(flow, P, S):
     grid = [(ARTERY_LABEL[a], *(n_pct((dev[f"y_{s}"] == 1).sum(), n_dev) for s in NAMES[a]),
              n_pct((dev[[f"y_{s}" for s in NAMES[a]]] == 1).any(axis=1).sum(), n_dev)) for a in ARTERIES]
     in_three = (dev[[f"y_{s}" for s in SEGS]] == 1).any(axis=1)
-    L += ["## 4. Where plaque developed (tab:results-location)\n",
-          f"n (% of the {count(n_dev)} in the analysed cohort who developed plaque).\n"]
+    L += ["## 4. Where obstructive plaque developed (tab:results-location)\n",
+          f"n (% of the {count(n_dev)} in the analysed cohort (all risk factors and follow-up) who developed obstructive "
+          "plaque).\n"]
     L += md_table(["artery", *PARTS, "any segment"], grid)
     L += md_table(["", "n (%)"], [
         ("LAD, LCx or RCA", n_pct(in_three.sum(), n_dev)),
         ("LM or side branch only", n_pct((~in_three).sum(), n_dev)),
         ("proximal LAD or proximal LCx (bifurcation outcome)", n_pct((dev["bif_any"] == 1).sum(), n_dev)),
-        ("mild or worse (sensitivity outcome)", n_pct((dev["mild"] == 1).sum(), n_dev)),
     ])
 
     # 5 features
-    rows = [("Bifurcation angle, degrees", count(A["angle"].notna().sum()), mean_sd(A["angle"]), med_iqr(A["angle"])),
-            ("abs(a)", count(A["asym"].notna().sum()), mean_sd(A["asym"].abs(), 3), med_iqr(A["asym"].abs(), 3)),
-            ("a = ln(D_LCx / D_LAD)", count(A["asym"].notna().sum()), mean_sd(A["asym"], 3), med_iqr(A["asym"], 3))]
-    rows += [(f"Curvature {SEG_LABEL[s]}, 1e-3/mm", count(A[f"T_{s}"].notna().sum()),
-              mean_sd(1e3 * A[f"T_{s}"]), med_iqr(1e3 * A[f"T_{s}"])) for s in SEGS]
-    L += ["## 5. Geometric features (tab:results-features)\n", f"The {count(len(A))} participants of the analysed cohort.\n"]
+    rows = [("Bifurcation angle, degrees", count(R["angle"].notna().sum()), mean_sd(R["angle"]), med_iqr(R["angle"])),
+            ("abs(a)", count(R["asym"].notna().sum()), mean_sd(R["asym"].abs(), 3), med_iqr(R["asym"].abs(), 3)),
+            ("a = ln(D_LCx / D_LAD)", count(R["asym"].notna().sum()), mean_sd(R["asym"], 3), med_iqr(R["asym"], 3))]
+    deg = np.degrees  # curvature in 1/mm (rad/mm) -> degrees per mm
+    rows += [(f"Curvature {SEG_LABEL[s]}, degrees/mm", count(R[f"T_{s}"].notna().sum()),
+              mean_sd(deg(R[f"T_{s}"]), 2), med_iqr(deg(R[f"T_{s}"]), 2)) for s in SEGS]
+    L += ["## 5. Geometric features (tab:results-features)\n", f"The {count(len(R))} participants of the analysed cohort (all risk factors and follow-up).\n"]
     L += md_table(["feature", "available", "mean (SD)", "median (IQR)"], rows)
     return "\n".join(L)
 
@@ -376,9 +385,11 @@ def synthetic(seed=0, n=120):
                        "scandate": pd.Timestamp("2022-03-01")})
     for s in SEGMENTS:
         fu[f"ct_cag_{s}_stenosis"] = "none"
-    fu.loc[fu["study_id"] % 2 == 0, "ct_cag_plad_stenosis"] = "minimal"  # even ids develop plaque in the pLAD
-    fu.loc[fu["study_id"] % 5 == 0, "ct_cag_mlad_stenosis"] = "mild"
-    fu.loc[fu["study_id"] == 9, "ct_cag_om1_stenosis"] = "minimal"  # side branch only
+    fu.loc[fu["study_id"] % 2 == 0, "ct_cag_plad_stenosis"] = "moderate"  # even ids develop obstructive plaque in the pLAD
+    fu.loc[fu["study_id"] % 5 == 0, "ct_cag_mlad_stenosis"] = "severe"
+    fu.loc[fu["study_id"] == 9, "ct_cag_om1_stenosis"] = "occlusion"  # side branch only
+    fu.loc[fu["study_id"] == 23, "ct_cag_plad_stenosis"] = "mild"  # plaque, not obstructive
+    fu.loc[fu["study_id"] == 27, "ct_cag_mcx_stenosis"] = "minimal"
     fu.loc[fu["study_id"] == 11, "ct_cag_plad_stenosis"] = "uneval_motion"  # no bifurcation outcome
     have = {str(i) for i in ids if i not in (5, 6)}  # 5 and 6 without tracer files
     F = pd.DataFrame({"id": [str(i) for i in ids], "angle": rng.normal(75, 24, n), "asym": rng.normal(0, 0.2, n),
@@ -402,7 +413,10 @@ def check():
     assert P.loc["9", "developed"] == 1 and P.loc["9", "y_plad"] == 0, "side branch only develops plaque"
     assert np.isnan(P.loc["11", "bif_y"]) and np.isnan(P.loc["11", "y_plad"]), "unevaluable pLAD: no outcome"
     assert np.isnan(P.loc["2", "developed"]), "excluded for image quality: no outcome"
-    assert P.loc["10", "mild"] == 1 and P.loc["10", "bif_y"] == 1
+    assert P.loc["10", "bif_y"] == 1 and P.loc["10", "y_mlad"] == 1 and P.loc["5", "y_mlad"] == 1
+    for i, s in (("23", "plad"), ("27", "mcx")):
+        assert P.loc[i, "developed"] == 0 and P.loc[i, f"y_{s}"] == 0, "mild or minimal is not obstructive"
+    assert P.loc["23", "bif_y"] == 0
     assert not P.loc["7", "risk_ok"] and len(S) == 94 * 9
     curv, bif = models(P, S)
     assert "7" not in set(curv["id"]) and not ((curv["id"] == "21") & (curv["seg"] == "dcx")).any()

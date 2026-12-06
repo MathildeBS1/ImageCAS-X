@@ -1,3 +1,9 @@
+% 2026-12-05 (user: "the thesis appendix is too long"): Appendix app:icc retired to
+%   outdated/thesis_retired/appendix/icc_2026-12-05.tex. Three of its points moved here: the ICC(3,1) form (koo2016icc
+%   Table 3, re-checked 2026-12-05 in papers/: "Two-way mixed effects, consistency, single rater/measurement"); the
+%   plaque-at-baseline caveat with the spread dependence (koo2016icc, section "ICC Interpretation", read 2026-11-21);
+%   the participant bootstrap (medis_compare.reliability, boot = 2000). Cut: the mean-square formulas and the Koo
+%   and Li bands (Results does not use them).
 % 2026-12-01 (user: specifications to an appendix, few changes in Methods): two sentences on the pairs (same functions, same-vessel check, shared stretch, full Medis artery);
 %   the rules themselves -> app:medis-pairs. Asymmetry restriction now as the code: Medis lumen at all 11 cuts of both.
 % 2026-11-30 (user: "remove link choice and all cloglog"): logit link since 2026-11-30, so hazard ratio -> odds
@@ -201,6 +207,10 @@
 %   "The rest of each vessel was left uncorrected", "The number of participants ... differed" and "Errors that arise
 %   from the images themselves are a different matter" cut or folded; opener's known-groups clause shortened (the
 %   subsection explains it). Hypertension definition left as two sentences (merged was harder to read). Heading "of" fixed.
+% 2026-12-05 (user): follow-up hypertension by the same rule as baseline (sys >= 140, dia >= 90 or
+%   med_antihypertensive_any, from the FU columns; hypertension_curvature.hypertensive), not demo_hypertension_deriv.
+%   Normotensive likewise at both visits (no treatment, sys < 130 and dia < 85; user, same day). The CHECK on how
+%   demo_hypertension_deriv was derived lapses. The server run and hypertension_curvature.md are stale until rerun.
 \providecommand{\clarify}[1]{\textcolor{red}{\textbf{Clarification needed:} #1}}
 \section{Reliability of the Geometric Features}
 \label{sec:method-validity}
@@ -215,6 +225,10 @@ In addition, CoronaryExplorer was trained on scans from other cohorts (Section~\
 The reliability of the features could therefore only be estimated indirectly, first by comparing them with a second extraction of the same scans, and then by comparing groups of participants whose geometry is known to differ.
 
 
+% 2026-12-01 (user: "collective rules for how and when they were compared [...] in appendix and not here: pointer
+%   not rule"): the two rule sentences (same functions, same-vessel check; angle/asymmetry as for the models, curvature
+%   over the shared stretch and only with a complete Medis artery) moved to app:medis-pairs; one pointer sentence here.
+%   The asymmetry contour restriction stays here, as it explains why the asymmetry has fewer pairs.
 \subsection{Comparison with Medis}
 \label{sec:method-medis-pairs}
 \label{sec:method-medis-agreement}
@@ -223,8 +237,7 @@ For part of the Herlev--{\O}sterbro dataset, centerlines and lumen contours had 
 The extraction was automatic, and a clinician afterwards corrected it only around the segments with plaque, so the Medis extraction cannot be treated as ground truth.
 It does, however, give a second extraction of the same vessels from the same images, against which CoronaryExplorer can be compared.
 This comparison was only made on the three geometric features, since these are what the models use.
-Both extractions were measured with the same functions, and a pair was compared only when both centerlines followed the same vessel (Appendix~\ref{app:medis-pairs}).
-The angle and the asymmetry were compared as computed for the models, while curvature was averaged over the stretch both centerlines cover and compared only where the Medis artery was complete.
+How the pairs were formed is described in Appendix~\ref{app:medis-pairs}.
 
 The Medis centerlines cover the whole coronary tree, so the angle and the curvature could be compared in most participants.
 Medis contours, in contrast, exist only for segments with plaque, which restricted the asymmetry to participants with Medis contours at the start of both the LAD and the LCx.
@@ -233,7 +246,9 @@ For each pair, the Medis value was subtracted from the CoronaryExplorer value, a
 The limits of agreement are the bias minus and plus 1.96 times the standard deviation (SD) of the differences, and about 95\% of the differences between CoronaryExplorer and Medis for a single participant are expected to lie between them.
 Whether this disagreement is a concern depends on how much the feature varies between participants, and the intraclass correlation coefficient (ICC) was used to weigh the two against each other.
 It is the proportion of the total variance that lies between participants, and it equals 1 when the two extractions differ only by a constant.
-The consistency form of the ICC was used, as a constant offset does not change an odds ratio per SD (Appendix~\ref{app:icc}).
+A constant offset does not change an odds ratio per SD, and the models use one value per feature, so the two-way mixed-effects, consistency, single-measurement form, ICC(3,1), was used \cite{koo2016icc}.
+All participants in the comparison had plaque at baseline, and the ICC grows with the spread of a feature between participants \cite{koo2016icc}, so a value from them need not hold in the study cohort.
+One participant gives up to three curvature pairs, so the 95\% confidence interval of the ICC came from 2,000 bootstrap samples of participants, with all pairs of a participant drawn together.
 As neither extraction is known to be correct, a difference between them shows only that they disagree, not which of them is wrong, or whether both are.
 Close agreement is nonetheless informative.
 Medis and CoronaryExplorer were developed independently, so it is less likely that they agree only because both are wrong in the same way.
@@ -255,8 +270,8 @@ For curvature, hypertension was used as the known group.
 In arteries exposed to high pressure for a long time, the pressure is thought to make them buckle into small bends \cite{han2012twisted}.
 If the curvature captures this, it should be higher on average in participants with long-standing hypertension than in normotensive participants.
 Long-standing hypertension was defined as hypertension at both visits.
-At baseline, a systolic pressure of at least 140\,mmHg, a diastolic pressure of at least 90\,mmHg or antihypertensive treatment counted as hypertension, and at follow-up, hypertension was taken from the derived variable.
-Normotensive participants had no treatment and a systolic and diastolic pressure below 130 and 85\,mmHg at baseline, and no hypertension at follow-up.
+At each visit, a systolic pressure of at least 140\,mmHg, a diastolic pressure of at least 90\,mmHg or antihypertensive treatment counted as hypertension.
+Normotensive participants had no treatment and a systolic and diastolic pressure below 130 and 85\,mmHg at both visits.
 These limits are the lower bounds of hypertension and of high-normal pressure in the 2018 ESC/ESH classification \cite{williams2018esh}.
 
 For the bifurcation angle, no characteristic with a well-established effect was found, so its reliability was estimated from the comparison with Medis alone.

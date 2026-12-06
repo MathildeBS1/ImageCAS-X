@@ -112,6 +112,22 @@
 % 2026-11-29 (user; flow check, minimal edits): opener citations moved to the end of the sentence; table
 %   pointer moved from after the gap to the end of the population-cohort paragraph, so the section ends on
 %   the gap; "all three main coronary arteries" said once in the summary (second time "all three arteries").
+% 2026-12-02 (user: rows too close together): \addlinespace[4pt] between the study rows of tab:literature.
+% 2026-12-02 (user): gap sentence ends "beyond the established risk factors", the core of the question
+%   (Introduction ¶4 and aim use the same words); no citation needed, it is the review's own conclusion.
+% 2026-12-02 (user: stay on 3 pages): summary cut to two sentences after the table; garcha2025sensitivity
+%   dropped from it (synthetic trees), Won and Lee not re-cited (cited just above). To fit, the Lee row was
+%   shortened (9,583 segments and 75% with plaque elsewhere cut; user: features before Lee). Tello Ayala
+%   finding now the average turning angle (associated with CAD, as in sec:lit-measure).
+% 2026-12-02 (user): table now covers the whole review, most important studies, preferring sec:lit-wss.
+%   Rows: Kashyap (PDF important_papers/s41598-022-04796-w.pdf: 127 CTCA, "coronary artery disease
+%   symptoms ... no obstruction and had a zero-calcium score", p. 3), Garcha (PDF p. 1 abstract: 230
+%   synthetic left coronary models), Tommasino, Tello Ayala, Won. Lee and Bergstrom out (still in the
+%   prose); Zhang left out (curvature already carried by Kashyap). Footnote b (Lee mean) removed, Won
+%   says "median". Tommasino cell "progression" -> "stenosis" (sec:lit-wss CAREFUL note, PDF p. 5).
+% 2026-12-04 (user): Tommasino cell "stenosis" -> "severe stenosis", as in sec:lit-wss (see its 2026-12-04
+%   note). CHECK the cell "42% with proximal LAD disease": the abstract gives 32% (160/499) severe and Results
+%   p. 5 give 204 (41%) significant; Table 1 has a row 210 (42.1%) whose variable was not identified.
 \section{Longitudinal Studies of Coronary Plaque Development}
 \label{sec:lit-risk}
 
@@ -139,17 +155,8 @@ Bergstr\"om et al.\ (2021) \cite{bergstrom2021scapis} scanned a random populatio
 reported how common plaque was.
 For the repeat scan of the same cohort, Good et al.\ (2026) \cite{good2026scapis} have so far
 published only the design.
-Table~\ref{tab:literature} gives an overview of these studies and their designs.
+Table~\ref{tab:literature} gives an overview of the main studies of this review.
 
-In summary, the studies that followed plaque-free arteries to a repeat scan did not measure geometry
-\cite{won2022paradigm,lee2024radiomics}.
-The studies that did measure geometry covered only part of the coronary tree: the left main
-bifurcation \cite{kashyap2022tortuosity,tommasino2024clap}, the left coronary tree
-\cite{zhang2024curvature,garcha2025sensitivity} or the right coronary artery
-\cite{telloayala2026tortuosity}.
-None covered all three main coronary arteries, although plaque can develop in any of them.
-No study identified in this literature review related the geometry of all three arteries on a
-plaque-free scan to plaque at a repeat scan in a random population cohort.
 
 \begin{table}[htbp]
   \centering
@@ -162,26 +169,33 @@ plaque-free scan to plaque at a repeat scan in a random population cohort.
     \toprule
     Author \& Year & Population and Design & Geometry Measured & Main Finding \\
     \midrule
+    Kashyap 2022 & 127 with symptoms, no obstruction, calcium score 0; one CCTA, flow simulated
+      & Tortuosity measures of the LM bifurcation & Average curvature correlated weakly with low WSS \\
+    \addlinespace[4pt]
+    Garcha 2025 & 230 synthetic left coronary trees; flow simulated
+      & Bifurcation angle, bending, LAD/LCx asymmetry & Greater asymmetry enlarged the low-WSS area \\
+    \addlinespace[4pt]
     Tommasino 2024 & 499 referred for suspected CAD, 42\% with proximal LAD disease; imaging repeated
       when indicated within 1 year
-      & LM bifurcation angle & Wide LM angle with proximal LAD progression\textsuperscript{a} \\
+      & LM bifurcation angle & Wider LM angle with severe proximal LAD stenosis\textsuperscript{a} \\
+    \addlinespace[4pt]
     Tello Ayala 2026 & 22,334 referred; one invasive angiogram & Turning-angle profile of the RCA
-      & Whole profile identified CAD better than its mean \\
-    Won 2022 & 402 referred, plaque-free; repeat CCTA after 3.6 years & None
+      & Greater average turning angle associated with CAD \\
+    \addlinespace[4pt]
+    Won 2022 & 402 referred, plaque-free; repeat CCTA after median 3.6 years & None
       & Plaque development described, not modelled \\
-    Lee 2024 & 1,162 referred; 9,583 plaque-free segments, 75\% of patients with plaque elsewhere;
-      repeat CCTA after 3.8 years\textsuperscript{b} & None (radiomic features)
-      & Radiomic features raised the C-index from 0.70 to 0.77 \\
-    Bergstr\"om 2021 & 25,182 random population cohort; one CCTA & None
-      & Plaque common; repeat CCTA under way (Good 2026) \\
     \bottomrule
   \end{tabularx}
   \par\smallskip
   \begin{minipage}{\linewidth}\scriptsize
     \textsuperscript{a}Statistics do not reproduce from the reported coefficients.
-    \textsuperscript{b}Mean; other follow-up times are medians. LM: left main; RCA: right coronary artery.
+    LM: left main; RCA: right coronary artery.
   \end{minipage}
-  \caption{Overview of the studies closest to relating coronary geometry to later plaque,
-    highlighting population and design, geometry measured and main findings.}
+  \caption{Overview of the main studies of this review, highlighting population and design, geometry
+    measured and main findings.}
   \label{tab:literature}
 \end{table}
+
+
+No study identified in this review related the geometry of all three main coronary arteries on a plaque-free scan
+to plaque at a repeat scan in a random population cohort.

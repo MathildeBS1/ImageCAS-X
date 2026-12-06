@@ -13,41 +13,10 @@
 %   is the test; the single arteries are estimates (module docstring).
 % 2026-11-26 (user): Bland-Altman plots moved here from sec:results-medis as the first section; labels kept.
 % 2026-11-25: hypertension_curvature.md recopied from the server (14:19); its p-values now agree with the figure.
+% 2026-12-01 (user: "move them now"): the Bland--Altman section (app:medis-ba, fig:results-medis-ba) moved to
+%   Results sec:results-medis; this chapter now holds the examples and the per-artery hypertension figure.
 \chapter{Additional Figures on the Reliability of the Features}
 \label{app:reliability-figures}
-
-\section{Bland--Altman Plots of the Comparison with Medis}
-\label{app:medis-ba}
-
-The figure below shows the agreement between CoronaryExplorer and Medis for each feature (Section~\ref{sec:results-medis}).
-
-\begin{figure}[htbp]
-  \centering
-  \begin{subfigure}[b]{0.49\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{content/results/figures/reliability/bland_altman_curvature.png}
-    \caption{Average curvature.}
-    \label{fig:results-ba-curvature}
-  \end{subfigure}
-  \hfill
-  \begin{subfigure}[b]{0.49\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{content/results/figures/reliability/bland_altman_angle.png}
-    \caption{LM bifurcation angle.}
-    \label{fig:results-ba-angle}
-  \end{subfigure}
-
-  \vspace{0.5em}
-  \begin{subfigure}[b]{0.49\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{content/results/figures/reliability/bland_altman_asymmetry.png}
-    \caption{LAD/LCx asymmetry $|a|$.}
-    \label{fig:results-ba-asymmetry}
-  \end{subfigure}
-  \caption{Bland--Altman plots of CoronaryExplorer against Medis, one dot per pair. Each dot shows the difference, CoronaryExplorer minus Medis, against the mean of the two. The solid line is the bias, the dashed lines are the limits of agreement and the dotted line is zero. (a) Average curvature over the part of the artery that both centerlines cover, coloured by artery. (b) LM bifurcation angle. (c) LAD/LCx asymmetry $|a|$.}
-  \label{fig:results-medis-ba}
-\end{figure}
-\FloatBarrier
 
 \section{Examples from the Comparison with Medis}
 \label{app:medis-examples}

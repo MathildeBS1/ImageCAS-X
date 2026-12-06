@@ -1,7 +1,11 @@
-% Technical Background, LOGIT VERSION (side copy, 2026-11-28; plan hidden-cooking-mango). Not input from
-% main.tex; compiled alone by Thesis_coronary/technical_logit.tex, for comparison with the cloglog chapter
-% (content/technical/). Same labels as the cloglog chapter, so a swap needs no Methods changes; figure labels
-% fig:techlg-*. Figures from content/technical_logit/figures/*.py (made-up numbers).
+% Technical Background, logit chapter (written 2026-11-28 as a side copy, plan hidden-cooking-mango; input from
+% content/background.tex since the logit link was decided, 2026-11-30). Same labels as the retired cloglog chapter
+% (content/technical/01-04, no longer input); figure labels fig:techlg-*. Figures from
+% content/technical_logit/figures/*.py (made-up numbers).
+% 2026-12-05 (review, reports/Technical background error check.md): "The most widely used link" -> "A very widely
+%   used link" (Dobson 7.4, p. 10330 of the text dump: "This model is very widely used"); x_k -> x_ik in the
+%   odds-ratio sentence. Then (user: "make the optional edits"): intercept beta_0 -> alpha, as in Methods (alpha,
+%   alpha_j); "$p$-value" -> "p-value" in words, since $p$ is the risk.
 % Kept from technical/01_glm.tex unchanged: the opening (linear regression, Bernoulli outcome, GLM, link), the
 %   per-SD paragraph and the likelihood ratio subsection (hazard ratio -> odds ratio), with their Dobson cites.
 % New, with sources read 2026-11-28 in the Dobson PDF of the repo root:
@@ -13,7 +17,7 @@
 %     follows directly from the logit (difference of log odds = beta). Cited for the term and the form.
 % Uncited reasoning (from the equations): the odds ratio is the same at every value of the other covariates; the
 %   risk-scale numbers of Figure 02 (OR 1.5: 0.05 -> 0.0731, risk ratio 1.46; 0.40 -> 0.50, risk ratio 1.25);
-%   the exposure paragraph (log E and log L as covariates, parallel lines against log E, no interaction).
+%   the exposure paragraph (log E as a covariate, no interaction; log L cut 2026-12-04).
 %   Nothing here claims that the logit model is a hazard model.
 % 2026-11-28 (user): figures fig:techlg-odds (02_odds_ratio.pdf) and fig:techlg-exposure (03_exposure.pdf) removed
 %   from the text and their pointers cut; the PDFs and scripts stay in figures/.
@@ -35,6 +39,13 @@
 %   Then (user: "I have a linear predictor how do I get to the ratio which then takes me to the risk"): told in
 %   that direction instead: eta -> exp(eta) = odds (positive) -> odds/(1 + odds) = risk; the equation now leads
 %   with p = exp(eta)/{1 + exp(eta)}, the form of Dobson 7.3; then "the odds are therefore p/(1 - p)".
+% 2026-12-04 (user: drop segment length from all models, the visual read's segments and the thesis's cut may not
+%   align): the length L_i and gamma_L cut from the exposure paragraph; gamma_E -> gamma as in Methods; the
+%   "parallel lines against log E" clause cut with it.
+% 2026-12-05 (user: "clear and easier to understand"): the odds are now defined (p/(1 - p)) before exp(eta) is
+%   named as them; "log odds" named in the sentence after the equation. CUT (user): "The odds ratio is the same at
+%   every value of the other covariates, while its effect on the risk depends on how common the event is."
+%   Claims and cites unchanged.
 % 2026-11-28 (user: cuts without losing meaning): LR subsection, "with and without the set" said once (the fit
 %   comparison folded into the test sentence); H_0 and the chi^2_q sentence merged. Claims and cites unchanged.
 
@@ -45,10 +56,10 @@ Research questions often ask how an outcome depends on other variables.
 Linear regression is one of the simplest models for such a question.
 It describes the mean of a continuous outcome as a weighted sum of the covariates \cite[Sections~6.1 and~6.3]{dobson2002glm},
 \begin{equation}
-  \eta_i = \beta_0 + \sum_k \beta_k x_{ik}.
+  \eta_i = \alpha + \sum_k \beta_k x_{ik}.
   \label{eq:tech-lp}
 \end{equation}
-Here $x_{ik}$ is covariate $k$ of unit $i$, $\beta_0$ is the intercept and $\beta_k$ is the coefficient of covariate $k$.
+Here $x_{ik}$ is covariate $k$ of unit $i$, $\alpha$ is the intercept and $\beta_k$ is the coefficient of covariate $k$.
 The weighted sum $\eta_i$ is referred to as the linear predictor, and $\beta_k$ is how much $\eta_i$ changes when $x_{ik}$ increases by one.
 The linear predictor can take any value from minus to plus infinity (Figure~\ref{fig:techlg-link}, left).
 \begin{figure}[!b]
@@ -75,9 +86,9 @@ The link function $g$ maps the other way, from the risk back to the linear predi
 \label{sec:tech-glmi-odds}
 \label{sec:tech-segment-glmm}
 
-The most widely used link for a Bernoulli outcome is the logit link \cite[Section~7.4]{dobson2002glm}.
-The exponential first turns the linear predictor into a positive number $\exp(\eta_i)$, referred to as the odds.
-Dividing the odds by one plus the odds then gives a risk between 0 and 1,
+A very widely used link for a Bernoulli outcome is the logit link \cite[Section~7.4]{dobson2002glm}.
+It reaches the risk through the odds, which are the risk of the event divided by the risk of no event, $p_i/(1 - p_i)$.
+The exponential turns the linear predictor into the odds $\exp(\eta_i)$, which are always positive, and dividing the odds by one plus the odds gives a risk between 0 and 1,
 \begin{equation}
   p_i = \frac{\exp(\eta_i)}{1 + \exp(\eta_i)},
   \qquad\text{or equivalently}\qquad
@@ -85,17 +96,16 @@ Dividing the odds by one plus the odds then gives a risk between 0 and 1,
   \label{eq:tech-logit}
 \end{equation}
 \cite[Sections~7.3 and~7.4]{dobson2002glm}.
-The odds are therefore the risk of the event divided by the risk of no event, and the linear predictor is the logarithm of the odds.
+The linear predictor is therefore the logarithm of the odds, referred to as the log odds.
 
-When $x_k$ increases by one and the other covariates stay the same, the log odds increase by $\beta_k$, so the odds are multiplied by the odds ratio $\exp(\beta_k)$ \cite[Section~8.3]{dobson2002glm}.
-The odds ratio is the same at every value of the other covariates, while its effect on the risk depends on how common the event is.
+When $x_{ik}$ increases by one and the other covariates stay the same, the log odds increase by $\beta_k$, so the odds are multiplied by the odds ratio $\exp(\beta_k)$ \cite[Section~8.3]{dobson2002glm}.
 
 An odds ratio depends on the unit of its covariate, such as degrees or millimetres. Expressing it
 per standard deviation $s_k$ of the covariate, as $\exp(\beta_k s_k)$, makes the odds ratios of
 different covariates comparable.
 
-Units also differ in how long they are followed and how much of them is at risk, such as the follow-up time $E_i$ and the length $L_i$ of a vessel segment, and both raise the risk.
-Each enters the linear predictor as its logarithm with an estimated coefficient, $\gamma_E \log E_i + \gamma_L \log L_i$, which shifts the log odds without changing the odds ratios of the other covariates, so units of different length lie on parallel lines against $\log E_i$.
+Units also differ in how long they are followed, and a longer follow-up time $E_i$ raises the risk.
+It enters the linear predictor as its logarithm with an estimated coefficient, $\gamma \log E_i$, which shifts the log odds without changing the odds ratios of the other covariates.
 
 \subsection{Maximum Likelihood and the Likelihood Ratio Test}
 \label{sec:tech-lr}
@@ -117,7 +127,7 @@ compares the fits with and without the set on the same units \cite[Section~5.7]{
   \label{eq:tech-lr}
 \end{equation}
 where $\ell_1$ and $\ell_0$ are the two maximised log-likelihoods. Under the null hypothesis $H_0$ that
-the $q$ coefficients are zero, LR approximately follows a $\chi^2_q$ distribution in large samples. A large LR (small $p$-value)
+the $q$ coefficients are zero, LR approximately follows a $\chi^2_q$ distribution in large samples. A large LR (small p-value)
 therefore indicates that the covariates improve the model beyond what chance would explain.
 
 The LR test answers whether the set as a whole adds to the model. The odds ratio answers how strongly each covariate is associated with the outcome, and its

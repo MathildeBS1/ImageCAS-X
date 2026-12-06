@@ -4,30 +4,28 @@
 % Rule for what belongs here: a sentence that would be true if this thesis had never been written is
 % background; what was done, with which settings, on which data, is Methodology. Every section is
 % pointed back to by a Methodology section (content/methodology/0*.tex); if none does, cut it.
-% Sections (files renamed 2026-11-18 to follow the section order):
-%   01_glm.tex                generalised linear model, link, hazard and the    sec:tech-glmi
-%                             cloglog link (written 2026-11-18 around the
-%                             illustrations in figures/02-04)
+% Sections, input from content/technical_logit/ since the logit link was decided (2026-11-30); the cloglog
+% files in content/technical/01-04 are no longer input:
+%   01_glm.tex                generalised linear model, logit link, odds      sec:tech-glmi
+%                             ratio, LR test
 %   02_glmm.tex               generalised linear mixed model, its estimation  sec:tech-glmm
-%                             and the marginal risk (LR test in 01_glm.tex)
-%   03_prediction.tex         predictive performance (out of sample, C,        sec:tech-prediction
-%                             calibration, Brier, log loss), 2026-11-28
-%   04_fpca.tex               functional principal component analysis, written sec:tech-fpca
-%                             (was 02_fpca.tex, then 03_fpca.tex until 2026-11-28)
-%   01_mixed_model.tex is no longer input.
+%                             and the predicted risk of a new cluster
+%   03_prediction.tex         predictive performance (cross-validation, C,     sec:tech-prediction
+%                             calibration slope and intercept, Brier)
+%   04_fpca.tex               functional principal component analysis          sec:tech-fpca
 % Removed 2026-11-16: 01b_sample_size.tex (Riley criteria, sec:tech-sample-size), retired to
 %   outdated/thesis_retired/technical_background/retired/01b_sample_size_2026-11-16.tex. The
 %   criteria are for developing a prediction model and no Methodology section relies on them any
 %   more. Reasons: research_notes/Sample size criteria decision/riley_decision.pdf.
 % Added predictive value: written 2026-11-28 as the short section sec:tech-prediction (03_prediction.tex;
-%   out-of-sample comparison, C-statistic, calibration, Brier score, log loss), pointed to by Methods
+%   out-of-sample comparison, C-statistic, calibration, Brier score), pointed to by Methods
 %   sec:method-added-value. The longer old draft (thesis/technical_background/03_added_value.tex)
 %   is not used.
 % Map, Methodology file -> background it relies on:
-%   05_statistical_model     sec 1 (GLM: bifurcation model) and sec 2 (GLMM: curvature model), since
-%                            2026-11-18 two models (renamed 2026-11-16 from 03_prediction_model)
-%   (06_model_size retired 2026-11-16; the number of fixed effects is in 05_statistical_model)
-%   07_curvature_fpca        sec 2 (cut sec 2 if the descriptive FPCA is dropped)
+%   04_statistical_model         sec 1 (GLM: bifurcation model) and sec 2 (GLMM: curvature model)
+%   05_curvature_fpca            sec 1 (GLM: curvature profile model) and sec 4 (FPCA); a main model
+%                                since 2026-12-05
+%   06_association_prediction    sec 1 (LR test, odds ratios) and sec 3 (predictive performance)
 % Each definition lives once: here if it is general, in the Methodology if it carries a setting.
 % No opening paragraph and no roadmap: Aida's chapter starts directly at its first section.
 % Present tense; past only for history (introduced in ...). No settings, no cohort, no results.

@@ -182,7 +182,9 @@ mlo = min((mu - np.abs(d)).min() for d in d_all) - 0.1
 mhi = max((mu + np.abs(d)).max() for d in d_all) + 0.35
 grid = np.linspace(mlo + 0.1, mhi - 0.35, 5)
 for k, (ax, d) in enumerate(zip(axes, d_all)):
-    bare(ax, mlo, mhi, rf"Shape {k + 1}: {lam[k] / lam.sum():.0%} of the variance")
+    # share explained = difference of the rounded shares left in fpca_steps, so the two figures agree
+    left_pct = [100] + [round(100 * (1 - v)) for v in fve]
+    bare(ax, mlo, mhi, rf"Shape {k + 1}: {left_pct[k] - left_pct[k + 1]}% of the variance")
     for y in grid:  # the same reference levels in every panel show that they share one y-scale
         ax.plot([0, 1], [y, y], color=tint(GREY, 0.45), lw=0.5, ls=(0, (1, 2)), zorder=0)
     ax.fill_between(t, mu - d, mu + d, color=tint(STEP[k], 0.25), lw=0, zorder=1)
