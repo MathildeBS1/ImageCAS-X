@@ -4,7 +4,7 @@ the shared positions 0 to 1.
     python Thesis_coronary/content/methodology/figures/curvature_shape_figure.py
 
 Made-up arteries (no patient data) with unevenly spaced points and made-up p/m boundaries, run through the real
-curvature_profile of CGPS_data/thesis_final/curvature_feature.py. A, the curvature profile of one artery in mm,
+curvature_profile of CGPS_data/thesis_final/helpers.py. A, the curvature profile of one artery in mm,
 with its proximal segment shaded; B, that segment placed on 50 positions from its first (0) to its last (1)
 profile point, together with the same segment of other made-up arteries and their mean.
 on_grid repeats CGPS_data/turning_profile_shapes.on_grid (midpoint positions, linear interpolation), which
@@ -23,7 +23,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "CGPS_data" / "thesis_final"))
 sys.path.insert(0, str(ROOT / "Thesis_coronary" / "setup"))
-from curvature_feature import CHORD, curvature_profile  # noqa: E402
+from helpers import CHORD, curvature_profile  # noqa: E402
 from figure_colours import GRID, INK, INK2, MUTED, SERIES, SURF  # noqa: E402
 
 GRID_N = 50

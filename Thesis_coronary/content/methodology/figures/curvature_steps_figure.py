@@ -4,7 +4,7 @@ average curvature of a segment, in the style of surface_cut_figure.py, without p
     python Thesis_coronary/content/methodology/figures/curvature_steps_figure.py
 
 A made-up artery in one plane with points about 0.5 mm apart, as in the tracer output (no patient data), run through the real code of
-CGPS_data/thesis_final/curvature_feature.py (chord_point, menger_curvature, curvature_profile, segment_mean,
+CGPS_data/thesis_final/helpers.py (chord_point, menger_curvature, curvature_profile, segment_mean,
 CHORD). Panels, left to right: the curvature of a circle is 1/R; at a centerline point P_i the points B_i and F_i CHORD mm away in a
 straight line, the triangle they span and the circle through them; a straight stretch, a gentle and a tight
 bend at the same chord and their curvature; the curvature profile of the whole artery, divided at two
@@ -52,7 +52,7 @@ from matplotlib.patches import FancyBboxPatch, Polygon
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "CGPS_data" / "thesis_final"))
 sys.path.insert(0, str(ROOT / "Thesis_coronary" / "setup"))
-from curvature_feature import CHORD, chord_point, curvature_profile, menger_curvature, segment_mean  # noqa: E402
+from helpers import CHORD, chord_point, curvature_profile, menger_curvature, segment_mean  # noqa: E402
 from figure_colours import INK, INK2, MUTED, PALETTE  # noqa: E402
 
 MAIN, SECOND, THIRD = PALETTE[3], PALETTE[1], PALETTE[2]  # purple, pink, green, as illus_hazard_area.py

@@ -4,7 +4,7 @@
 
 A made-up artery (no patient data) with unevenly spaced points and made-up p/m/d boundaries, run
 through the real code: chord_point, curvature_profile and segment_mean of
-CGPS_data/thesis_final/curvature_feature.py (2026-11-10; before, profile_thesis and mean_turning, with
+CGPS_data/thesis_final/helpers.py (2026-11-10; before, profile_thesis and mean_turning, with
 kappa = theta / l). A, the artery; B and C, the circle through the point and its two chord ends (Menger's
 formula, menger_curvature) at one point and at a point a few points further on (the earlier window drawn faintly); D, the curvature
 profile at every point; E, the arc-length mean per segment. The artery lies in a plane so
@@ -24,7 +24,7 @@ from matplotlib.patches import Arc, FancyArrowPatch, Rectangle
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "CGPS_data" / "thesis_final"))
-from curvature_feature import CHORD, chord_point as _at_chord, curvature_profile, menger_curvature, segment_mean  # noqa: E402
+from helpers import CHORD, chord_point as _at_chord, curvature_profile, menger_curvature, segment_mean  # noqa: E402
 sys.path.insert(0, str(ROOT / "Thesis_coronary" / "setup"))
 from figure_colours import GRID, INK, INK2, MUTED, SERIES as PMD, SURF  # noqa: E402  (PMD: proximal / mid / distal)
 HI = (INK, INK2)  # P_i and P_j, kept neutral so they do not clash with the segment colours

@@ -4,7 +4,7 @@ from three centerline points to one average curvature per segment.
     python Thesis_coronary/content/methodology/figures/curvature_figure.py
 
 A made-up artery (no patient data) with unevenly spaced points and made-up p/m/d boundaries, run through the
-real code of CGPS_data/thesis_final/curvature_feature.py (chord_point, menger_curvature, curvature_profile,
+real code of CGPS_data/thesis_final/helpers.py (chord_point, menger_curvature, curvature_profile,
 segment_mean). A, curvature = 1/R on three circles; B, the triangle of a point and its chord ends 5 mm away at
 the tight bend, its circle and Menger's formula with its numbers; C, the artery and the circle at a straight,
 a gentle and a tight point; D, the curvature profile along the artery and the average curvature T
@@ -28,7 +28,7 @@ from matplotlib.patches import Rectangle
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "CGPS_data" / "thesis_final"))
-from curvature_feature import CHORD, chord_point, curvature_profile, menger_curvature, segment_mean  # noqa: E402
+from helpers import CHORD, chord_point, curvature_profile, menger_curvature, segment_mean  # noqa: E402
 
 INK, INK2, MUTED, GRID, SURF = "#0b0b0b", "#52514e", "#8a8984", "#dcdbd6", "white"
 PMD = ("#2a78d6", "#eb6834", "#1baf7a")  # proximal / mid / distal, as in split_example_figure.py

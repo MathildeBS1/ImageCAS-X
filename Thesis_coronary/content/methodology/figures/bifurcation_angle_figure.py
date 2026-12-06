@@ -4,7 +4,7 @@
     python Thesis_coronary/content/methodology/figures/bifurcation_angle_figure.py
 
 A made-up left main bifurcation (no patient data), run through the real code of
-CGPS_data/thesis_final/bifurcation_angle.py (DEPTHS, point_at_depth, artery_direction, lm_angle).
+CGPS_data/thesis_final/helpers.py (DEPTHS, point_at_depth, artery_direction, lm_angle).
 A, the vessels as a grey lumen with their centerline, the bifurcation point O, the distance along the LAD
 centerline from O (bracket with ticks at 0, 5 and 10 mm) and the points every 0.5 mm from 5 to 10 mm on both
 arteries; a dotted box marks the region shown in B. B, the same points, the least-squares line through each
@@ -28,7 +28,7 @@ from matplotlib.patches import Arc, Rectangle
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "CGPS_data" / "thesis_final"))
-from bifurcation_angle import DEPTHS, artery_direction, lm_angle, point_at_depth  # noqa: E402
+from helpers import DEPTHS, artery_direction, lm_angle, point_at_depth  # noqa: E402
 
 INK, INK2, MUTED, SURF = "#0b0b0b", "#52514e", "#8a8984", "white"
 LUMEN, LUMEN_B, CL_B = "#e6e5e0", "#f1f0ec", "#c9c8c2"  # lumen in A, lumen and centerline faded in B

@@ -4,7 +4,7 @@
 
 A made-up artery (no patient data) that runs in the floor plane and then rises out of it. At one point
 P the chord ends B and F, 5 mm away in a straight line, come from chord_point of
-CGPS_data/thesis_final/curvature_feature.py (until 2026-11-10 _at_chord of tortuosity/curvature.py, the
+CGPS_data/thesis_final/helpers.py (until 2026-11-10 _at_chord of tortuosity/curvature.py, the
 same solver), and the angle is computed as in curvature_profile (atan2 of |a x b| and a . b) (A). The same three points
 seen from above, as on a 2D image, turn by less (B): a projection hides part of the turn. Remade 2026-11-09 from
 useful_from_week/turning_angle_3d.png (hand-set vectors) with the real chord code. Writes
@@ -23,7 +23,7 @@ from mpl_toolkits.mplot3d import proj3d
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "CGPS_data" / "thesis_final"))
-from curvature_feature import CHORD, chord_point as _at_chord  # noqa: E402
+from helpers import CHORD, chord_point as _at_chord  # noqa: E402
 sys.path.insert(0, str(ROOT / "Thesis_coronary" / "setup"))
 from figure_colours import GRID, INK, INK2, MUTED, SERIES, SHADOW as SH, SURF  # noqa: E402
 

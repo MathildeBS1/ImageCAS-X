@@ -4,7 +4,7 @@ the bifurcation angle, in the style of surface_cut_figure.py, without panel lett
     python Thesis_coronary/content/methodology/figures/angle_steps_figure.py
 
 A made-up left main bifurcation in one plane with unevenly spaced, gently curving centerlines (no patient
-data), run through the real code of CGPS_data/thesis_final/bifurcation_angle.py (DEPTHS, point_at_depth,
+data), run through the real code of CGPS_data/thesis_final/helpers.py (DEPTHS, point_at_depth,
 artery_direction, lm_angle). Panels, left to right: the lumen and centerlines with the points every 0.5 mm
 5 to 10 mm from O; close-up of the least-squares line through each set of points (dashed back towards O) and the unit vectors
 u_LAD and u_LCx pointing away from the bifurcation; the two unit vectors from one point, the angle theta
@@ -26,7 +26,7 @@ from matplotlib.patches import Arc, FancyBboxPatch, Polygon
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "CGPS_data" / "thesis_final"))
 sys.path.insert(0, str(ROOT / "Thesis_coronary" / "setup"))
-from bifurcation_angle import DEPTHS, artery_direction, lm_angle, point_at_depth  # noqa: E402
+from helpers import DEPTHS, artery_direction, lm_angle, point_at_depth  # noqa: E402
 from figure_colours import INK, INK2, MUTED, PALETTE  # noqa: E402
 
 MAIN, SECOND, THIRD = (

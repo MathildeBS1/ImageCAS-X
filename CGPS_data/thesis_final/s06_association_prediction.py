@@ -1,0 +1,681 @@
+"""Association with Incident Obstructive Coronary Plaque (sec:method-test), Added Predictive Value (sec:method-added-value) and Appendix app:secondary.
+
+    python CGPS_data/thesis_final/s06_association_prediction.py <command> [options]   # see <command> --help
+    python CGPS_data/thesis_final/s06_association_prediction.py --check               # every check of this section, no data
+
+Commands (each was a script of its own until 2026-12-06; its docstring is DOC_<COMMAND> below):
+  models                 The two association models of Methods §Statistical Analysis (04_statistical_model.tex), with their
+
+Shared functions are in helpers.py.
+"""
+
+
+import argparse
+import hashlib
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy.optimize import check_grad, minimize
+from scipy.special import expit, logsumexp
+from scipy.stats import chi2
+
+import helpers
+
+
+# ====================================================================================================
+# models: was CGPS_data/thesis_final/association_models.py
+# ====================================================================================================
+
+DOC_MODELS = """The two association models of Methods §Statistical Analysis (04_statistical_model.tex), with their
+likelihood ratio tests, odds ratios and the secondary analyses (sec:method-sensitivity).
+
+    python CGPS_data/thesis_final/s06_association_prediction.py models [--rows DIR] [--out MD] [--nodes 30] [--by artery|segment]
+                                                        [--folds 10] [--repeats 50]
+    python CGPS_data/thesis_final/s06_association_prediction.py models --check   # simulated data, needs no data
+
+Written 2026-11-30 (user, plan tidy-questing-pelican) to the decided design of the root CLAUDE.md. Running it on the
+real rows relates the features to the outcome; the models, tests and significance level must be fixed first.
+
+Rows: helpers.cohort and helpers.models on the saved feature rows (cohort_tables --rows), so the
+participants are exactly those of Results §Study Cohort: complete cases in both models. A follow-up time of zero or
+less is left out (log follow-up), counted in the report.
+
+Outcome: incident obstructive plaque, moderate or worse in the FU visual read (user, 2026-12-04; was minimal or
+worse), as built by helpers.cohort. The mild-or-worse sensitivity analysis was removed the same day.
+
+Shared covariates: age, systolic blood pressure, total and HDL cholesterol (each divided by its SD after centring,
+over the participants of the model), sex and current smoking (0/1), and log follow-up years with an estimated
+coefficient (the exposure). Logit link in both models.
+
+  Bifurcation model (GLM, one row per participant, outcome bif_y: proximal LAD or LCx moderate or worse)
+    base      intercept + 6 risk factors + log follow-up                                     8 coefficients
+    extended  + angle (centred, per SD) + |a| / SD(|a|) (not centred, zero = equal diameters)  10    LR test q = 2
+  Curvature model (GLMM, nine segment rows per participant, person random intercept b ~ N(0, s^2))
+    base      9 segment intercepts + 6 risk factors + log follow-up                          16 coefficients
+    extended  + curvature T (centred and divided by its SD within each segment)              17    LR test q = 1
+Fitted by maximum likelihood: the GLM by Newton steps, the GLMM by Gauss-Hermite quadrature over b (30 nodes) with an
+analytic gradient (L-BFGS-B); the extended curvature model is refitted with twice the nodes as a check. Odds ratios
+with Wald 95% intervals (standard errors from the Hessian). No segment length term (user, 2026-12-04: the landmark
+segment boundaries may not match those of the visual read, so the length would carry that mismatch).
+
+Secondary analyses, in the order of the Methods table (tab:method-secondary). A main model with fewer than MIN_CELL
+events or non-events is not fitted, and neither are its secondary analyses.
+  curvature x artery  the extended curvature model with one curvature slope per artery (19 coefficients; three ORs,
+                      no test). --by segment gives one slope per segment instead (25 coefficients; supervisor
+                      question of 2026-11-30, root CLAUDE.md).
+  Mundlak split       the person's mean of the within-segment standardised curvatures (over the segments in the
+                      model) and each segment's deviation from it replace the single curvature term (18; two ORs,
+                      between and within person, no test).
+  angle x signed a    the extended bifurcation model + a / SD(a) (not centred) + angle x that term (12); two-sided
+                      LR test against the extended model, q = 2.
+
+Model checks of the two extended main models (added 2026-11-30, user: assumptions of the covariates), reported, never
+used to change a model:
+  linearity           each continuous covariate in turn gets the nonlinear term of a restricted cubic spline with
+                      three knots at its 10th, 50th and 90th percentiles over the model's rows; LR test against the
+                      extended model, q = 1. Covariates: the four continuous risk factors, log follow-up, and the
+                      angle and |a| (bifurcation) or curvature (curvature).
+  collinearity        variance inflation factor of every non-intercept column of the extended design, 1 / (1 - R^2)
+                      of its least-squares fit on all other columns (segment intercepts included).
+
+Added predictive value (Methods sec:method-added-value; added 2026-11-30, user: "update the code"), estimates only:
+  10-fold cross-validation split by participant (--folds), stratified on the participant outcome (bif_y, or obstructive
+  plaque in any of the nine segments), repeated 50 times with seeds 0..49 (--repeats; 0 skips it). Standardisation and
+  fits on the training folds only; the same folds for base and extended. Held-out risk: bifurcation expit(eta);
+  curvature expit(eta + b) averaged over b ~ N(0, s^2) (40 nodes). Measures on the held-out risks of all folds
+  together: C (bifurcation: all pairs of participants; curvature: pooled over the pairs of the same segment in two
+  participants), calibration slope (logistic regression of y on logit risk) and intercept (logit risk as offset),
+  Brier score (curvature: over all segment rows). Reported as the mean over repeats, for base, extended and
+  extended - base. Dropped 2026-12-01 (user, for simplicity): the C of each of the nine segments, the 2.5th and
+  97.5th percentiles over repeats (fold-split variation, readable as a CI) and back-to-back risk histograms.
+
+Writes association_models.md next to this script: aggregates only, counts 1-4 shown as <5 (cgps_stats).
+"""
+
+
+CONTINUOUS = ("age", "sbp", "tc", "hdl")
+
+
+RISK_NAMES = ("age", "systolic blood pressure", "total cholesterol", "HDL cholesterol", "male", "current smoking")
+
+
+ARTERY_OF = {s: helpers.ARTERY_LABEL[a] for a in helpers.ARTERIES for s in helpers.NAMES[a]}
+
+
+LOG_SIGMA_BOUNDS = (-8.0, 3.0)
+
+
+# ---------------------------------------------------------------- design
+
+def risk_columns(P, ref=None):
+    """The six risk factors and log follow-up for the participants P (one row each), standardised over the
+    participants ref (default P; the training folds in cross-validation)."""
+    ref = P if ref is None else ref
+    cols = {f"{nm} (per SD)": (P[c] - ref[c].mean()) / ref[c].std() for c, nm in zip(CONTINUOUS, RISK_NAMES)}
+    cols["male"], cols["current smoking"] = P["male"].astype(float), P["smoking"].astype(float)
+    cols["log follow-up"] = np.log(P["years"])
+    return pd.DataFrame(cols, index=P.index)
+
+
+def bif_design(B, model, ref=None):
+    """(X, names) of the bifurcation model: 'base', 'extended' or 'signed' (angle x signed a). Standardised over
+    the participants ref (default B)."""
+    ref = B if ref is None else ref
+    R = risk_columns(B, ref)
+    X = pd.concat([pd.Series(1.0, index=B.index, name="intercept"), R], axis=1)
+    if model in ("extended", "signed"):
+        angle = (B["angle"] - ref["angle"].mean()) / ref["angle"].std()
+        X["angle (per SD)"] = angle
+        X["|a| (per SD)"] = B["asym"].abs() / ref["asym"].abs().std()
+    if model == "signed":
+        a = B["asym"] / ref["asym"].std()
+        X["signed a (per SD)"] = a
+        X["angle x signed a"] = angle * a
+    return X.to_numpy(float), list(X.columns)
+
+
+def curv_design(C, P, model, ref=None):
+    """(X, names) of the curvature model on the segment rows C (sorted by participant): 'base', 'extended',
+    'artery', 'segment' or 'mundlak'. Standardised over the segment rows ref (default C) and their participants."""
+    ref = C if ref is None else ref
+    segs = [s for s in helpers.SEGS if s in set(ref["seg"])]
+    X = pd.DataFrame({f"intercept {s}": (C["seg"] == s).astype(float) for s in segs}, index=C.index)
+    people = P.loc[C["id"].unique()]
+    R = risk_columns(people, P.loc[ref["id"].unique()]).loc[C["id"]]
+    R.index = C.index
+    X = pd.concat([X, R], axis=1)
+    if model == "base":
+        return X.to_numpy(float), list(X.columns)
+    g = ref.groupby("seg")["T"]
+    z = (C["T"] - C["seg"].map(g.mean())) / C["seg"].map(g.std())
+    if model == "extended":
+        X["curvature (per SD)"] = z
+    elif model == "artery":
+        for a in ("LAD", "LCx", "RCA"):
+            X[f"curvature {a} (per SD)"] = z * (C["seg"].map(ARTERY_OF) == a)
+    elif model == "segment":
+        for s in segs:
+            X[f"curvature {s} (per SD)"] = z * (C["seg"] == s)
+    elif model == "mundlak":
+        m = z.groupby(C["id"]).transform("mean")
+        X["curvature, person mean (per SD)"] = m
+        X["curvature, deviation from person mean (per SD)"] = z - m
+    else:
+        raise ValueError(model)
+    return X.to_numpy(float), list(X.columns)
+
+
+def starts_of(ids):
+    """First row of each participant in rows sorted by participant (for np.add.reduceat)."""
+    ids = np.asarray(ids)
+    return np.r_[0, np.flatnonzero(ids[1:] != ids[:-1]) + 1]
+
+
+def _nll(theta, X, y, starts, row_person, x, logw):
+    """Negative marginal log-likelihood of the logit GLMM and its gradient in (beta, log s)."""
+    beta, ls = theta[:-1], theta[-1]
+    u = np.sqrt(2.0) * np.exp(ls) * x                          # (K,) values of b at the nodes
+    eta = (X @ beta)[:, None] + u[None]                         # (n, K)
+    lij = y[:, None] * eta - np.logaddexp(0, eta)               # log P(y | b)
+    a = np.add.reduceat(lij, starts, axis=0) + logw[None]       # (m, K) participant log-lik per node
+    lse = logsumexp(a, axis=1)
+    r = np.exp(a - lse[:, None])[row_person]                    # posterior node weights, per row
+    rg = r * (y[:, None] - expit(eta))                          # times d log P(y | b) / d eta
+    grad = np.r_[X.T @ rg.sum(1), (rg * u[None]).sum()]
+    return -lse.sum(), -grad
+
+
+def fit_glmm(X, y, ids, nodes=30, theta0=None, se=True):
+    starts = starts_of(ids)
+    row_person = np.repeat(np.arange(len(starts)), np.diff(np.r_[starts, len(ids)]))
+    x, w = np.polynomial.hermite.hermgauss(nodes)
+    args = (X, y, starts, row_person, x, np.log(w / np.sqrt(np.pi)))
+    if theta0 is None:  # start from the model without the random intercept
+        theta0 = np.r_[helpers.fit_glm(X, y, tol=1e-6)["beta"], np.log(0.5)]
+    bounds = [(None, None)] * X.shape[1] + [LOG_SIGMA_BOUNDS]
+    r = minimize(_nll, theta0, args=args, jac=True, method="L-BFGS-B", bounds=bounds,
+                 options={"maxiter": 10000, "maxfun": 20000, "ftol": 1e-13, "gtol": 1e-7})
+    fit = {"theta": r.x, "beta": r.x[:-1], "sigma": float(np.exp(r.x[-1])), "ll": -float(r.fun),
+           "ok": bool(r.success), "msg": str(r.message), "args": args}
+    if se:
+        fit["se_theta"] = wald_se(fit)
+        fit["se"] = fit["se_theta"][:-1]
+    return fit
+
+
+def wald_se(fit, h=1e-5):
+    """Standard errors of (beta, log s) from a central-difference Hessian of the analytic gradient."""
+    th, k = fit["theta"], len(fit["theta"])
+    H = np.zeros((k, k))
+    for i in range(k):
+        e = np.zeros(k)
+        e[i] = h
+        H[:, i] = (_nll(th + e, *fit["args"])[1] - _nll(th - e, *fit["args"])[1]) / (2 * h)
+    H = (H + H.T) / 2
+    return np.sqrt(np.clip(np.diag(np.linalg.pinv(H)), 0, None))
+
+
+# ---------------------------------------------------------------- model checks
+
+LINEARITY = {"bifurcation": ("age (per SD)", "systolic blood pressure (per SD)", "total cholesterol (per SD)",
+                             "HDL cholesterol (per SD)", "log follow-up", "angle (per SD)", "|a| (per SD)"),
+             "curvature": ("age (per SD)", "systolic blood pressure (per SD)", "total cholesterol (per SD)",
+                           "HDL cholesterol (per SD)", "log follow-up", "curvature (per SD)")}
+
+
+def rcs_term(x, q=(10, 50, 90)):
+    """Nonlinear term of a restricted cubic spline with three knots at the percentiles q of x (Harrell's form,
+    divided by (t3 - t1)^2 so it is on the scale of x). None when two knots coincide."""
+    t1, t2, t3 = np.percentile(x, q)
+    if not t1 < t2 < t3:
+        return None
+    p = lambda u: np.clip(u, 0, None) ** 3
+    return (p(x - t1) - p(x - t2) * (t3 - t1) / (t3 - t2) + p(x - t3) * (t2 - t1) / (t3 - t2)) / (t3 - t1) ** 2
+
+
+def vif(X, names):
+    """Variance inflation factor of every non-intercept column: 1 / (1 - R^2) of its fit on the other columns."""
+    out = {}
+    for k, nm in enumerate(names):
+        if nm.startswith("intercept"):
+            continue
+        others = np.delete(X, k, axis=1)
+        r = X[:, k] - others @ np.linalg.lstsq(others, X[:, k], rcond=None)[0]
+        out[nm] = float(np.sum((X[:, k] - X[:, k].mean()) ** 2) / np.sum(r ** 2))
+    return out
+
+
+def model_checks(fit, y, ids=None, nodes=30):
+    """Spline LR test (q = 1) per continuous covariate and the VIFs of the extended main model `fit`."""
+    X, names = fit["X"], fit["names"]
+    kind = "curvature" if ids is not None else "bifurcation"
+    lin = {}
+    for nm in LINEARITY[kind]:
+        h = rcs_term(X[:, names.index(nm)])
+        if h is None:
+            lin[nm] = None
+            continue
+        Xs = np.column_stack([X, h])
+        f1 = fit_glmm(Xs, y, ids, nodes, theta0=np.r_[fit["beta"], 0.0, fit["theta"][-1]]) if ids is not None \
+            else helpers.fit_glm(Xs, y)
+        lin[nm] = (*helpers.lr_test(fit, f1, 1), f1["ok"])
+    return {"linearity": lin, "vif": vif(X, names)}
+
+
+# ---------------------------------------------------------------- analysis
+
+def enough(y):
+    from helpers import MIN_CELL
+    return min(y.sum(), len(y) - y.sum()) >= MIN_CELL
+
+
+def analysis_rows(P, S):
+    """(curvature rows sorted by participant, bifurcation participants, follow-up <= 0 left out per model)."""
+    curv, bif = helpers.models(P, S)
+    yrs = P["years"]
+    bad_c, bad_b = curv["id"].map(yrs) <= 0, bif["years"] <= 0
+    left = {"curvature": int(curv.loc[bad_c, "id"].nunique()), "bifurcation": int(bad_b.sum())}
+    curv = curv[~bad_c].sort_values(["id", "seg"], key=lambda c: c.map({s: i for i, s in enumerate(helpers.SEGS)})
+                                    if c.name == "seg" else c, kind="stable").reset_index(drop=True)
+    return curv, bif[~bad_b], left
+
+
+def fit_bif(B, outcome, model):
+    X, names = bif_design(B, model)
+    return helpers.fit_glm(X, B[outcome].to_numpy(float)) | {"names": names, "X": X}
+
+
+def fit_curv(C, P, outcome, model, nodes):
+    X, names = curv_design(C, P, model)
+    return fit_glmm(X, C[outcome].to_numpy(float), C["id"].to_numpy(), nodes) | {"names": names, "X": X}
+
+
+def run_models(P, S, nodes=30, by="artery"):
+    """Every fit of the Methods, as a dict of results (no text)."""
+    C, B, left = analysis_rows(P, S)
+    out = {"left": left, "n": {}, "fits": {}, "tests": {}, "checks": {}}
+    for tag, yc, yb in (("main", "y", "bif_y"),):
+        out["n"][tag] = {"bifurcation": (len(B), int(B[yb].sum())),
+                         "curvature": (int(C["id"].nunique()), len(C), int(C[yc].sum()),
+                                       int(C.groupby("id")[yc].max().sum()))}
+        if enough(B[yb].to_numpy()):
+            f = {m: fit_bif(B, yb, m) for m in ("base", "extended")}
+            out["fits"][f"{tag} bifurcation"] = f
+            out["tests"][f"{tag} bifurcation"] = (*helpers.lr_test(f["base"], f["extended"], 2), 2)
+        if enough(C[yc].to_numpy()):
+            f = {m: fit_curv(C, P, yc, m, nodes) for m in ("base", "extended")}
+            out["fits"][f"{tag} curvature"] = f
+            out["tests"][f"{tag} curvature"] = (*helpers.lr_test(f["base"], f["extended"], 1), 1)
+    if "main curvature" in out["fits"]:
+        ext = out["fits"]["main curvature"]["extended"]
+        f2 = fit_glmm(ext["X"], C["y"].to_numpy(float), C["id"].to_numpy(), 2 * nodes, theta0=ext["theta"])
+        out["checks"]["nodes"] = (nodes, 2 * nodes, float(np.abs(f2["beta"] - ext["beta"]).max()),
+                                  abs(f2["sigma"] - ext["sigma"]), abs(f2["ll"] - ext["ll"]))
+        out["fits"]["curvature x artery"] = {by: fit_curv(C, P, "y", by, nodes)}
+        out["fits"]["Mundlak split"] = {"mundlak": fit_curv(C, P, "y", "mundlak", nodes)}
+    if "main curvature" in out["fits"]:
+        out["checks"]["curvature"] = model_checks(out["fits"]["main curvature"]["extended"], C["y"].to_numpy(float),
+                                                  C["id"].to_numpy(), nodes)
+    if "main bifurcation" in out["fits"]:
+        f = out["fits"]["main bifurcation"]
+        out["checks"]["bifurcation"] = model_checks(f["extended"], B["bif_y"].to_numpy(float))
+        f["signed"] = fit_bif(B, "bif_y", "signed")
+        out["tests"]["angle x signed a"] = (*helpers.lr_test(f["extended"], f["signed"], 2), 2)
+    return out
+
+
+# ---------------------------------------------------------------- added predictive value (cross-validation)
+
+def auc(y, p):
+    """C-statistic: share of event/non-event pairs in which the event has the higher risk (ties count half)."""
+    from scipy.stats import rankdata
+    n1 = int(y.sum())
+    n0 = len(y) - n1
+    if n1 == 0 or n0 == 0:
+        return np.nan, 0
+    return (rankdata(p)[y == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0), n1 * n0
+
+
+def calibration(y, p):
+    """(slope, intercept): slope of the logistic regression of y on logit(p), and the intercept with logit(p) as
+    an offset (calibration-in-the-large, 0 when the risks are neither too low nor too high on average)."""
+    lp = np.log(np.clip(p, 1e-9, 1 - 1e-9) / np.clip(1 - p, 1e-9, 1))
+    slope = helpers.fit_glm(np.column_stack([np.ones(len(y)), lp]), y)["beta"][1]
+    a = 0.0
+    for _ in range(100):
+        q = expit(a + lp)
+        step = (y - q).sum() / max((q * (1 - q)).sum(), 1e-12)
+        a += step
+        if abs(step) < 1e-12:
+            break
+    return slope, a
+
+
+def measures(y, p, seg=None):
+    """C, calibration slope and intercept and Brier score of the held-out risks p. With seg (curvature model), C
+    is pooled over the within-segment pairs of all segments."""
+    slope, icpt = calibration(y, p)
+    out = {"calibration slope": slope, "calibration intercept": icpt, "Brier score": float(np.mean((p - y) ** 2))}
+    if seg is None:
+        out["C"] = auc(y, p)[0]
+        return out
+    num = den = 0.0
+    for s in helpers.SEGS:
+        m = seg == s
+        c, pairs = auc(y[m], p[m]) if m.any() else (np.nan, 0)
+        if pairs:
+            num, den = num + c * pairs, den + pairs
+    out["C"] = num / den if den else np.nan
+    return out
+
+
+def marginal_risk(X, beta, sigma, nodes=40):
+    """Risk of a segment of a new participant: expit(eta + b) averaged over b ~ N(0, s^2)."""
+    x, w = np.polynomial.hermite.hermgauss(nodes)
+    return (w[None] / np.sqrt(np.pi) * expit((X @ beta)[:, None] + np.sqrt(2.0) * sigma * x[None])).sum(1)
+
+
+def person_folds(y_person, k, rng):
+    """Fold of each participant (Series indexed by id), stratified on the participant outcome."""
+    out = {}
+    for _, ids in y_person.groupby(y_person):
+        out.update(zip(rng.permutation(ids.index.to_numpy()), np.arange(len(ids)) % k))
+    return pd.Series(out)
+
+
+def cross_validate(C, P, B, folds=10, repeats=50, nodes=30, start=None):
+    """Held-out risks of the base and the extended model of both models by `folds`-fold cross-validation split by
+    participant (stratified on the model's participant outcome: bif_y, or obstructive plaque in any of the nine segments),
+    repeated with seeds 0..repeats-1. Everything is standardised and fitted on the training folds; the same folds
+    serve base and extended. Returns the measures per repeat."""
+    start = start or {}
+    res = {nm: {m: [] for m in ("base", "extended")} for nm in ("bifurcation", "curvature")}
+    yb = B["bif_y"].to_numpy(float)
+    yc, seg = C["y"].to_numpy(float), C["seg"].to_numpy()
+    yp = C.groupby("id")["y"].max()
+    for r in range(repeats):
+        rng = np.random.default_rng(r)
+        fb = person_folds(B["bif_y"], folds, rng).reindex(B.index).to_numpy()
+        fc = C["id"].map(person_folds(yp, folds, rng)).to_numpy()
+        for m in ("base", "extended"):
+            pb, pc = np.empty(len(B)), np.empty(len(C))
+            for k in range(folds):
+                tr, te = fb != k, fb == k
+                Xtr, _ = bif_design(B[tr], m)
+                Xte, _ = bif_design(B[te], m, ref=B[tr])
+                pb[te] = expit(Xte @ helpers.fit_glm(Xtr, yb[tr])["beta"])
+                tr, te = fc != k, fc == k
+                Xtr, _ = curv_design(C[tr], P, m)
+                Xte, _ = curv_design(C[te], P, m, ref=C[tr])
+                f = fit_glmm(Xtr, yc[tr], C["id"].to_numpy()[tr], nodes, theta0=start.get(m), se=False)
+                pc[te] = marginal_risk(Xte, f["beta"], f["sigma"])
+            res["bifurcation"][m].append(measures(yb, pb))
+            res["curvature"][m].append(measures(yc, pc, seg))
+    return res
+
+
+def cv_table(res):
+    """Markdown rows: each measure for base, extended and extended minus base (means over repeats)."""
+    rows = ["| measure | base | extended | extended - base |", "|---|---|---|---|"]
+    for key in res["base"][0]:
+        b = np.array([d[key] for d in res["base"]])
+        e = np.array([d[key] for d in res["extended"]])
+        if np.isnan(b).all():
+            rows.append(f"| {key} | not scored (no event or no non-event) | | |")
+            continue
+        d = e - b
+        rows.append(f"| {key} | {np.nanmean(b):.3f} | {np.nanmean(e):.3f} | {np.nanmean(d):+.4f} |")
+    return rows
+
+
+def coef_table(fits, skip=("intercept",)):
+    """Markdown table: one column per fit, one row per term (segment intercepts and the intercept left out)."""
+    labels = list(fits)
+    terms = list(dict.fromkeys(nm for f in fits.values() for nm in f["names"] if not nm.startswith(skip)))
+    rows = ["| term | " + " | ".join(f"{m} OR (95% CI)" for m in labels) + " |", "|---" * (len(labels) + 1) + "|"]
+    for nm in terms:
+        cells = [helpers.or_ci(f["beta"][f["names"].index(nm)], f["se"][f["names"].index(nm)]) if nm in f["names"] else ""
+                 for f in fits.values()]
+        rows.append(f"| {nm} | " + " | ".join(cells) + " |")
+    if all("sigma" in f for f in fits.values()):
+        rows.append("| SD of the random intercept s | " + " | ".join(
+            f"{f['sigma']:.2f} ({np.exp(f['theta'][-1] - 1.96 * f['se_theta'][-1]):.2f} to "
+            f"{np.exp(f['theta'][-1] + 1.96 * f['se_theta'][-1]):.2f})" for f in fits.values()) + " |")
+    rows.append("| coefficients | " + " | ".join(str(len(f["names"])) for f in fits.values()) + " |")
+    rows.append("| log-likelihood (converged) | " + " | ".join(
+        f"{f['ll']:.2f} ({f['ok']})" for f in fits.values()) + " |")
+    return rows
+
+
+def test_line(name, t):
+    lr, p, q = t
+    return f"**{name}: LR = {lr:.2f}, q = {q}, p = {p:.3g}.**"
+
+
+def report(out, S, script=None):
+    from helpers import MIN_CELL, count
+    code = hashlib.sha256(Path(script).read_bytes()).hexdigest()[:12] if script else "-"
+    fits, tests = out["fits"], out["tests"]
+    rep = ["# Association models (Methods §Statistical Analysis)\n",
+           f"Aggregates only; counts 1-4 shown as <{MIN_CELL}. Logit link. Script sha256 {code}.\n",
+           "## Participants and events\n",
+           "| model | outcome | participants | rows | events (rows) | participants who developed obstructive plaque |",
+           "|---|---|---|---|---|---|"]
+    for tag, lab in (("main", "moderate or worse"),):
+        nb, ne = out["n"][tag]["bifurcation"]
+        rep.append(f"| bifurcation | {lab} | {count(nb)} | {count(nb)} | {count(ne)} | {count(ne)} |")
+        npp, nr, nev, npev = out["n"][tag]["curvature"]
+        rep.append(f"| curvature | {lab} | {count(npp)} | {count(nr)} | {count(nev)} | {count(npev)} |")
+    rep.append(f"\nFollow-up of zero or less left out: bifurcation {count(out['left']['bifurcation'])}, curvature "
+               f"{count(out['left']['curvature'])} participants.\n")
+    C = S[S["seg"].isin(helpers.SEGS)]
+    rep += ["Segment rows of the curvature model with obstructive plaque, per segment (for the per-artery or "
+            "per-segment question; a segment without events has no estimable intercept):\n",
+            "| segment | rows | moderate or worse |", "|---|---|---|"]
+    for s in helpers.SEGS:
+        c = C[C["seg"] == s]
+        rep.append(f"| {helpers.SEG_LABEL[s]} | {count(len(c))} | {count(int(c['y'].sum()))} |")
+
+    rep.append("\n## Main models\n")
+    for nm in ("bifurcation", "curvature"):
+        key = f"main {nm}"
+        rep.append(f"### {nm.capitalize()} model\n")
+        if key not in fits:
+            rep.append(f"Not fitted: fewer than {MIN_CELL} events or non-events.\n")
+            continue
+        rep += coef_table({m: f for m, f in fits[key].items() if m != "signed"})
+        rep.append("\n" + test_line(f"{nm.capitalize()} model, extended vs base", tests[key]) + "\n")
+    if "nodes" in out["checks"]:
+        k1, k2, db, ds, dl = out["checks"]["nodes"]
+        rep.append(f"Quadrature check, extended curvature model, {k1} vs {k2} nodes: max |Δβ| {db:.1e}, |Δs| {ds:.1e}, "
+                   f"|Δ log-lik| {dl:.1e}.\n")
+
+    rep += ["## Model checks of the extended main models\n",
+            "Linearity: nonlinear term of a restricted cubic spline (knots at the 10th, 50th and 90th percentiles) "
+            "added to one continuous covariate at a time, LR test against the extended model (q = 1). "
+            "Collinearity: variance inflation factor (VIF).\n"]
+    for nm in ("bifurcation", "curvature"):
+        if nm not in out["checks"]:
+            continue
+        chk = out["checks"][nm]
+        rep += [f"### {nm.capitalize()} model\n", "| covariate | spline LR (q = 1) | p | converged | VIF |",
+                "|---|---|---|---|---|"]
+        for term, v in chk["vif"].items():
+            lin = chk["linearity"].get(term, "-")
+            cells = (" | | " if lin == "-" else "two knots coincide | | " if lin is None
+                     else f"{lin[0]:.2f} | {lin[1]:.3g} | {lin[2]}")
+            rep.append(f"| {term} | {cells} | {v:.2f} |")
+        rep.append("")
+
+    rep.append("## Secondary: curvature by artery\n")
+    rep += (coef_table(fits["curvature x artery"]) + ["\nEstimates only, no test.\n"] if "curvature x artery" in fits
+            else ["Not fitted (no main curvature model).\n"])
+    rep.append("## Secondary: Mundlak split of curvature\n")
+    rep += (coef_table(fits["Mundlak split"]) + ["\nBetween- and within-participant odds ratios; estimates only, no "
+                                                 "test.\n"] if "Mundlak split" in fits
+            else ["Not fitted (no main curvature model).\n"])
+    rep.append("## Secondary: angle x signed asymmetry\n")
+    if "angle x signed a" in tests:
+        f = fits["main bifurcation"]
+        rep += coef_table({"extended": f["extended"], "signed": f["signed"]})
+        rep.append("\n" + test_line("Angle x signed a, against the extended model (two-sided)",
+                                    tests["angle x signed a"]) + "\n")
+    else:
+        rep.append("Not fitted (no main bifurcation model).\n")
+    if "cv" in out:
+        folds, repeats = out["cv folds"]
+        rep += ["## Added predictive value (cross-validation)\n",
+                f"{folds}-fold cross-validation split by participant, stratified on the participant outcome, "
+                f"repeated {repeats} times (seeds 0..{repeats - 1}); standardisation and fits on the training folds "
+                "only; the same folds for base and extended. Measures on the held-out risks of all folds together; "
+                "means over the repeats, the difference extended - base an estimate, not a test. Calibration "
+                "intercept: logit(risk) as an offset.\n",
+                "### Bifurcation model\n", "Risk per participant; C over all pairs of participants.\n"]
+        rep += cv_table(out["cv"]["bifurcation"])
+        rep += ["\n### Curvature model\n",
+                "Risk per segment, averaged over the random intercept (the held-out participant's is unknown). C "
+                "pooled over the pairs of the same segment in two participants. Calibration and Brier score over "
+                "all segment rows.\n"]
+        rep += cv_table(out["cv"]["curvature"])
+    return "\n".join(rep)
+
+
+# ---------------------------------------------------------------- checks
+
+def _simulated_glmm(rng, m=1500, J=9, sigma=1.0):
+    ids = np.repeat(np.arange(m), J)
+    X = np.column_stack([np.ones(m * J), np.repeat(rng.normal(size=m), J), rng.normal(size=m * J),
+                         np.tile(np.arange(J) == 0, m).astype(float)])
+    beta = np.array([-1.8, 0.4, 0.3, 0.6])
+    y = (rng.random(m * J) < expit(X @ beta + np.repeat(rng.normal(0, sigma, m), J))).astype(float)
+    return X, y, ids, beta, sigma
+
+
+def check_models():
+    rng = np.random.default_rng(1)
+    X, y, ids, beta, sigma = _simulated_glmm(rng)
+    f = fit_glmm(X, y, ids, 30)
+    err = check_grad(lambda t: _nll(t, *f["args"])[0], lambda t: _nll(t, *f["args"])[1], f["theta"] + 0.05)
+    assert f["ok"] and err < 1e-2 * np.abs(_nll(f["theta"] + 0.05, *f["args"])[1]).max() + 1e-3, err
+    z = np.abs(np.r_[f["beta"] - beta, f["theta"][-1] - np.log(sigma)]) / f["se_theta"]
+    assert (z < 4).all(), z
+    print(f"GLMM recovered: beta {np.round(f['beta'], 3)} (true {beta}), s {f['sigma']:.3f} (true {sigma}); "
+          f"gradient check {err:.1e}")
+
+    n = 4000
+    Xg = np.column_stack([np.ones(n), rng.normal(size=(n, 2))])
+    bg = np.array([-1.0, 0.5, -0.3])
+    yg = (rng.random(n) < expit(Xg @ bg)).astype(float)
+    g = helpers.fit_glm(Xg, yg)
+    assert (np.abs(g["beta"] - bg) / g["se"] < 4).all(), g["beta"]
+    print(f"GLM recovered: beta {np.round(g['beta'], 3)} (true {bg})")
+
+    bl, fu, have, F = helpers.synthetic(n=200)
+    _, P, S = helpers.cohort(bl, fu, have, F)
+    P["years"] = 10 + np.random.default_rng(2).normal(0, 1, len(P))  # the synthetic sheets have one date pair
+    P.loc["30", "years"] = 0.0  # left out (log follow-up)
+    C, B, left = analysis_rows(P, S)
+    assert left["bifurcation"] + left["curvature"] >= 1 and "30" not in set(C["id"]) and "30" not in B.index
+    assert len(starts_of(C["id"].to_numpy())) == C["id"].nunique(), "rows of a participant together"
+    counts = {m: len(curv_design(C, P, m)[1]) for m in ("base", "extended", "artery", "segment", "mundlak")}
+    assert counts == {"base": 16, "extended": 17, "artery": 19, "segment": 25, "mundlak": 18}, counts
+    counts = {m: len(bif_design(B, m)[1]) for m in ("base", "extended", "signed")}
+    assert counts == {"base": 8, "extended": 10, "signed": 12}, counts
+    Xb, nb = bif_design(B, "extended")
+    assert (Xb[:, nb.index("|a| (per SD)")] >= 0).all(), "|a| is not centred"
+    Xm, nm = curv_design(C, P, "mundlak")
+    Xe, _ = curv_design(C, P, "extended")
+    assert np.allclose(Xm[:, -2] + Xm[:, -1], Xe[:, -1]), "mean + deviation = curvature"
+    Xa, na = curv_design(C, P, "artery")
+    assert np.allclose(Xa[:, -3:].sum(1), Xe[:, -1]), "one artery slope per row"
+    x = np.linspace(-3, 3, 201)
+    h = rcs_term(x)
+    assert np.allclose(h[x <= np.percentile(x, 10)], 0), "zero below the first knot"
+    tail = x > np.percentile(x, 90) + 0.01
+    assert np.allclose(np.diff(h[tail], 2), 0, atol=1e-9), "linear beyond the last knot"
+    Xv = np.column_stack([np.ones(n), Xg[:, 1], Xg[:, 1] + 0.1 * rng.normal(size=n), Xg[:, 2]])
+    v = vif(Xv, ["intercept", "a", "b", "c"])
+    assert v["a"] > 50 and v["b"] > 50 and v["c"] < 1.1, v
+    assert np.allclose(curv_design(C, P, "extended", ref=C)[0], Xe), "ref = own rows gives the plain design"
+    yy, pp = rng.random(300) < 0.4, rng.random(300)
+    brute = np.mean([(a > b) + 0.5 * (a == b) for a in pp[yy] for b in pp[~yy]])
+    assert np.isclose(auc(yy.astype(float), pp)[0], brute), "C = share of concordant pairs"
+    s_, i_ = calibration(yg, expit(Xg @ g["beta"]))
+    assert abs(s_ - 1) < 0.05 and abs(i_) < 0.01, (s_, i_)  # in-sample risks of a logistic fit are calibrated
+    pt = C["seg"].map(C.groupby("seg")["y"].mean()).to_numpy()  # risk = segment event rate
+    assert measures(C["y"].to_numpy(float), pt, C["seg"].to_numpy())["C"] == 0.5, "C only within segments"
+    out = run_models(P, S, nodes=10)
+    assert set(out["checks"]["bifurcation"]["linearity"]) == set(LINEARITY["bifurcation"])
+    assert set(out["checks"]["curvature"]["linearity"]) == set(LINEARITY["curvature"])
+    with np.errstate(over="ignore"):  # separated segments in the tiny synthetic cohort
+        out["cv"] = cross_validate(C, P, B, folds=3, repeats=2, nodes=10)
+        out["cv folds"] = (3, 2)
+        assert all(len(v) == 2 for d in out["cv"].values() for v in d.values())
+        text = report(out, C)
+    for sec in ("## Main models", "## Secondary: curvature by artery",
+                "## Secondary: Mundlak split", "## Secondary: angle x signed asymmetry", "Bifurcation model, extended",
+                "## Model checks of the extended main models", "## Added predictive value (cross-validation)"):
+        assert sec in text, sec
+    print("association_models: all checks passed")
+
+
+# ---------------------------------------------------------------- main
+
+def main_models():
+    ap = argparse.ArgumentParser(description=DOC_MODELS, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="simulated recovery and plumbing checks, no data")
+    ap.add_argument("--rows", default=None, help="folder of the saved feature rows (cohort_tables --rows)")
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "association_models.md"))
+    ap.add_argument("--nodes", type=int, default=30)
+    ap.add_argument("--folds", type=int, default=10, help="cross-validation folds (split by participant)")
+    ap.add_argument("--repeats", type=int, default=50, help="cross-validation repeats; 0 skips it")
+    ap.add_argument("--by", choices=("artery", "segment"), default="artery",
+                    help="secondary curvature slopes per artery (Methods) or per segment (open question)")
+    args = ap.parse_args()
+    if args.check:
+        check_models()
+        return
+    from helpers import OUT_DIR
+    bl, fu = helpers.cohort_sheets()
+    have, F = helpers.load_rows(Path(args.rows or Path(OUT_DIR) / "cohort_tables"))
+    _, P, S = helpers.cohort(bl, fu, have, F)
+    out = run_models(P, S, args.nodes, args.by)
+    curv, bif, _ = analysis_rows(P, S)
+    if args.repeats > 0 and "main curvature" in out["fits"] and "main bifurcation" in out["fits"]:
+        start = {m: out["fits"]["main curvature"][m]["theta"] for m in ("base", "extended")}
+        out["cv"] = cross_validate(curv, P, bif, args.folds, args.repeats, args.nodes, start)
+        out["cv folds"] = (args.folds, args.repeats)
+    text = report(out, curv, __file__)
+    Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+
+
+# ====================================================================================================
+# command line
+# ====================================================================================================
+
+COMMANDS = {
+    "models": main_models,
+}
+CHECKS = ("models",)  # the commands with a --check
+
+
+def main():
+    prog, args = Path(sys.argv[0]).name, sys.argv[1:]
+    if args[:1] == ["--check"]:
+        for cmd in CHECKS:
+            print(f"== {cmd}", flush=True)
+            sys.argv = [f"{prog} {cmd}", "--check"]
+            COMMANDS[cmd]()
+        return None
+    if not args or args[0] not in COMMANDS:
+        print(__doc__)
+        return 0 if args[:1] in (["-h"], ["--help"]) else 2
+    sys.argv = [f"{prog} {args[0]}"] + args[1:]
+    return COMMANDS[args[0]]()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -3,7 +3,7 @@
     python Thesis_coronary/content/methodology/figures/daughter_ratio_figure.py
 
 A made-up left main bifurcation (no patient data) with unevenly spaced points and irregular lumen contours, run
-through the real code of CGPS_data/thesis_final/daughter_ratio.py (contour_area, contour_diameter,
+through the real code of CGPS_data/thesis_final/helpers.py (contour_area, contour_diameter,
 reference_diameter, lm_ratios). The lumen widens towards the bifurcation point O (the confluence) and the LAD
 has one cross-section widened by a side-branch origin inside the window.
 A, the left main, LAD and LCx with O and the stretch shaded on the LAD and LCx (5 to 10 mm from O); inset, one
@@ -23,7 +23,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "CGPS_data" / "thesis_final"))
-from daughter_ratio import DEPTHS, LM_OSTIUM, contour_area, contour_diameter, lm_ratios, reference_diameter  # noqa: E402
+from helpers import ASYM_DEPTHS as DEPTHS, LM_OSTIUM, contour_area, contour_diameter, lm_ratios, reference_diameter  # noqa: E402
 
 INK, INK2, MUTED, GRID, SURF = "#0b0b0b", "#52514e", "#8a8984", "#dcdbd6", "white"
 LUMEN = "#e4e3de"

@@ -5,9 +5,9 @@ then a zoom on the part each model is about. The question itself is in the capti
     python Thesis_coronary/content/introduction/figures/intro_question_figures.py --sheet 1 100 162   # pick a scan
 
 The tree is scan SCAN_ID of the public ImageCAS-X data set (~/Desktop/Speciale/ImageCAS-X_dataset): its lumen surface
-and its left and right centerlines, which carry the CoronaryExplorer codes of tracer_io.CODES (field segment_label,
+and its left and right centerlines, which carry the CoronaryExplorer codes of helpers.CODES (field segment_label,
 where the CGPS files have segment_voted). No CGPS data. Everything drawn is computed by the thesis code in
-CGPS_data/thesis_final/: split_trunks.split divides the LAD, LCx and RCA into proximal, mid and distal;
+CGPS_data/thesis_final/: helpers.split divides the LAD, LCx and RCA into proximal, mid and distal;
 bifurcation_angle gives O, the points 5 to 10 mm along each daughter, their fitted directions and theta;
 daughter_ratio gives the cross-sections and D_LAD, D_LCx; curvature_feature gives the Menger circles, the profile and
 the averages. The numbers are printed.
@@ -52,15 +52,10 @@ from scipy.spatial import ConvexHull, cKDTree
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "CGPS_data" / "thesis_final"))
-sys.path.insert(0, str(ROOT / "CGPS_data"))
 sys.path.insert(0, str(ROOT / "Thesis_coronary" / "setup"))
-import centerline_qc as cq  # noqa: E402
-from bifurcation_angle import DEPTHS, artery_direction, lm_angle, point_at_depth  # noqa: E402
-from curvature_feature import curvature_profile, segment_mean  # noqa: E402
-from daughter_ratio import section, surface, surface_diameters  # noqa: E402
+from helpers import (artery_direction, CODES, curvature_profile, DEPTHS, graph, lm_angle,
+                     point_at_depth, read_vtk_legacy, section, segment_mean, split, surface, surface_diameters)  # noqa: E402
 from figure_colours import GRID, INK, INK2, MUTED, PALETTE, SERIES  # noqa: E402
-from split_trunks import graph, split  # noqa: E402
-from tracer_io import CODES  # noqa: E402
 
 DATA = Path.home() / "Desktop" / "Speciale" / "ImageCAS-X_dataset"
 SCAN_ID = "195"  # the bifurcation figure: a left main that divides in two, no branch inside the angle
@@ -96,10 +91,10 @@ NAMES = {"LAD": "LAD", "CX": "LCx", "RCA": "RCA"}
 
 # ---------------------------------------------------------------- data, through the thesis code
 def tree_of(sid):
-    """Both centerline files of one scan in the structure of tracer_io.tracer_tree (codes from segment_label)."""
+    """Both centerline files of one scan in the structure of helpers.tracer_tree (codes from segment_label)."""
     out = []
     for side in ("left", "right"):
-        v = cq.read_vtk_legacy((DATA / "centerlines" / f"{sid}.coronary_{side}_centerline.vtk").read_bytes())
+        v = read_vtk_legacy((DATA / "centerlines" / f"{sid}.coronary_{side}_centerline.vtk").read_bytes())
         P, code = v["points"], np.asarray(v["point_data"]["segment_label"]).astype(int)
         out += [(P[np.asarray(c)], [CODES[side].get(int(x)) for x in code[np.asarray(c)]])
                 for c in v["cells"].get("LINES", []) if len(c) >= 2]

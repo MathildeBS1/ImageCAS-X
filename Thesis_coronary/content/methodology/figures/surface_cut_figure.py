@@ -3,7 +3,7 @@ the daughter diameters from plane cuts of the lumen surface.
 
     python Thesis_coronary/content/methodology/figures/surface_cut_figure.py
 
-Made-up meshes (no patient data), run through the real code of CGPS_data/thesis_final/daughter_ratio.py
+Made-up meshes (no patient data), run through the real code of CGPS_data/thesis_final/helpers.py
 (section_loops, contour_area, contour_diameter).
 Panels, left to right (no letters, user 2026-11-19); 2026-11-20 (user): the first three from the mesh-cut
 illustration, the fourth kept from the earlier version of this figure; the panel with the 11 cuts and their
@@ -30,9 +30,8 @@ from matplotlib.patches import FancyBboxPatch, Polygon
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "CGPS_data" / "thesis_final"))
-sys.path.insert(0, str(ROOT / "CGPS_data"))
 sys.path.insert(0, str(ROOT / "Thesis_coronary" / "setup"))
-from daughter_ratio import contour_area, contour_diameter, section_loops  # noqa: E402
+from helpers import contour_area, contour_diameter, section_loops  # noqa: E402
 from figure_colours import INK, INK2, MUTED, PALETTE  # noqa: E402
 
 MAIN, THIRD = PALETTE[3], PALETTE[2]  # purple, pink, green, as illus_hazard_area.py
