@@ -6,7 +6,7 @@
 Commands (each was a script of its own until 2026-12-06; its docstring is DOC_<COMMAND> below):
   covariates             Curvature by participant characteristics, and FPCA of the full LAD curvature profile (exploratory, outcome-free).
   fpca_options           Which FPCA set-up describes the curvature profiles best? A comparison of options on the LAD, LCx and RCA.
-  profiles               The curves of the curvature profile model (Methods sec:method-fpca): the pLAD and mLAD grids.
+  profiles               The curves of the curvature profile model (Methods sec:method-fpca): the pLAD and mLAD grids (and dLAD).
   extremes               Each component of the curvature profile model in the two participants nearest +2 and -2 SD (3D view and curve).
   registration           Registration of the coronary centerlines following Sangalli et al. (2009, JASA, Section 3), then FPCA of the
 
@@ -2081,7 +2081,9 @@ def main_registration():
 # profiles: the curves of the curvature profile model
 # ====================================================================================================
 
-DOC_PROFILES = """The curves of the curvature profile model (Methods sec:method-fpca): the pLAD and mLAD grids of the analysed cohort.
+DOC_PROFILES = """The curves of the curvature profile model (Methods sec:method-fpca): the pLAD and mLAD grids of the analysed cohort,
+and the dLAD grid for the extremes figures only (2026-12-07, user: "I also want distal LAD"; no dLAD model, s06
+fits only its own PROFILE_SEGS).
 
     python CGPS_data/thesis_final/s05_curvature_profile.py profiles [--rows DIR] [--ct-rows DIR] [--workers 8] [--out MD]
     python CGPS_data/thesis_final/s05_curvature_profile.py profiles --check   # synthetic profiles, needs no data
@@ -2090,7 +2092,8 @@ Written 2026-12-06 (user: "make code that both test the components together and 
 elegant-napping-eich). No outcome is read; the models are fitted by s06_association_prediction.py models --profiles.
 
 Curves, as Methods sec:method-fpca: the cohort's curvature profile of the LAD (helpers.curvature_profile on the
-whole artery, helpers.split boundaries), divided at the pLAD/mLAD and mLAD/dLAD boundaries; per segment t runs from
+whole artery, helpers.split boundaries), divided at the pLAD/mLAD and mLAD/dLAD boundaries (the dLAD runs to the
+last profile point); per segment t runs from
 0 at the first to 1 at the last profile point and the curve is read off at GRID_N = 50 equally spaced t by linear
 interpolation (helpers.segment_grids, no smoothing). Segments under 10 mm or with fewer than five profile points are
 left out. The shift by each curve's own mean and the FPCA are done in the model (helpers.fpca).
@@ -2100,7 +2103,7 @@ results/: per segment the participants with a curve and those left out, by reaso
 """
 
 
-PROFILE_SEGS = ("plad", "mlad")
+PROFILE_SEGS = ("plad", "mlad", "dlad")  # in this order: part 0, 1, 2 of helpers.segment_grids
 
 
 def lad_grids(lad, ids):
@@ -2199,8 +2202,9 @@ dashed -) and mu + xi_k phi_k; above it the score, the share xi_k^2 / ||x - mu||
 from mu that the component describes, and the participant's average curvature (the mean of its 50 grid values)
 beside the mean over the segment's rows.
 
-Figures profile_extremes_LAD_<proximal|mid>_pc<k> (.pdf, .png) in --out (default <OUT_DIR>/profile_extremes), six by
-default. The exploratory variants (other arteries and segments, --groups, --quantiles) stay in
+Figures profile_extremes_LAD_<proximal|mid|distal>_pc<k> (.pdf, .png) in --out (default <OUT_DIR>/profile_extremes),
+nine by default. The dLAD (added 2026-12-07, user: "I also want distal LAD") has no model: its FPCA is fitted the
+same way on its own curves, for the figures only. The exploratory variants (other arteries and segments, --groups, --quantiles) stay in
 figures_exploratory.py extremes, which draws with the functions here.
 """
 
@@ -2449,7 +2453,7 @@ def made_up(seed, bend):
 
 
 
-SEG_EXTREMES = {"plad": "proximal", "mlad": "mid"}
+SEG_EXTREMES = {"plad": "proximal", "mlad": "mid", "dlad": "distal"}
 
 
 def extremes_figures(X, ids, seg, comps, geo_of, folder, sd=2.0):
@@ -2502,8 +2506,9 @@ def check_extremes():
         g = G[G["seg"] == seg]
         X = g[[f"g{j}" for j in range(helpers.GRID_N)]].to_numpy(float)
         files += extremes_figures(X, list(g["id"]), seg, range(helpers.K), lambda pid: made[pid][0], out)
-    assert len(files) == 2 * 2 * helpers.K and all(f.stat().st_size > 0 for f in files)
-    assert {f.stem for f in files} >= {"profile_extremes_LAD_proximal_pc1", "profile_extremes_LAD_mid_pc3"}
+    assert len(files) == len(SEG_EXTREMES) * 2 * helpers.K and all(f.stat().st_size > 0 for f in files)
+    assert {f.stem for f in files} >= {"profile_extremes_LAD_proximal_pc1", "profile_extremes_LAD_mid_pc3",
+                                       "profile_extremes_LAD_distal_pc3"}
     print(f"extremes: all checks passed ({out})")
 
 
