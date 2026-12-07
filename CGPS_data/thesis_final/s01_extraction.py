@@ -10,6 +10,7 @@ Commands (each was a script of its own until 2026-12-06; its docstring is DOC_<C
   lumen_probe            Show the format of the tracer's lumen predictions, so the daughter asymmetry can be read from them.
   trace_origin           Where do the tracer points of the divided LM, LAD and LCx come from? Tells whether a wrongly labelled
   bifurcation_point      What is the bifurcation point O in Kit's delivered centerlines? Checks the sentence of sec:method-angle
+  label_counts           How many participants have a tracer label for the LM, LAD, LCx and RCA, and where does the LAD start?
   split_check            Does the trunk split (split_trunks.py) put each segment where Medis and the visual analysis have it?
 
 Shared functions are in helpers.py. The figure split_figure is in figures_exploratory.py.
@@ -1189,6 +1190,129 @@ def main_split_check():
 
 
 # ====================================================================================================
+# label_counts: which tracer labels and arteries each participant has
+# ====================================================================================================
+
+DOC_LABEL_COUNTS = """How many participants have a tracer label for the LM, LAD, LCx and RCA, and does the LAD start at the bifurcation?
+
+    python CGPS_data/thesis_final/s01_extraction.py label_counts [--ct-rows DIR] [--workers 8] [--out MD]
+    python CGPS_data/thesis_final/s01_extraction.py label_counts --check   # made-up rows, needs no data
+
+Written 2026-12-07 (user, after participant trace_origin showed a LAD with no LM label, no left ostium and no LCx,
+whose pLAD then held the LM and the LCx: "see how many participants has a label for lm, rca, lad and lcx"). No outcome
+is read. Per participant (the analysed cohort of s04 cohort --rows when --ct-rows is given, else every BL tracer
+participant): whether any point carries the tracer code of the LM (1), LAD (2), LCx (3) and RCA (9) (helpers.CODES);
+whether each file has a root branch (helpers.tracer_ostia); which arteries split() returns; and where the LAD starts:
+at the bifurcation shared with the LCx (the LAD and LCx paths start at the same point), after an LM label without a
+shared start, or neither (no LM label and no shared start: the start is not at the bifurcation, as in the case above).
+Writes label_counts.md: participants per label, per combination of the four labels, per artery after split, and per
+kind of LAD start by LM label (aggregates, counts 1-4 as <5).
+"""
+
+LABEL_CODES = {"lm": "LM", "lad": "LAD", "cx": "LCx", "rca": "RCA"}
+
+
+def label_row(pid):
+    """One participant: label presence, root branches, arteries after split and the kind of LAD start."""
+    row = {"id": pid, "read": True}
+    try:
+        tree, ostia = helpers.tracer_tree(pid), helpers.tracer_ostia(pid)
+    except Exception:  # noqa: BLE001 - unreadable files, counted
+        return {**row, "read": False}
+    seen = {l for _, labs in tree for l in labs if l}
+    row |= {k: k in seen for k in LABEL_CODES}
+    row |= {"left root": "LAD" in ostia, "right root": "RCA" in ostia}
+    try:
+        arts = split(*graph(tree), roots=ostia)
+    except Exception:  # noqa: BLE001 - no arteries, counted
+        arts = {}
+    row |= {f"{a} after split": a in arts for a in ("LAD", "CX", "RCA")}
+    row["LAD start"] = lad_start(arts, row["lm"])
+    return row
+
+
+def lad_start(arts, lm):
+    """'bifurcation' when the LAD and LCx paths start at the same point, else 'after LM label' or 'not found'; '-'
+    without a LAD."""
+    if "LAD" not in arts:
+        return "-"
+    if "CX" in arts and np.allclose(np.asarray(arts["LAD"][4])[0], np.asarray(arts["CX"][4])[0]):
+        return "bifurcation"
+    return "after LM label" if lm else "not found"
+
+
+def label_report(D, n_ids, source):
+    yn = lambda b: "yes" if b else "no"
+    R = D[D["read"]]
+    L = ["# Tracer labels per participant (label_counts)\n",
+         f"{source}: {count(n_ids)} participants, {count(len(R))} with readable files. Aggregates only; counts 1-4 "
+         f"shown as <{helpers.MIN_CELL}. No outcome read.\n", "## Each label\n"]
+    L += helpers.md_table(["", "participants with the label", "%"],
+                          [(f"{v} (code {c})", count(int(R[k].sum())), pct(R[k].sum(), len(R)))
+                           for (k, v), c in zip(LABEL_CODES.items(), (1, 2, 3, 9))]
+                          + [("left root branch (ostium)", count(int(R["left root"].sum())), pct(R["left root"].sum(), len(R))),
+                             ("right root branch (ostium)", count(int(R["right root"].sum())), pct(R["right root"].sum(), len(R)))])
+    L.append("## Combinations of the four labels\n")
+    combo = R.groupby(list(LABEL_CODES)).size().sort_values(ascending=False)
+    L += helpers.md_table(list(LABEL_CODES.values()) + ["participants", "%"],
+                          [tuple(yn(b) for b in k) + (count(int(v)), pct(v, len(R))) for k, v in combo.items()])
+    L.append("## Arteries after split()\n")
+    L += helpers.md_table(["", "participants", "%"],
+                          [(a, count(int(R[f"{a} after split"].sum())), pct(R[f"{a} after split"].sum(), len(R)))
+                           for a in ("LAD", "CX", "RCA")])
+    L.append("## Where the LAD starts, by LM label\n")
+    tab = R[R["LAD start"] != "-"].groupby(["LAD start", "lm"]).size()
+    L += helpers.md_table(["LAD start", "LM label", "participants"],
+                          [(k[0], yn(k[1]), count(int(v))) for k, v in tab.items()])
+    return "\n".join(L)
+
+
+def check_label_counts():
+    arts = {"LAD": (0, 0, 0, 0, np.zeros((3, 3)), None), "CX": (0, 0, 0, 0, np.zeros((3, 3)), None)}
+    assert lad_start(arts, False) == "bifurcation"
+    arts["CX"] = (0, 0, 0, 0, np.ones((3, 3)), None)
+    assert lad_start(arts, True) == "after LM label" and lad_start(arts, False) == "not found"
+    assert lad_start({"RCA": None}, True) == "-"
+    rows = [{"id": str(i), "read": True, "lm": i % 4 != 0, "lad": True, "cx": i % 5 != 0, "rca": True,
+             "left root": True, "right root": True, "LAD after split": True, "CX after split": i % 5 != 0,
+             "RCA after split": True, "LAD start": "bifurcation" if i % 5 else "not found"} for i in range(40)]
+    text = label_report(pd.DataFrame(rows + [{"id": "x", "read": False}]), 41, "made-up rows")
+    assert "## Combinations of the four labels" in text and "not found" in text
+    print(text)
+    print("label_counts: all checks passed")
+
+
+def main_label_counts():
+    import os
+    ap = argparse.ArgumentParser(description=DOC_LABEL_COUNTS, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="made-up rows, no data")
+    ap.add_argument("--ct-rows", default=None, help="folder of the saved cohort_tables feature rows (analysed cohort); "
+                    "none: every BL tracer participant")
+    ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1))
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "label_counts.md"))
+    args = ap.parse_args()
+    if args.check:
+        check_label_counts()
+        return
+    if args.ct_rows:
+        bl, fu = helpers.cohort_sheets()
+        have, F = helpers.load_rows(Path(args.ct_rows))
+        _, P, _ = helpers.cohort(bl, fu, have, F)
+        ids, source = sorted(P[(P["status"] == "analysed") & P["risk_ok"]].index, key=int), "Analysed cohort"
+    else:
+        ids, source = sorted(helpers.tracer_ids(), key=int), "All BL tracer participants"
+    if args.workers > 1:
+        from multiprocessing import Pool
+        with Pool(args.workers) as pool:
+            rows = pool.map(label_row, ids, chunksize=8)
+    else:
+        rows = [label_row(pid) for pid in ids]
+    text = label_report(pd.DataFrame(rows), len(ids), source)
+    Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+
+
+# ====================================================================================================
 # command line
 # ====================================================================================================
 
@@ -1200,8 +1324,9 @@ COMMANDS = {
     "trace_origin": main_trace_origin,
     "bifurcation_point": main_bifurcation_point,
     "split_check": main_split_check,
+    "label_counts": main_label_counts,
 }
-CHECKS = ("split",)  # the commands with a --check
+CHECKS = ("split", "label_counts")  # the commands with a --check
 
 
 def main():
