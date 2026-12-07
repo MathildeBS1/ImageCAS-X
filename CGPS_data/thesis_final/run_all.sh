@@ -9,7 +9,10 @@
 # one command instead of six), after the split() rule on the left labels made every count stale. Same day (user):
 # the models run by default, for the plaque-free cohort and the secondary cohort (plaque at baseline, no segment
 # moderate or worse), "use the current outcomes ... just for use of a skeleton": the FU outcome was found
-# mislabelled on 2026-12-06, so models_report.md is a skeleton, not results.
+# mislabelled on 2026-12-06, so models_report.md is a skeleton, not results. Same day (user:
+# "add all variants to run all and the forrest plots"): the exploratory variants of s06 models (--adjust prevent,
+# --outcome mild, both) run after the main models, each with its report and forest plot (forest*.pdf/png in
+# $S/results/), and their reports are added to models_report.md.
 
 set -euo pipefail
 
@@ -50,12 +53,26 @@ step "s06 models: association models and cross-validation of both cohorts (reads
 python $S/s06_association_prediction.py models --rows $R/cohort_tables --profiles $R/profile_grids \
     --rows-plaque $R/cohort_tables_plaque --profiles-plaque $R/profile_grids_plaque --folds 10 --repeats 50
 
-step "models_report.md: the models of both cohorts, then the two cohort reports"
+for v in "--adjust prevent" "--outcome mild" "--adjust prevent --outcome mild"; do
+    step "s06 models, exploratory variant $v (both cohorts; own report and forest plot)"
+    python $S/s06_association_prediction.py models --rows $R/cohort_tables --profiles $R/profile_grids \
+        --rows-plaque $R/cohort_tables_plaque --profiles-plaque $R/profile_grids_plaque --folds 10 --repeats 50 $v
+done
+
+step "models_report.md: the models of both cohorts, the exploratory variants, then the two cohort reports"
 {
     echo "<!-- run_all.sh, $(date +%F). Skeleton: the FU outcome is mislabelled (2026-12-06). -->"
     echo
     cat $S/results/association_models.md
     echo
+    echo "Forest plots of the geometry ORs: forest.pdf (main), forest_prevent.pdf, forest_mild.pdf, forest_prevent_mild.pdf."
+    echo
+    for f in prevent mild prevent_mild; do
+        echo "# Exploratory variant: $f"
+        echo
+        sed 's/^#/##/' $S/results/association_models_$f.md
+        echo
+    done
     echo "# Appendix: the two cohorts"
     echo
     sed 's/^#/##/' $S/results/cohort_tables.md

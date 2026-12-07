@@ -1976,6 +1976,15 @@ RISK = {"age": "scan_age", "male": "male", "smoking": "hist_smoking_current", "s
         "tc": "tot_cholesterol", "hdl": "hdl"}
 
 
+AGE_FALLBACK = "prevent_age"  # scan_age is not in Kit's corrected sheets of 2026-12-07; check prevent_age_diff
+
+
+PREVENT = "prevent_ascvd_10y"  # s06 models --adjust prevent (2026-12-07, user, exploratory)
+
+
+MILD = 2
+
+
 FU_QUALITY = ("ct_cag_uneval", "ct_cag_incomplete")
 
 
@@ -2058,12 +2067,13 @@ COHORTS = {"plaque_free": "plaque-free at baseline",
            "plaque": "plaque at baseline, no segment moderate or worse"}
 
 
-def cohort(bl, fu, have, F, which="plaque_free"):
+def cohort(bl, fu, have, F, which="plaque_free", min_rank=MODERATE):
     """(flow, person table P of the cohort, segment table S of the analysed cohort). bl and fu are indexed by id
     (by_id), have is the set of ids with tracer files, F the feature rows (participant). which: the plaque-free
     cohort of the main models, or "plaque" (2026-12-07, user; sec:method-secondary): BL ct_cag_sis > 0 and no BL
     segment graded moderate or worse (an ungraded BL segment does not exclude). Everything after the baseline
-    selection is the same for both."""
+    selection is the same for both. min_rank: the FU grade that counts as the outcome (MODERATE, or MILD for s06
+    models --outcome mild, 2026-12-07, user, exploratory); the plaque cohort's BL rule stays moderate or worse."""
 
     clean = (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0)
     if which == "plaque_free":
@@ -2084,7 +2094,9 @@ def cohort(bl, fu, have, F, which="plaque_free"):
     P["status"] = np.where(bad, "fu_quality", np.where(~tracer, "no_tracer", "analysed"))
 
     for k, c in RISK.items():
+        c = AGE_FALLBACK if k == "age" and c not in bl else c
         P[k] = (yes if k in ("male", "smoking") else num)(bl.loc[P.index, c]) if c in bl else np.nan
+    P["prevent"] = num(bl.loc[P.index, PREVENT]) if PREVENT in bl else np.nan
     P["years"] = ((pd.to_datetime(fu_c["scandate"], errors="coerce") if "scandate" in fu_c else pd.NaT)
                   - pd.to_datetime(bl.loc[P.index, "scandate"], errors="coerce")).dt.days / 365.25
     P["risk_ok"] = P[list(RISK) + ["years"]].notna().all(axis=1)
@@ -2092,12 +2104,12 @@ def cohort(bl, fu, have, F, which="plaque_free"):
 
     R = ranks(fu_c, SEGMENTS)
     graded = R.notna().any(axis=1)
-    P["developed"] = (R >= MODERATE).any(axis=1).astype(float).where(graded & ~bad)
-    P["bif_y"] = (R[list(BIF_SEGS)] >= MODERATE).any(axis=1).astype(float).where(R[list(BIF_SEGS)].notna().all(axis=1) & ~bad)
-    P["bif_any"] = (R[list(BIF_SEGS)] >= MODERATE).any(axis=1).astype(float).where(~bad)  # location table: in either
+    P["developed"] = (R >= min_rank).any(axis=1).astype(float).where(graded & ~bad)
+    P["bif_y"] = (R[list(BIF_SEGS)] >= min_rank).any(axis=1).astype(float).where(R[list(BIF_SEGS)].notna().all(axis=1) & ~bad)
+    P["bif_any"] = (R[list(BIF_SEGS)] >= min_rank).any(axis=1).astype(float).where(~bad)  # location table: in either
     for s in SEGS:
-        P[f"y_{s}"] = (R[s] >= MODERATE).astype(float).where(R[s].notna() & ~bad)
-    P["lm_y"] = (R["lm"] >= MODERATE).astype(float).where(R["lm"].notna() & ~bad)  # LM length model (exploratory)
+        P[f"y_{s}"] = (R[s] >= min_rank).astype(float).where(R[s].notna() & ~bad)
+    P["lm_y"] = (R["lm"] >= min_rank).astype(float).where(R["lm"].notna() & ~bad)  # LM length model (exploratory)
 
     feats = [f"{k}_{s}" for s in SEGS for k in ("T", "L")] + ["angle", "asym", "D_LAD", "D_CX", "L_LM"]
     F = F.reindex(columns=list(dict.fromkeys(["id", *feats, *F.columns])))  # all columns, also with no rows yet (run)
@@ -2544,6 +2556,7 @@ def groups(bl, have, min_rank=MODERATE, word="obstructive"):
     obs = (ranks(bl, SEGS) >= min_rank) & ~clean.to_numpy()[:, None]
     D = pd.DataFrame({"clean": clean.astype(float), **{f"obs_{s}": obs[s].astype(float) for s in SEGS}})
     for k, c in RISK.items():
+        c = AGE_FALLBACK if k == "age" and c not in bl else c
         D[k] = (yes if k in ("male", "smoking") else num)(bl[c]) if c in bl else np.nan
     tracer = D.index.isin(list(have))
     risk_ok = D[list(RISK)].notna().all(axis=1)

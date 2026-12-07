@@ -136,6 +136,15 @@ segment rows left out for want of a curve, by reason, with the share who develop
 left out (profile_missing, tab:results-missing), and where the band of beta(t) excludes zero (band_line). Brier
 scores with four decimals.
 
+Exploratory variants (2026-12-07, user: "try one with using the best possible prevent score instead of the 6 risk
+factors while keeping the outcome obstructive plaque and try one where we keep the 6 risk scores but have the outcome
+be mild or worse"; not prespecified, run after the corrected outcome arrived):
+  --adjust prevent    the six risk factors are replaced by one term, the logit of the 10-year PREVENT ASCVD risk
+                      (helpers.PREVENT; per SD); log follow-up stays. Complete cases on PREVENT and follow-up, so the
+                      rows differ from the main run. PREVENT ASCVD rather than total CVD: it leaves out heart failure.
+  --outcome mild      every outcome (bif_y, y_<seg>, lm_y) is mild or worse at FU instead of moderate or worse.
+Each variant writes its own report and figures (association_models_<variant>.md, profile_beta_<seg>_<variant>.pdf).
+
 Writes association_models.md in results/: aggregates only, counts 1-4 shown as <5 (cgps_stats).
 """
 
@@ -152,12 +161,36 @@ ARTERY_OF = {s: helpers.ARTERY_LABEL[a] for a in helpers.ARTERIES for s in helpe
 LOG_SIGMA_BOUNDS = (-8.0, 3.0)
 
 
+ADJUST = "risk"  # --adjust: "risk" (the six risk factors) or "prevent" (logit PREVENT ASCVD 10 y)
+
+
+OUTCOMES = {"obstructive": (helpers.MODERATE, "moderate or worse"), "mild": (helpers.MILD, "mild or worse")}
+
+
+OUTCOME = "obstructive"  # --outcome
+
+
+PREVENT_NAME = "PREVENT ASCVD 10 y, logit (per SD)"
+
+
+def prevent_logit(r):
+    """Logit of the PREVENT risk; read as a percentage when any value exceeds 1."""
+    r = r.astype(float)
+    r = r / 100 if r.max() > 1 else r
+    r = r.clip(1e-4, 1 - 1e-4)
+    return np.log(r / (1 - r))
+
+
 # ---------------------------------------------------------------- design
 
 def risk_columns(P, ref=None):
     """The six risk factors and log follow-up for the participants P (one row each), standardised over the
     participants ref (default P; the training folds in cross-validation)."""
     ref = P if ref is None else ref
+    if ADJUST == "prevent":
+        z, zr = prevent_logit(P["prevent"]), prevent_logit(ref["prevent"])
+        return pd.DataFrame({PREVENT_NAME: (z - zr.mean()) / zr.std(), "log follow-up": np.log(P["years"])},
+                            index=P.index)
     cols = {f"{nm} (per SD)": (P[c] - ref[c].mean()) / ref[c].std() for c, nm in zip(CONTINUOUS, RISK_NAMES)}
     cols["male"], cols["current smoking"] = P["male"].astype(float), P["smoking"].astype(float)
     cols["log follow-up"] = np.log(P["years"])
@@ -318,7 +351,7 @@ def model_checks(fit, y, ids=None, nodes=30, kind=None):
     X, names = fit["X"], fit["names"]
     kind = kind or ("curvature" if ids is not None else "bifurcation")
     lin = {}
-    for nm in LINEARITY[kind]:
+    for nm in [n for n in LINEARITY[kind] if n in names] + [n for n in names if n == PREVENT_NAME]:
         h = rcs_term(X[:, names.index(nm)])
         if h is None:
             lin[nm] = None
@@ -765,10 +798,13 @@ def report(out, S, script=None, title="Association models (Methods §Statistical
     fits, tests = out["fits"], out["tests"]
     rep = [f"# {title}\n",
            f"Aggregates only; counts 1-4 shown as <{MIN_CELL}. Logit link. Script sha256 {code}.\n",
+           f"Outcome: {OUTCOMES[OUTCOME][1]} at follow-up. Adjusted for: "
+           f"{'logit PREVENT ASCVD 10 y risk' if ADJUST == 'prevent' else 'the six risk factors'} and log follow-up."
+           f"{'' if (ADJUST, OUTCOME) == ('risk', 'obstructive') else ' Exploratory variant (2026-12-07), not prespecified.'}\n",
            "## Participants and events\n",
            "| model | outcome | participants | rows | events (rows) | participants who developed obstructive plaque |",
            "|---|---|---|---|---|---|"]
-    for tag, lab in (("main", "moderate or worse"),):
+    for tag, lab in (("main", OUTCOMES[OUTCOME][1]),):
         nb, ne = out["n"][tag]["bifurcation"]
         rep.append(f"| bifurcation | {lab} | {count(nb)} | {count(nb)} | {count(ne)} | {count(ne)} |")
         npp, nr, nev, npev = out["n"][tag]["curvature"]
@@ -778,7 +814,7 @@ def report(out, S, script=None, title="Association models (Methods §Statistical
     C = S[S["seg"].isin(helpers.SEGS)]
     rep += ["Segment rows of the curvature model with obstructive plaque, per segment (for the per-artery or "
             "per-segment question; a segment without events has no estimable intercept):\n",
-            "| segment | rows | moderate or worse |", "|---|---|---|"]
+            f"| segment | rows | {OUTCOMES[OUTCOME][1]} |", "|---|---|---|"]
     for s in helpers.SEGS:
         c = C[C["seg"] == s]
         rep.append(f"| {helpers.SEG_LABEL[s]} | {count(len(c))} | {count(int(c['y'].sum()))} |")
@@ -881,27 +917,92 @@ COHORT_TITLE = {"plaque_free": "Study cohort (plaque-free at baseline)",
                 "plaque": "Secondary cohort (plaque at baseline, no segment moderate or worse)"}
 
 
-def geometry_ors(out):
-    """{(model, term): OR (95% CI)} of the geometry terms of the extended main models and the profile scores."""
-    cells = {}
+def geometry_estimates(out):
+    """{(model, term): (log OR, SE)} of the geometry terms of the extended main models and the profile scores."""
+    est = {}
     for nm, terms in (("bifurcation", ("angle (per SD)", "|a| (per SD)")), ("curvature", ("curvature (per SD)",))):
         f = out["fits"].get(f"main {nm}", {}).get("extended")
         for term in terms:
             if f is not None:
                 j = f["names"].index(term)
-                cells[(nm, term)] = helpers.or_ci(f["beta"][j], f["se"][j])
+                est[(nm, term)] = (f["beta"][j], f["se"][j])
         f = out["fits"].get(f"main {nm}", {}).get("signed")
         for term in ("angle (per SD)", "|a| (per SD)", "signed a (per SD)", "angle x signed a") if f else ():
             j = f["names"].index(term)
-            cells[("bifurcation interaction", term)] = helpers.or_ci(f["beta"][j], f["se"][j])
+            est[("bifurcation interaction", term)] = (f["beta"][j], f["se"][j])
     f = out["fits"].get("LM length", {}).get("extended")
     if f is not None:
         j = f["names"].index("LM length (per SD)")
-        cells[("LM length (exploratory)", "LM length (per SD)")] = helpers.or_ci(f["beta"][j], f["se"][j])
+        est[("LM length (exploratory)", "LM length (per SD)")] = (f["beta"][j], f["se"][j])
     for seg, r in out.get("profile", {}).items():
         for j in range(len(r.get("psi", ()))):
-            cells[(f"{helpers.SEG_LABEL[seg]} profile", f"score {j + 1} (per SD)")] = helpers.or_ci(r["psi"][j], r["se"][j])
-    return cells
+            est[(f"{helpers.SEG_LABEL[seg]} profile", f"score {j + 1} (per SD)")] = (r["psi"][j], r["se"][j])
+    return est
+
+
+def geometry_ors(out):
+    """{(model, term): OR (95% CI)} of geometry_estimates."""
+    return {k: helpers.or_ci(b, se) for k, (b, se) in geometry_estimates(out).items()}
+
+
+def plot_forest(outs, folder, suffix=""):
+    """Forest plot of the geometry ORs per SD with Wald 95% CI (geometry_estimates), one row per term grouped by model,
+    one marker per cohort (outs: {which: run_models output}). Log OR axis. forest<suffix>.pdf and .png in folder."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    est = {w: geometry_estimates(o) for w, o in outs.items()}
+    keys = list(dict.fromkeys(k for e in est.values() for k in e))
+    if not keys:
+        return []
+    rows, labels, y = [], [], 0.0
+    for model in dict.fromkeys(m for m, _ in keys):
+        labels.append((y, model, True))
+        y += 1
+        for k in (k for k in keys if k[0] == model):
+            rows.append((y, k))
+            labels.append((y, k[1].replace("|a|", "$|a|$").replace(" x ", r" $\times$ "), False))
+            y += 1
+        y += 0.4
+    fig, ax = plt.subplots(figsize=(6.3, 0.26 * y + 1.0), constrained_layout=True)
+    off = {w: (i - (len(est) - 1) / 2) * 0.28 for i, w in enumerate(est)}
+    for i, (w, e) in enumerate(est.items()):
+        pts = [(yy, *e[k]) for yy, k in rows if k in e and np.isfinite(e[k][1])]
+        if not pts:
+            continue
+        yy, b, se = map(np.array, zip(*pts))
+        lo, hi = np.exp(b - 1.96 * se), np.exp(b + 1.96 * se)
+        ax.errorbar(np.exp(b), yy + off[w], xerr=[np.exp(b) - lo, hi - np.exp(b)], fmt="o", ms=4, lw=1.1, capsize=0,
+                    color=helpers.SERIES[i], label=COHORT_TITLE[w])
+    ax.axvline(1, color=helpers.INK2, lw=0.8)
+    ax.set_xscale("log")
+    from matplotlib.ticker import FixedLocator, NullLocator, StrMethodFormatter
+    lo_x, hi_x = ax.get_xlim()
+    ticks = [v for v in (0.1, 0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5, 7, 10, 20) if lo_x <= v <= hi_x]
+    ax.xaxis.set_major_locator(FixedLocator(ticks))
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.xaxis.set_major_formatter(StrMethodFormatter("{x:g}"))
+    ax.tick_params(axis="x", labelsize=8)
+    ax.tick_params(axis="y", length=0)
+    ax.set_yticks([l[0] for l in labels])
+    ax.set_yticklabels([l[1] for l in labels], fontsize=8)
+    for tick, l in zip(ax.get_yticklabels(), labels):
+        tick.set_fontweight("bold" if l[2] else "normal")
+    ax.set_ylim(y - 0.4, -0.6)
+    ax.set_xlabel("Odds ratio per SD (95% CI)", fontsize=8.5, color=helpers.INK2)
+    ax.set_title(f"Outcome {OUTCOMES[OUTCOME][1]}; adjusted for "
+                 f"{'logit PREVENT ASCVD 10 y' if ADJUST == 'prevent' else 'the six risk factors'} and log follow-up",
+                 fontsize=8.5, color=helpers.INK)
+    if len(est) > 1:
+        try:
+            fig.legend(*ax.get_legend_handles_labels(), fontsize=7.5, frameon=False, loc="outside lower center")
+        except ValueError:  # matplotlib < 3.7
+            ax.legend(fontsize=7, frameon=False, loc="best")
+    helpers.style(ax)
+    files = [Path(folder) / f"forest{suffix}.{ext}" for ext in ("pdf", "png")]
+    for f in files:
+        fig.savefig(f, dpi=200)
+    plt.close(fig)
+    return files
 
 
 def comparison(outs):
@@ -1119,7 +1220,16 @@ def main_models():
     ap.add_argument("--rows-plaque", default=None, help="rows of s04 cohort --cohort plaque: also fit the secondary "
                                                         "cohort and write one report of both")
     ap.add_argument("--profiles-plaque", default=None, help="folder of profile_grids.csv of s05 profiles --cohort plaque")
+    ap.add_argument("--adjust", choices=("risk", "prevent"), default="risk",
+                    help="the six risk factors (main) or logit PREVENT ASCVD 10 y in their place (exploratory)")
+    ap.add_argument("--outcome", choices=tuple(OUTCOMES), default="obstructive",
+                    help="moderate or worse (main) or mild or worse (exploratory)")
     args = ap.parse_args()
+    global ADJUST, OUTCOME
+    ADJUST, OUTCOME = args.adjust, args.outcome
+    variant = "_".join(v for v in (("prevent" if ADJUST == "prevent" else ""), ("mild" if OUTCOME == "mild" else "")) if v)
+    if variant and args.out == ap.get_default("out"):
+        args.out = str(Path(args.out).with_name(f"association_models_{variant}.md"))
     if args.check:
         check_models()
         return
@@ -1132,16 +1242,22 @@ def main_models():
     text = (report(*parts["plaque_free"], __file__) if len(parts) == 1 else combined_report(parts, __file__))
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
+    forest_suffix = f"_{variant}" if variant else ""
+    print("figures:", ", ".join(str(f) for f in plot_forest({w: o for w, (o, _) in parts.items()},
+                                                            Path(args.out).parent, forest_suffix)))
     for w, (out, _) in parts.items():
         if "profile" in out:
-            suffix = "" if w == "plaque_free" else f"_{w}"
+            suffix = ("" if w == "plaque_free" else f"_{w}") + (f"_{variant}" if variant else "")
             print("figures:", ", ".join(str(f) for f in plot_profiles(out["profile"], Path(args.out).parent, suffix)))
 
 
 def fit_cohort(bl, fu, which, rows, profiles, args):
     """(run_models output with its cross-validation, curvature rows) of one cohort (helpers.cohort which)."""
     have, F = helpers.load_rows(Path(rows))
-    _, P, S = helpers.cohort(bl, fu, have, F, which)
+    _, P, S = helpers.cohort(bl, fu, have, F, which, min_rank=OUTCOMES[OUTCOME][0])
+    if ADJUST == "prevent":  # complete cases on PREVENT and follow-up instead of the six risk factors
+        P["risk_ok"] = P[["prevent", "years"]].notna().all(axis=1)
+        S["risk_ok"] = S["id"].map(P["risk_ok"]).astype(bool)
     G = (pd.read_csv(Path(profiles) / "profile_grids.csv", dtype={"id": str}) if profiles else None)
     out = run_models(P, S, args.nodes, args.by, G)
     curv, bif, _ = analysis_rows(P, S)
