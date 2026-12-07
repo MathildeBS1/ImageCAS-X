@@ -3827,7 +3827,11 @@ def main_sheets_probe():
     L = ["# Spreadsheets of Visual_Analysis_and_Patient_Characteristics (data_chapter.py sheets_probe)\n",
          "Aggregates only; counts 1-4 shown as <5.\n"]
     for f in sorted(Path(args.dir).glob("*.xlsx")):
-        x = pd.ExcelFile(f)
+        try:
+            x = pd.ExcelFile(f)
+        except PermissionError:
+            L += [f"## {f.name}\n", "No read permission (skipped).\n"]
+            continue
         for sh in x.sheet_names:
             L += probe_sheet(f"{f.name} [{sh}]", x.parse(sh))
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
