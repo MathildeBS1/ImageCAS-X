@@ -3850,7 +3850,7 @@ VA_DIR = "/data/kimbr/HØ_10Y/Visual_Analysis_and_Patient_Characteristics"
 DOC_OUTCOME_COUNTS = """The counts of Results 01 (Study Cohort) on Kit's corrected sheets of 2026-12-07: how many participants
 have the delivered CoronaryExplorer centerlines and lumen surface, and in each baseline group (plaque-free; worst
 segment minimal or mild) how many have a gradable follow-up scan and, of those, how many developed obstructive
-plaque (a segment moderate or worse), how many have plaque that is not obstructive and how many are still
+plaque (a segment moderate or worse), how many have mild or minimal plaque as their worst and how many are still
 plaque-free. Each count is given for the whole group and for the participants with centerlines and lumen.
 Aggregates only; counts 1-4 shown as <5. No feature is computed.
 
@@ -3865,8 +3865,8 @@ one graded segment. No plaque at follow-up = every graded FU segment 'none'.
 Also draws one Sankey diagram per baseline group (2026-12-07, user) in --figures: outcome_sankey_plaque_free and
 outcome_sankey_minimal_mild (.html; .pdf and .png when kaleido can export). Drawn with plotly (2026-12-07, user:
 the hand-drawn matplotlib bands looked stiff); needs `pip install --user plotly kaleido` and, once, `plotly_get_chrome`. The group, then the gradable follow-up scans, then those with centerlines
-and lumen, then their outcome (obstructive plaque dark purple as in every thesis figure, non-obstructive light
-purple, no plaque grey); the participants who leave go to light grey nodes. Band widths are the exact counts;
+and lumen, then their outcome (obstructive plaque dark purple as in every thesis figure, worst segment mild and
+minimal in lighter purples (split on 2026-12-07, user), no plaque grey); the participants who leave go to light grey nodes. Band widths are the exact counts;
 the labels show 1-4 as <5.
 """
 
@@ -3886,12 +3886,13 @@ def outcome_flow(bl, fu, linked):
     gradable = ~bad & R.notna().any(axis=1)
     obstructive = gradable & (R >= helpers.MODERATE).any(axis=1)
     still_clean = gradable & (R.fillna(0) == 0).all(axis=1)
-    nonobstructive = gradable & ~obstructive & ~still_clean
+    worst = R.max(axis=1)
+    mild, minimal = gradable & ~obstructive & (worst == 2), gradable & ~obstructive & (worst == 1)
 
     def rows(g):
         out = [("in the group", g), ("gradable follow-up scan", g & gradable),
                ("developed obstructive plaque", g & obstructive),
-               ("plaque, not obstructive (worst minimal or mild)", g & nonobstructive),
+               ("worst segment mild", g & mild), ("worst segment minimal", g & minimal),
                ("no plaque at follow-up (every segment none)", g & still_clean)]
         return [(lab, int(m.sum()), int((m & has).sum())) for lab, m in out]
 
@@ -3925,18 +3926,18 @@ SANKEY_FILES = {"plaque-free at baseline": ("outcome_sankey_plaque_free", "Plaqu
 def sankey_nodes(rows, title):
     """Columns of (label, n, kind) and flows (from, to, n) of one baseline group: the group, then the gradable
     follow-up scans, then those with centerlines and lumen, then their outcome. kind: main, out (leaves) or
-    one of the three outcomes."""
+    one of the four outcomes (worst follow-up segment)."""
     a = {lab: (x, y) for lab, x, y in rows}
     n, g, l = a["in the group"][0], a["gradable follow-up scan"][0], a["gradable follow-up scan"][1]
-    ob, no, cl = (a[k][1] for k in ("developed obstructive plaque", "plaque, not obstructive (worst minimal or mild)",
-                                     "no plaque at follow-up (every segment none)"))
+    ob, mi, mn, cl = (a[k][1] for k in ("developed obstructive plaque", "worst segment mild", "worst segment minimal",
+                                         "no plaque at follow-up (every segment none)"))
     cols = [[(title, n, "main")],
             [("Gradable follow-up scan", g, "main"), ("No gradable follow-up scan", n - g, "out")],
             [("Centerlines and lumen", l, "main"), ("No centerlines or lumen", g - l, "out")],
-            [("Obstructive plaque", ob, "obstructive"), ("Non-obstructive plaque", no, "nonobstructive"),
-             ("No plaque", cl, "none")]]
+            [("Obstructive plaque", ob, "obstructive"), ("Mild plaque", mi, "mild"),
+             ("Minimal plaque", mn, "minimal"), ("No plaque", cl, "none")]]
     flows = [((0, 0), (1, 0), g), ((0, 0), (1, 1), n - g), ((1, 0), (2, 0), l), ((1, 0), (2, 1), g - l),
-             ((2, 0), (3, 0), ob), ((2, 0), (3, 1), no), ((2, 0), (3, 2), cl)]
+             ((2, 0), (3, 0), ob), ((2, 0), (3, 1), mi), ((2, 0), (3, 2), mn), ((2, 0), (3, 3), cl)]
     return cols, flows
 
 
@@ -3954,14 +3955,14 @@ def draw_sankey(rows, title, path):
         return f"rgba({round(255 * r)},{round(255 * g)},{round(255 * b)},{a})"
 
     fill = {"main": tint(MUTED, 0.55), "out": tint(MUTED, 0.85), "obstructive": darken(SERIES[2], 0.15),
-            "nonobstructive": tint(SERIES[2], 0.5), "none": tint(MUTED, 0.3)}  # helpers.tint: towards white by a
+            "mild": tint(SERIES[2], 0.4), "minimal": tint(SERIES[2], 0.7), "none": tint(MUTED, 0.3)}  # helpers.tint: towards white by a
     cols, flows = sankey_nodes(rows, title)
     total, base = cols[0][0][1], cols[2][0][1]
     if total == 0:
         return
-    xs, gap = (0.001, 0.34, 0.67, 0.999), 0.06
+    xs, gap, min_sep, right = (0.001, 0.34, 0.67, 0.999), 0.06, 0.14, 0.78  # right: end of the bands (paper)
     scale = 1 / (total * (1 + 2 * gap))  # node height per participant; a column holds at most two gaps
-    index, label, colour, x, y, tops = {}, [], [], [], [], {}
+    index, label, colour, x, y, tops, notes = {}, [], [], [], [], {}, []
     for c, col in enumerate(cols):
         top = tops.get((2, 0), 0.0) if c == 3 else 0.0  # the outcomes beside the node they come from
         # leaving nodes above the main path: plotly orders the bands at a node by its own layout, which puts
@@ -3973,24 +3974,35 @@ def draw_sankey(rows, title, path):
             h = k * scale
             index[(c, r)], tops[(c, r)] = len(label), top
             n_txt = f"{count_of(k, base)} ({100 * k / base:.1f}%)" if c == 3 and base else str(count(k))
-            label.append(f"{lab}<br><i>n</i> = {n_txt}")
+            text = f"{lab}<br><i>n</i> = {n_txt}"
+            centre = top + h / 2
+            if c == 3:  # outcome labels beside the nodes, at least min_sep apart (small nodes are thinner than text)
+                centre = max(centre, y[-1] + min_sep) if notes else centre
+                notes.append(text)
+            label.append("" if c == 3 else text)
             colour.append(fill[kind])
             x.append(xs[c])
-            y.append(min(max(top + h / 2, 0.001), 0.999))
-            top += h + gap * total * scale
+            y.append(centre)
+            top = centre + h / 2 + gap * total * scale
+    shift = max(0.0, y[-1] - 0.97)  # keep the last outcome inside the plot
+    y = [v - shift if i >= len(y) - len(notes) else v for i, v in enumerate(y)]
+    y = [min(max(v, 0.001), 0.999) for v in y]
     links = [(index[s], index[t], k, fill[cols[t[0]][t[1]][2]]) for s, t, k in flows
              if k and s in index and t in index]
     fig = go.Figure(go.Sankey(
-        arrangement="snap", valueformat="d",
+        arrangement="fixed", valueformat="d", domain=dict(x=[0, right], y=[0, 1]),
         node=dict(label=label, x=x, y=y, pad=16, thickness=12, color=[rgba(c) for c in colour],
                   line=dict(width=0.4, color=[rgba(darken(c, 0.2)) for c in colour]),
                   hovertemplate="%{label}<extra></extra>"),
         link=dict(source=[l[0] for l in links], target=[l[1] for l in links], value=[l[2] for l in links],
                   color=[rgba(l[3], 0.4) for l in links], hoverinfo="skip")))
-    fig.update_layout(width=605, height=240, margin=dict(l=8, r=8, t=10, b=10), paper_bgcolor="white",
+    fig.update_layout(width=605, height=260, margin=dict(l=8, r=8, t=10, b=10), paper_bgcolor="white",
                       font=dict(family="Latin Modern Roman, CMU Serif, Times New Roman, serif", size=11,
                                 color=rgba(INK)))
     fig.update_traces(textfont=dict(color=rgba(INK2), shadow="none"))
+    for text, v in zip(notes, y[-len(notes):]):
+        fig.add_annotation(x=right + 0.012, y=1 - v, xref="paper", yref="paper", text=text, showarrow=False,
+                           xanchor="left", yanchor="middle", align="left", font=dict(color=rgba(INK2)))
     fig.write_html(f"{path}.html", include_plotlyjs="cdn")
     try:
         fig.write_image(f"{path}.pdf")
@@ -4005,13 +4017,15 @@ def check_outcome_counts():
     bl["ct_cag_plad_stenosis"] = ["none"] * 40 + ["mild"] * 15 + ["moderate"] * 5
     fu = pd.DataFrame({"ct_cag_uneval": 0, "ct_cag_plad_stenosis": "none"}, index=ids)
     fu.loc[ids[:10], "ct_cag_plad_stenosis"] = "severe"   # 10 plaque-free develop obstructive plaque
-    fu.loc[ids[10:15], "ct_cag_plad_stenosis"] = "mild"   # 5 plaque-free get non-obstructive plaque
+    fu.loc[ids[10:15], "ct_cag_plad_stenosis"] = "mild"   # 5 plaque-free get mild plaque
+    fu.loc[ids[30:33], "ct_cag_plad_stenosis"] = "minimal"  # 3 get minimal plaque (no centerlines)
     fu.loc[ids[15:20], "ct_cag_uneval"] = 1               # 5 plaque-free not gradable
     fu.loc[ids[40:47], "ct_cag_plad_stenosis"] = "moderate"  # 7 minimal/mild develop obstructive plaque
     flow = outcome_flow(bl, fu, set(ids[:30] + ids[40:52]))
     got = {lab: (a, b) for lab, a, b in flow["plaque-free at baseline"]}
     assert got["in the group"] == (40, 30) and got["gradable follow-up scan"] == (35, 25), got
-    assert got["developed obstructive plaque"] == (10, 10) and got["no plaque at follow-up (every segment none)"] == (20, 10), got
+    assert got["developed obstructive plaque"] == (10, 10) and got["no plaque at follow-up (every segment none)"] == (17, 10), got
+    assert got["worst segment mild"] == (5, 5) and got["worst segment minimal"] == (3, 0), got
     low = {lab: a for lab, a, _ in flow["baseline worst segment minimal or mild"]}
     assert low["in the group"] == 15 and low["developed obstructive plaque"] == 7, low
     print(outcome_report(flow, "BL.xlsx", "FU.xlsx"))
