@@ -12,6 +12,7 @@ Commands (each was a script of its own until 2026-12-06; its docstring is DOC_<C
   medis_match            Match the Medis centerline trees to the visual reads and count the outcome groups.
   medis_missing          Which patients with plaque at BL (visual read) have no Medis centerline tree, and where is their plaque?
   contour_coverage       How much of the visual-analysis plaque has a Medis contour?
+  sheets_probe           What is in each .xlsx of the visual-analysis folder (rows, ids, dates, stenosis coding).
 
 Shared functions are in helpers.py.
 """
@@ -3769,6 +3770,72 @@ def main_contour_coverage():
 
 
 # ====================================================================================================
+# sheets_probe: what is in each spreadsheet of Visual_Analysis_and_Patient_Characteristics (2026-12-07)
+# ====================================================================================================
+
+DOC_SHEETS_PROBE = """What is in each .xlsx of the visual-analysis folder (Kit's corrected files of 2026-12-07 beside the
+old BL_anonymised.xlsx and FU_anonymised.xlsx). Aggregates only: rows, unique study_id, columns, the year range
+of each scandate column, the stenosis columns and the distinct values they hold, and whether ct_cag_sis and
+ct_cag_sss exist. Counts 1-4 are shown as <5. Reads no outcome: no grade is linked to anything.
+
+    python CGPS_data/thesis_final/data_chapter.py sheets_probe
+    python CGPS_data/thesis_final/data_chapter.py sheets_probe --dir /path/to/folder --out ~/sheets_probe.md
+    python CGPS_data/thesis_final/data_chapter.py sheets_probe --check   # a synthetic sheet, no data
+"""
+
+
+def probe_sheet(name, d):
+    sten = [c for c in d.columns if str(c).endswith("_stenosis")]
+    dates = [c for c in d.columns if "scandate" in str(c).lower()]
+    ids = d["study_id"].nunique() if "study_id" in d else "no study_id"
+    L = [f"## {name}\n", f"{count(len(d))} rows, {ids if isinstance(ids, str) else count(ids)} unique study_id, "
+         f"{d.shape[1]} columns.\n"]
+    for c in dates:
+        s = pd.to_datetime(d[c], errors="coerce")
+        span = f"{s.min():%Y} to {s.max():%Y}" if s.notna().any() else "no dates"
+        L.append(f"- `{c}`: {span}, {count(s.isna().sum())} missing")
+    L.append(f"- stenosis columns: {len(sten)}" + (f" (first: {', '.join(f'`{c}`' for c in sten[:4])})" if sten else ""))
+    if sten:
+        vals = pd.Series(d[sten].values.ravel())
+        L.append(f"- stenosis values: {', '.join(sorted(vals.dropna().astype(str).unique()))}; "
+                 f"empty cells: {count(vals.isna().sum())}")
+        allnan = d[sten].isna().all(axis=1).sum()
+        L.append(f"- rows with every stenosis empty: {count(allnan)}")
+    L.append(f"- ct_cag_sis / ct_cag_sss: {', '.join(c for c in ('ct_cag_sis', 'ct_cag_sss') if c in d) or 'neither'}")
+    prefixed = sorted({str(c).split('_')[0] for c in d.columns if str(c).lower().split('_')[0] in ('bl', 'fu')})
+    if prefixed:
+        L.append(f"- column prefixes naming a visit: {', '.join(prefixed)}")
+    return L + [""]
+
+
+def main_sheets_probe():
+    ap = argparse.ArgumentParser(description=DOC_SHEETS_PROBE, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dir", default=str(Path(helpers.ROOT) / "Visual_Analysis_and_Patient_Characteristics"))
+    ap.add_argument("--out", default=str(Path(OUT_DIR) / "sheets_probe.md"))
+    ap.add_argument("--check", action="store_true")
+    args = ap.parse_args()
+    if args.check:
+        rng = np.random.default_rng(0)
+        d = pd.DataFrame({"study_id": np.arange(40), "scandate": pd.Timestamp("2012-01-01"),
+                          "ct_cag_plad_stenosis": rng.choice(["none", "mild", None], 40),
+                          "ct_cag_mlad_stenosis": None, "ct_cag_sis": 0})
+        L = probe_sheet("synthetic", d)
+        assert "40 rows, 40 unique study_id" in L[1] and any("every stenosis empty" in l for l in L), L
+        print("\n".join(L))
+        return None
+    L = ["# Spreadsheets of Visual_Analysis_and_Patient_Characteristics (data_chapter.py sheets_probe)\n",
+         "Aggregates only; counts 1-4 shown as <5.\n"]
+    for f in sorted(Path(args.dir).glob("*.xlsx")):
+        x = pd.ExcelFile(f)
+        for sh in x.sheet_names:
+            L += probe_sheet(f"{f.name} [{sh}]", x.parse(sh))
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text("\n".join(L), encoding="utf-8")
+    print("\n".join(L))
+    print(f"-> {args.out}")
+
+
+# ====================================================================================================
 # command line
 # ====================================================================================================
 
@@ -3781,8 +3848,9 @@ COMMANDS = {
     "medis_match": main_medis_match,
     "medis_missing": main_medis_missing,
     "contour_coverage": main_contour_coverage,
+    "sheets_probe": main_sheets_probe,
 }
-CHECKS = ()  # the commands with a --check
+CHECKS = ("sheets_probe",)  # the commands with a --check
 
 
 def main():

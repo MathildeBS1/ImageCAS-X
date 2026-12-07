@@ -20,7 +20,7 @@ section script and keeps its options; its docstring is `DOC_<COMMAND>` in that s
 | `s06_association_prediction.py` | `sec:method-test`, `sec:method-added-value`, App. `app:secondary` | `models` (`association_models.py`) |
 | `s07_secondary_plaque.py` | `sec:method-secondary` | `baseline` (`baseline_plaque_geometry.py`), `interval` (`baseline_interval_scan.py`); the refit of the section is `s06 models --rows-plaque` (2026-12-07) |
 | `figures_exploratory.py` | – (figures not in the thesis) | `extremes` (`profile_extremes_3d.py`; exploratory variants, the thesis figure is `s05 extremes`), `registration_explained`, `split_figure` (`split_example_figure.py`) |
-| `data_chapter.py` | Data chapter | `hoe10y_qc`, `centerline_qc`, `stats` (`cgps_stats.py`), `clean_count`, `clean_location`, `medis_match`, `medis_missing`, `contour_coverage` |
+| `data_chapter.py` | Data chapter | `hoe10y_qc`, `centerline_qc`, `stats` (`cgps_stats.py`), `clean_count`, `clean_location`, `medis_match`, `medis_missing`, `contour_coverage`, `sheets_probe` |
 
 The output files keep their names (`cohort_tables.md`, `medis_compare.md`, `association_models.md`, ...) and are
 written to `results/` by default (the `.md` reports and the figures copied down from the server; no script reads them).
