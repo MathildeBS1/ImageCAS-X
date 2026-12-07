@@ -3868,37 +3868,94 @@ server, kaleido found no Chrome). The group, then the gradable follow-up scans, 
 and lumen, then their outcome (obstructive plaque dark purple as in every thesis figure, worst segment mild and
 minimal in lighter purples (split on 2026-12-07, user), no plaque grey); the participants who leave go to light grey nodes. Band widths are the exact counts;
 the labels show 1-4 as <5.
+
+Where the plaque is (2026-12-07, user): plaque_location.md beside --out, per baseline group and each of the 17
+segments the follow-up grade of the analysed participants (gradable follow-up scan, centerlines and lumen) as
+none, minimal, mild, moderate or worse, unevaluable, missing, n (%); the minimal/mild group also with its
+baseline grade. One row per participant with the BL and FU grade class of every segment goes to
+--rows/plaque_by_segment.csv for checking on the server; it holds individual data and must not leave it.
 """
 
 
-def outcome_flow(bl, fu, linked):
-    """{group: [(row label, all, with centerlines and lumen)]}. bl, fu indexed by id (helpers.by_id)."""
+def outcome_masks(bl, fu, linked):
+    """Boolean Series over the BL ids: the two baseline groups, linked (centerlines and lumen), gradable FU scan
+    and the worst FU grade (obstructive, mild, minimal, none). bl, fu indexed by id (helpers.by_id)."""
     R_bl = helpers.ranks(bl, SEGMENTS)
-    clean = (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0)
-    low = (num(bl["ct_cag_sis"]) > 0) & ~(R_bl >= helpers.MODERATE).any(axis=1)
-    has = pd.Series(bl.index.isin(list(linked)), index=bl.index)
+    m = {"clean": (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0),
+         "low": (num(bl["ct_cag_sis"]) > 0) & ~(R_bl >= helpers.MODERATE).any(axis=1),
+         "has": pd.Series(bl.index.isin(list(linked)), index=bl.index)}
     fu_c = fu.reindex(bl.index)
     bad = ~pd.Series(bl.index.isin(fu.index), index=bl.index)
     for c in helpers.FU_QUALITY:
         if c in fu_c:
             bad |= yes(fu_c[c]).fillna(0) > 0
     R = helpers.ranks(fu_c, SEGMENTS)
-    gradable = ~bad & R.notna().any(axis=1)
-    obstructive = gradable & (R >= helpers.MODERATE).any(axis=1)
-    still_clean = gradable & (R.fillna(0) == 0).all(axis=1)
+    m["gradable"] = ~bad & R.notna().any(axis=1)
+    m["obstructive"] = m["gradable"] & (R >= helpers.MODERATE).any(axis=1)
     worst = R.max(axis=1)
-    mild, minimal = gradable & ~obstructive & (worst == 2), gradable & ~obstructive & (worst == 1)
+    m["mild"] = m["gradable"] & ~m["obstructive"] & (worst == 2)
+    m["minimal"] = m["gradable"] & ~m["obstructive"] & (worst == 1)
+    m["still_clean"] = m["gradable"] & (R.fillna(0) == 0).all(axis=1)
+    return m
+
+
+GROUPS = {"plaque-free at baseline": "clean", "baseline worst segment minimal or mild": "low"}
+
+
+def outcome_flow(bl, fu, linked):
+    """{group: [(row label, all, with centerlines and lumen)]}. bl, fu indexed by id (helpers.by_id)."""
+    m = outcome_masks(bl, fu, linked)
 
     def rows(g):
-        out = [("in the group", g), ("gradable follow-up scan", g & gradable),
-               ("developed obstructive plaque", g & obstructive),
-               ("worst segment mild", g & mild), ("worst segment minimal", g & minimal),
-               ("no plaque at follow-up (every segment none)", g & still_clean)]
-        return [(lab, int(m.sum()), int((m & has).sum())) for lab, m in out]
+        out = [("in the group", g), ("gradable follow-up scan", g & m["gradable"]),
+               ("developed obstructive plaque", g & m["obstructive"]),
+               ("worst segment mild", g & m["mild"]), ("worst segment minimal", g & m["minimal"]),
+               ("no plaque at follow-up (every segment none)", g & m["still_clean"])]
+        return [(lab, int(x.sum()), int((x & m["has"]).sum())) for lab, x in out]
 
-    return {"all BL participants": [("in the BL sheet", len(bl), int(has.sum()))],
-            "plaque-free at baseline": rows(clean),
-            "baseline worst segment minimal or mild": rows(low)}
+    return {"all BL participants": [("in the BL sheet", len(bl), int(m["has"].sum()))],
+            **{group: rows(m[key]) for group, key in GROUPS.items()}}
+
+
+SEG_NAMES = {"lm": "LM", "plad": "proximal LAD", "mlad": "mid LAD", "dlad": "distal LAD", "d1": "D1", "d2": "D2",
+             "im": "IM", "pcx": "proximal LCx", "om1": "OM1", "mcx": "mid LCx", "om2": "OM2", "dcx": "distal LCx",
+             "prca": "proximal RCA", "mrca": "mid RCA", "drca": "distal RCA", "pda": "PDA", "pla": "PLA"}
+
+
+LOCATION_COLS = ("none", "minimal", "mild", "moderate or worse", "unevaluable", "missing")
+
+
+def segment_grades(df, ids):
+    """Per segment the grade class of each id: none, minimal, mild, moderate or worse, unevaluable, missing."""
+    def cls(raw):
+        g = helpers.grade_of(raw)
+        return "moderate or worse" if g in ("moderate", "severe", "occlusion") else \
+            g if g in ("none", "minimal", "mild", "unevaluable") else "missing"
+    return pd.DataFrame({s: df.reindex(ids)[f"ct_cag_{s}_stenosis"].map(cls) if f"ct_cag_{s}_stenosis" in df
+                         else "missing" for s in SEGMENTS}, index=ids)
+
+
+def location_report(bl, fu, linked):
+    """Where the plaque is: per baseline group and segment, the FU grade of the analysed participants (gradable
+    follow-up scan, centerlines and lumen), n (% of the participants); for the minimal/mild group also the BL
+    grade. Aggregates only."""
+    m = outcome_masks(bl, fu, linked)
+    L = ["# Where the plaque is, per segment (data_chapter.py outcome_counts)\n",
+         "Analysed participants: gradable follow-up scan and centerlines and lumen. Each cell: n (% of the "
+         "participants in the table); counts 1-4 shown as <5. The nine segments of the models are the proximal, "
+         "mid and distal LAD, LCx and RCA.\n"]
+    for group, key in GROUPS.items():
+        ids = m[key][m[key] & m["gradable"] & m["has"]].index
+        visits = [("follow-up", fu)] + ([("baseline", bl)] if key == "low" else [])
+        for visit, df in visits:
+            G = segment_grades(df, ids)
+            L += [f"## {group}: {visit} grade (n = {count(len(ids))})\n",
+                  "| segment | " + " | ".join(LOCATION_COLS) + " |", "|---|" + "---|" * len(LOCATION_COLS)]
+            for s in SEGMENTS:
+                L.append(f"| {SEG_NAMES[s]} | " + " | ".join(helpers.n_pct((G[s] == c).sum(), len(ids))
+                                                            for c in LOCATION_COLS) + " |")
+            L.append("")
+    return "\n".join(L)
 
 
 def outcome_report(flow, bl_path, fu_path):
@@ -4024,6 +4081,10 @@ def check_outcome_counts():
     low = {lab: a for lab, a, _ in flow["baseline worst segment minimal or mild"]}
     assert low["in the group"] == 15 and low["developed obstructive plaque"] == 7, low
     print(outcome_report(flow, "BL.xlsx", "FU.xlsx"))
+    where = location_report(bl, fu, set(ids[:30] + ids[40:52]))
+    assert "| proximal LAD | 15 (60.0) | 0 (0.0) | 5 (20.0) | 10 (40.0)" not in where  # shares of n analysed
+    assert "| proximal LAD | 10 (40.0) | 0 (0.0) | 5 (20.0) | 10 (40.0) | 0 (0.0) | 0 (0.0) |" in where, where
+    print(where)
     return flow
 
 
@@ -4035,6 +4096,8 @@ def main_outcome_counts():
     ap.add_argument("--out", default=str(Path(OUT_DIR) / "outcome_counts.md"))
     ap.add_argument("--figures", default=str(Path(OUT_DIR) / "figures"),
                     help="folder for the two Sankey diagrams (outcome_sankey_*.pdf/.png)")
+    ap.add_argument("--rows", default=str(Path(OUT_DIR) / "outcome_counts_rows"),
+                    help="folder for plaque_by_segment.csv (one row per participant; stays on the server)")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
     if args.check:
@@ -4051,13 +4114,25 @@ def main_outcome_counts():
     linked = {i for i in helpers.tracer_ids() if helpers.tracer_lumen(i).exists()}
     flow = outcome_flow(bl, fu, linked)
     text = outcome_report(flow, args.bl, args.fu)
+    where = location_report(bl, fu, linked)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).with_name("plaque_location.md").write_text(where, encoding="utf-8")
+    m = outcome_masks(bl, fu, linked)
+    ids = bl.index[(m["clean"] | m["low"]) & m["gradable"] & m["has"]]
+    per = pd.concat([pd.Series(np.where(m["clean"].reindex(ids), "plaque-free", "minimal or mild"), index=ids,
+                               name="baseline_group"),
+                     segment_grades(bl, ids).add_prefix("BL_"), segment_grades(fu, ids).add_prefix("FU_")], axis=1)
+    Path(args.rows).mkdir(parents=True, exist_ok=True)
+    per.rename_axis("study_id").to_csv(Path(args.rows) / "plaque_by_segment.csv")
     Path(args.figures).mkdir(parents=True, exist_ok=True)
     for group, (name, title) in SANKEY_FILES.items():
         draw_sankey(flow[group], title, Path(args.figures) / name)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
-    print(f"-> {args.out}")
+    print(where)
+    print(f"-> {args.out}, {Path(args.out).with_name('plaque_location.md')}; "
+          f"per participant (server only) {Path(args.rows) / 'plaque_by_segment.csv'}")
 
 
 # ====================================================================================================
