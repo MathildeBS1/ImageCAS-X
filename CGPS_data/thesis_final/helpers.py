@@ -61,10 +61,12 @@ from figure_colours import GRID, INK, INK2, SERIES, MUTED, PALETTE  # noqa: E402
 
 
 # ---- edit these three paths before running ----
-BL_PATH = "/data/kimbr/HØ_10Y/Visual_Analysis_and_Patient_Characteristics/BL_anonymised.xlsx"
+# Kit's corrected files of 2026-12-07 (2,103 participants; the DL file is the follow-up visit, scans 2023-2026).
+# They replace BL_anonymised.xlsx and FU_anonymised.xlsx (1,801 participants, mislabelled follow-up outcome).
+BL_PATH = "/data/kimbr/HØ_10Y/Visual_Analysis_and_Patient_Characteristics/BL_inc_meta_corrected_anonymised_07_12_2026.xlsx"
 
 
-FU_PATH = "/data/kimbr/HØ_10Y/Visual_Analysis_and_Patient_Characteristics/FU_anonymised.xlsx"
+FU_PATH = "/data/kimbr/HØ_10Y/Visual_Analysis_and_Patient_Characteristics/DL_inc_meta_corrected_anonymised_07_12_2026.xlsx"
 
 
 OUT_DIR = "/home/s254124/thesis/data_exploration/results"
@@ -207,8 +209,8 @@ ROOT = "/data/kimbr/HØ_10Y"
 
 
 # ---- file naming (check against inventory.md) ----
-SHEETS = {"BL": "Visual_Analysis_and_Patient_Characteristics/BL_anonymised.xlsx",
-          "FU": "Visual_Analysis_and_Patient_Characteristics/FU_anonymised.xlsx"}
+SHEETS = {"BL": "Visual_Analysis_and_Patient_Characteristics/BL_inc_meta_corrected_anonymised_07_12_2026.xlsx",
+          "FU": "Visual_Analysis_and_Patient_Characteristics/DL_inc_meta_corrected_anonymised_07_12_2026.xlsx"}
 
 
 NIFTI_DIR = "NIFTI"

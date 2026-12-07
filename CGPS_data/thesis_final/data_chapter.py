@@ -3163,7 +3163,7 @@ DOC_CLEAN_COUNT = """How many scans are left in the clean-baseline cohort (BL ct
 
     python CGPS_data/thesis_final/data_chapter.py clean_count [--bl BL_FILE] [--fu FU_FILE] [--out FILE]
 
-Uses BL_PATH / FU_PATH from data_chapter.py (stats) (Kit's BL_anonymised.xlsx / FU_anonymised.xlsx) unless
+Uses BL_PATH / FU_PATH of helpers.py (Kit's corrected files of 2026-12-07) unless
 overridden. Aggregate counts only (small counts suppressed as in data_chapter.py (stats)), printed and written
 as a markdown table to OUT_FILE (copy it to CGPS_data/clean_baseline.md, like report.md and
 plaque_location.md).
@@ -3844,9 +3844,6 @@ def main_sheets_probe():
 # outcome_counts: the counts of Results 01 (Study Cohort) on Kit's corrected sheets (2026-12-07)
 # ====================================================================================================
 
-VA_DIR = "/data/kimbr/HØ_10Y/Visual_Analysis_and_Patient_Characteristics"
-
-
 DOC_OUTCOME_COUNTS = """The counts of Results 01 (Study Cohort) on Kit's corrected sheets of 2026-12-07: how many participants
 have the delivered CoronaryExplorer centerlines and lumen surface, and in each baseline group (plaque-free; worst
 segment minimal or mild) how many have a gradable follow-up scan and, of those, how many developed obstructive
@@ -4090,9 +4087,8 @@ def check_outcome_counts():
 
 def main_outcome_counts():
     ap = argparse.ArgumentParser(description=DOC_OUTCOME_COUNTS, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bl", default=f"{VA_DIR}/BL_inc_meta_corrected_anonymised_07_12_2026.xlsx")
-    ap.add_argument("--fu", default=f"{VA_DIR}/DL_inc_meta_corrected_anonymised_07_12_2026.xlsx",
-                    help="FU sheet; DL_inc_meta is taken to be the follow-up file (check with sheets_probe)")
+    ap.add_argument("--bl", default=BL_PATH)
+    ap.add_argument("--fu", default=FU_PATH, help="FU sheet (default FU_PATH, the DL_inc_meta file)")
     ap.add_argument("--out", default=str(Path(OUT_DIR) / "outcome_counts.md"))
     ap.add_argument("--figures", default=str(Path(OUT_DIR) / "figures"),
                     help="folder for the two Sankey diagrams (outcome_sankey_*.pdf/.png)")
