@@ -13,6 +13,7 @@ Commands (each was a script of its own until 2026-12-06; its docstring is DOC_<C
   medis_missing          Which patients with plaque at BL (visual read) have no Medis centerline tree, and where is their plaque?
   contour_coverage       How much of the visual-analysis plaque has a Medis contour?
   sheets_probe           What is in each .xlsx of the visual-analysis folder (rows, ids, dates, stenosis coding).
+  outcome_counts         Results 01 counts on the corrected sheets: linked to centerlines and lumen, outcome per BL group.
 
 Shared functions are in helpers.py.
 """
@@ -3836,6 +3837,117 @@ def main_sheets_probe():
 
 
 # ====================================================================================================
+# outcome_counts: the counts of Results 01 (Study Cohort) on Kit's corrected sheets (2026-12-07)
+# ====================================================================================================
+
+VA_DIR = "/data/kimbr/HØ_10Y/Visual_Analysis_and_Patient_Characteristics"
+
+
+DOC_OUTCOME_COUNTS = """The counts of Results 01 (Study Cohort) on Kit's corrected sheets of 2026-12-07: how many participants
+have the delivered CoronaryExplorer centerlines and lumen surface, and in each baseline group (plaque-free; worst
+segment minimal or mild) how many have a gradable follow-up scan and, of those, how many developed obstructive
+plaque (a segment moderate or worse), how many have plaque that is not obstructive and how many are still
+plaque-free. Each count is given for the whole group and for the participants with centerlines and lumen.
+Aggregates only; counts 1-4 shown as <5. No feature is computed.
+
+Baseline groups: plaque-free = BL ct_cag_sis == 0 and ct_cag_sss == 0 (as helpers.cohort); minimal or mild =
+ct_cag_sis > 0 and no BL segment moderate or worse. Gradable follow-up = a FU row, no FU_QUALITY flag and at least
+one graded segment. No plaque at follow-up = every graded FU segment 'none'.
+
+    python CGPS_data/thesis_final/data_chapter.py outcome_counts
+    python CGPS_data/thesis_final/data_chapter.py outcome_counts --bl <BL sheet> --fu <FU sheet>
+    python CGPS_data/thesis_final/data_chapter.py outcome_counts --check   # synthetic sheets, no data
+"""
+
+
+def outcome_flow(bl, fu, linked):
+    """{group: [(row label, all, with centerlines and lumen)]}. bl, fu indexed by id (helpers.by_id)."""
+    R_bl = helpers.ranks(bl, SEGMENTS)
+    clean = (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0)
+    low = (num(bl["ct_cag_sis"]) > 0) & ~(R_bl >= helpers.MODERATE).any(axis=1)
+    has = pd.Series(bl.index.isin(list(linked)), index=bl.index)
+    fu_c = fu.reindex(bl.index)
+    bad = ~pd.Series(bl.index.isin(fu.index), index=bl.index)
+    for c in helpers.FU_QUALITY:
+        if c in fu_c:
+            bad |= yes(fu_c[c]).fillna(0) > 0
+    R = helpers.ranks(fu_c, SEGMENTS)
+    gradable = ~bad & R.notna().any(axis=1)
+    obstructive = gradable & (R >= helpers.MODERATE).any(axis=1)
+    still_clean = gradable & (R.fillna(0) == 0).all(axis=1)
+    nonobstructive = gradable & ~obstructive & ~still_clean
+
+    def rows(g):
+        out = [("in the group", g), ("gradable follow-up scan", g & gradable),
+               ("developed obstructive plaque", g & obstructive),
+               ("plaque, not obstructive (worst minimal or mild)", g & nonobstructive),
+               ("no plaque at follow-up (every segment none)", g & still_clean)]
+        return [(lab, int(m.sum()), int((m & has).sum())) for lab, m in out]
+
+    return {"all BL participants": [("in the BL sheet", len(bl), int(has.sum()))],
+            "plaque-free at baseline": rows(clean),
+            "baseline worst segment minimal or mild": rows(low)}
+
+
+def outcome_report(flow, bl_path, fu_path):
+    L = ["# Results 01 counts on the corrected sheets (data_chapter.py outcome_counts)\n",
+         f"BL: `{Path(bl_path).name}`; FU: `{Path(fu_path).name}`. Aggregates only; counts 1-4 shown as <5. "
+         "Percentages of the gradable follow-up scans.\n"]
+    for group, rows in flow.items():
+        L += [f"## {group}\n", "| | all | with centerlines and lumen |", "|---|---|---|"]
+        base = dict((lab, (a, b)) for lab, a, b in rows).get("gradable follow-up scan")
+        for lab, a, b in rows:
+            if base and lab not in ("in the group", "gradable follow-up scan"):
+                a, b = helpers.n_pct(a, base[0]), helpers.n_pct(b, base[1])
+            else:
+                a, b = count(a), count(b)
+            L.append(f"| {lab} | {a} | {b} |")
+        L.append("")
+    return "\n".join(L)
+
+
+def check_outcome_counts():
+    ids = [str(i) for i in range(1, 61)]
+    bl = pd.DataFrame({"ct_cag_sis": [0] * 40 + [1] * 20, "ct_cag_sss": [0] * 40 + [1] * 20}, index=ids)
+    bl["ct_cag_plad_stenosis"] = ["none"] * 40 + ["mild"] * 15 + ["moderate"] * 5
+    fu = pd.DataFrame({"ct_cag_uneval": 0, "ct_cag_plad_stenosis": "none"}, index=ids)
+    fu.loc[ids[:10], "ct_cag_plad_stenosis"] = "severe"   # 10 plaque-free develop obstructive plaque
+    fu.loc[ids[10:15], "ct_cag_plad_stenosis"] = "mild"   # 5 plaque-free get non-obstructive plaque
+    fu.loc[ids[15:20], "ct_cag_uneval"] = 1               # 5 plaque-free not gradable
+    fu.loc[ids[40:47], "ct_cag_plad_stenosis"] = "moderate"  # 7 minimal/mild develop obstructive plaque
+    flow = outcome_flow(bl, fu, set(ids[:30]))
+    got = {lab: (a, b) for lab, a, b in flow["plaque-free at baseline"]}
+    assert got["in the group"] == (40, 30) and got["gradable follow-up scan"] == (35, 25), got
+    assert got["developed obstructive plaque"] == (10, 10) and got["no plaque at follow-up (every segment none)"] == (20, 10), got
+    low = {lab: a for lab, a, _ in flow["baseline worst segment minimal or mild"]}
+    assert low["in the group"] == 15 and low["developed obstructive plaque"] == 7, low
+    print(outcome_report(flow, "BL.xlsx", "FU.xlsx"))
+
+
+def main_outcome_counts():
+    ap = argparse.ArgumentParser(description=DOC_OUTCOME_COUNTS, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--bl", default=f"{VA_DIR}/BL_inc_meta_corrected_anonymised_07_12_2026.xlsx")
+    ap.add_argument("--fu", default=f"{VA_DIR}/DL_inc_meta_corrected_anonymised_07_12_2026.xlsx",
+                    help="FU sheet; DL_inc_meta is taken to be the follow-up file (check with sheets_probe)")
+    ap.add_argument("--out", default=str(Path(OUT_DIR) / "outcome_counts.md"))
+    ap.add_argument("--check", action="store_true")
+    args = ap.parse_args()
+    if args.check:
+        return check_outcome_counts()
+    bl, fu = helpers.by_id(load(args.bl)), helpers.by_id(load(args.fu))
+    missing = [c for c in ("ct_cag_sis", "ct_cag_sss") if c not in bl] + \
+              [s for s in SEGMENTS if f"ct_cag_{s}_stenosis" not in fu]
+    if missing:
+        sys.exit(f"columns missing (BL sis/sss, FU ct_cag_<seg>_stenosis): {missing}; run sheets_probe")
+    linked = {i for i in helpers.tracer_ids() if helpers.tracer_lumen(i).exists()}
+    text = outcome_report(outcome_flow(bl, fu, linked), args.bl, args.fu)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    print(f"-> {args.out}")
+
+
+# ====================================================================================================
 # command line
 # ====================================================================================================
 
@@ -3849,8 +3961,9 @@ COMMANDS = {
     "medis_missing": main_medis_missing,
     "contour_coverage": main_contour_coverage,
     "sheets_probe": main_sheets_probe,
+    "outcome_counts": main_outcome_counts,
 }
-CHECKS = ("sheets_probe",)  # the commands with a --check
+CHECKS = ("sheets_probe", "outcome_counts")  # the commands with a --check
 
 
 def main():
