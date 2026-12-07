@@ -2255,6 +2255,12 @@ def fpca(X, k=K):
     return mu, V[:k], lam[:k], fve[:k], Z
 
 
+def fpca_score(X, mu, V, lam):
+    """Scores (per SD) of the curves X on a fitted FPCA (mu, V, lam of fpca), each curve first shifted by its own
+    mean as in fpca: for held-out curves in cross-validation, scored on the components of the training folds."""
+    return (X - X.mean(axis=1, keepdims=True) - mu) @ V.T / np.sqrt(lam)
+
+
 STABLE, BOOT = 0.9, 200
 
 

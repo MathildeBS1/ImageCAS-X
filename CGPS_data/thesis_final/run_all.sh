@@ -19,6 +19,7 @@ step() { echo; echo "== $*"; }
 step "checks (no data)"
 python $S/s01_extraction.py --check
 python $S/s05_curvature_profile.py --check
+python $S/s06_association_prediction.py --check
 
 step "s04 cohort: feature rows and cohort tables (slow)"
 python $S/s04_statistical_model.py cohort --workers 8 --rows $R/cohort_tables

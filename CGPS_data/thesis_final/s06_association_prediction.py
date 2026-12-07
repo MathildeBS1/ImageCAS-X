@@ -86,8 +86,10 @@ one logistic GLM each for the pLAD and the mLAD, on the curvature-model rows of 
   modes mu(t) +- 2 sqrt(lambda_k) phi_k(t) and beta(t) with its band. Stability of each component
   (helpers.fpca_stability, app:fpca-model): FPCA repeated on 200 bootstrap samples of the curves, median over the
   samples of the largest |cos| between the component and the first 2K components of the sample; stable when >= 0.9.
-  Reported only; no rule changes K (the Methods \\clarify on an unstable component is open). Cross-validation of these
-  models not written yet.
+  Reported only; no rule changes K (the Methods \\clarify on an unstable component is open). Cross-validation
+  (profile_cv, 2026-12-07, user): per participant as for the bifurcation model, same folds, repeats and measures; the
+  standardisation and the FPCA (mean curve, K components, score SDs) refitted in each training fold with K fixed, the
+  held-out curves scored on the training components (helpers.fpca_score).
 
 Model checks of the two extended main models (added 2026-11-30, user: assumptions of the covariates), reported, never
 used to change a model:
@@ -376,6 +378,15 @@ def profile_beta(V, lam, psi, cov):
     return beta, se, beta - h, beta + h
 
 
+def profile_base(P, R, ref=None):
+    """Base design of a profile model: intercept, six risk factors, log follow-up and the segment's average curvature
+    T, standardised over the rows ref (default R; the training folds in cross-validation)."""
+    ref = R if ref is None else ref
+    Rc = risk_columns(P.loc[R["id"]], P.loc[ref["id"]]).to_numpy(float)
+    T, Tr = R["T"].to_numpy(float), ref["T"].to_numpy(float)
+    return np.column_stack([np.ones(len(R)), Rc, (T - Tr.mean()) / Tr.std(ddof=1)])
+
+
 def profile_fit(P, R, X, k=None, boot=helpers.BOOT):
     """One curvature profile model: FPCA of the curves X (helpers.fpca: each shifted by its own mean, scores divided
     by sqrt(lambda)); base = intercept + six risk factors + log follow-up + the segment's average curvature T (per SD),
@@ -387,10 +398,7 @@ def profile_fit(P, R, X, k=None, boot=helpers.BOOT):
     if not enough(y) or len(R) <= k:
         return res
     mu, V, lam, fve, Z = helpers.fpca(X, k)
-    people = P.loc[R["id"]]
-    Rc = risk_columns(people).to_numpy(float)
-    T = R["T"].to_numpy(float)
-    X0 = np.column_stack([np.ones(len(R)), Rc, (T - T.mean()) / T.std(ddof=1)])
+    X0 = profile_base(P, R)
     f0, f1 = helpers.fit_glm(X0, y), helpers.fit_glm(np.column_stack([X0, Z]), y)
     psi, se, cov = f1["beta"][-k:], f1["se"][-k:], f1["cov"][-k:, -k:]
     beta, bse, lo, hi = profile_beta(V, lam, psi, cov)
@@ -567,6 +575,32 @@ def cross_validate(C, P, B, folds=10, repeats=50, nodes=30, start=None):
     return res
 
 
+def profile_cv(P, R, X, folds=10, repeats=50, k=None):
+    """Held-out risks of the base and the extended profile model of one segment by `folds`-fold cross-validation
+    split by participant (one row each; stratified on the outcome), repeated with seeds 0..repeats-1. In each training
+    fold the standardisation and the FPCA (mean curve, K components, score SDs; K fixed) are refitted, and the held-out
+    curves are scored on the training components (helpers.fpca_score). Same folds for base and extended. Returns the
+    measures per repeat (sec:method-added-value: over the participants, as for the bifurcation model)."""
+    k = helpers.K if k is None else k
+    y = R["y"].to_numpy(float)
+    yp = pd.Series(y, index=R["id"].to_numpy())
+    res = {m: [] for m in ("base", "extended")}
+    for r in range(repeats):
+        f = R["id"].map(person_folds(yp, folds, np.random.default_rng(r))).to_numpy()
+        for m in ("base", "extended"):
+            p = np.empty(len(R))
+            for j in range(folds):
+                tr, te = f != j, f == j
+                Xtr, Xte = profile_base(P, R[tr], R[tr]), profile_base(P, R[te], R[tr])
+                if m == "extended":
+                    mu, V, lam, _, Ztr = helpers.fpca(X[tr], k)
+                    Xtr = np.column_stack([Xtr, Ztr])
+                    Xte = np.column_stack([Xte, helpers.fpca_score(X[te], mu, V, lam)])
+                p[te] = expit(Xte @ helpers.fit_glm(Xtr, y[tr])["beta"])
+            res[m].append(measures(y, p))
+    return res
+
+
 def cv_table(res):
     """Markdown rows: each measure for base, extended and extended minus base (means over repeats)."""
     rows = ["| measure | base | extended | extended - base |", "|---|---|---|---|"]
@@ -694,13 +728,23 @@ def report(out, S, script=None):
                 "only; the same folds for base and extended. Measures on the held-out risks of all folds together; "
                 "means over the repeats, the difference extended - base an estimate, not a test. Calibration "
                 "intercept: logit(risk) as an offset.\n",
-                "### Bifurcation model\n", "Risk per participant; C over all pairs of participants.\n"]
-        rep += cv_table(out["cv"]["bifurcation"])
-        rep += ["\n### Curvature model\n",
-                "Risk per segment, averaged over the random intercept (the held-out participant's is unknown). C "
-                "pooled over the pairs of the same segment in two participants. Calibration and Brier score over "
-                "all segment rows.\n"]
-        rep += cv_table(out["cv"]["curvature"])
+                ]
+        if "bifurcation" in out["cv"]:
+            rep += ["### Bifurcation model\n", "Risk per participant; C over all pairs of participants.\n"]
+            rep += cv_table(out["cv"]["bifurcation"])
+        if "curvature" in out["cv"]:
+            rep += ["\n### Curvature model\n",
+                    "Risk per segment, averaged over the random intercept (the held-out participant's is unknown). C "
+                    "pooled over the pairs of the same segment in two participants. Calibration and Brier score over "
+                    "all segment rows.\n"]
+            rep += cv_table(out["cv"]["curvature"])
+        for seg in PROFILE_SEGS:
+            if f"profile {seg}" in out["cv"]:
+                rep += [f"\n### {helpers.SEG_LABEL[seg]} curvature profile model\n",
+                        "Risk per participant; C over all pairs of participants. The FPCA (mean curve, K components, "
+                        "score SDs) refitted in each training fold with K fixed; held-out curves scored on the training "
+                        "components.\n"]
+                rep += cv_table(out["cv"][f"profile {seg}"])
     return "\n".join(rep)
 
 
@@ -819,6 +863,12 @@ def check_profile_models(rng, P, C):
     Rr, Xr = profile_rows(C, G, "plad")
     assert len(Rr) == len(Xr) and set(Rr["seg"]) <= {"plad"}
     assert np.allclose(Xr, G[G["seg"] == "plad"].set_index("id").loc[Rr["id"]].iloc[:, 1:].to_numpy(float))
+    Z2 = helpers.fpca_score(X, r["mu"], r["V"], r["lam"])
+    assert np.allclose(Z2, r["Z"]), "fpca_score on the fitted curves gives the fitted scores"
+    cv = profile_cv(Pp, R, X, folds=3, repeats=2)
+    Cb, Ce = (np.mean([d["C"] for d in cv[m]]) for m in ("base", "extended"))
+    assert len(cv["base"]) == 2 and Ce > Cb + 0.05, (Cb, Ce)  # the outcome depends on the shape only
+    print(f"profile cross-validation: C base {Cb:.3f}, extended {Ce:.3f}")
     prof = {"plad": r, "mlad": {"n": (3, 1)}}
     text = "\n".join(profile_report(prof))
     assert "Wald p" in text and "Not fitted" in text and "stable" in text
@@ -856,6 +906,12 @@ def main_models():
         start = {m: out["fits"]["main curvature"][m]["theta"] for m in ("base", "extended")}
         out["cv"] = cross_validate(curv, P, bif, args.folds, args.repeats, args.nodes, start)
         out["cv folds"] = (args.folds, args.repeats)
+    if args.repeats > 0 and "profile" in out:
+        for seg in PROFILE_SEGS:
+            if "test" in out["profile"][seg]:
+                R, X = profile_rows(curv, G, seg)
+                out.setdefault("cv", {})[f"profile {seg}"] = profile_cv(P, R, X, args.folds, args.repeats)
+                out["cv folds"] = (args.folds, args.repeats)
     text = report(out, curv, __file__)
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
