@@ -83,7 +83,7 @@ events or non-events is not fitted, and neither are its further analyses.
 
 Curvature profile models (Methods sec:method-fpca; added 2026-12-06, user: "make code that both test the components
 together and for each individual"; plan elegant-napping-eich). With --profiles (profile_grids.csv of s05 profiles),
-one logistic GLM each for the pLAD and the mLAD, on the curvature-model rows of that segment with a curve:
+one logistic GLM each for the pLAD, the mLAD and the dLAD (dLAD added 2026-12-07, user), on the curvature-model rows of that segment with a curve:
     FPCA      helpers.fpca: each curve shifted down by its own mean, mean curve mu(t), K = helpers.K = 3 components
               (user, 2026-12-06), eigenvectors positive at t = 0, scores divided by sqrt(lambda) (per SD)
     base      intercept + 6 risk factors + log follow-up + the segment's average curvature T (per SD)   9 coefficients
@@ -448,7 +448,7 @@ def run_models(P, S, nodes=30, by="artery", G=None):
 
 # ---------------------------------------------------------------- curvature profile models (sec:method-fpca)
 
-PROFILE_SEGS = ("plad", "mlad")
+PROFILE_SEGS = ("plad", "mlad", "dlad")  # dLAD added 2026-12-07 (user: "make fpca also be on the dLAD")
 
 
 def profile_rows(C, G, seg):
@@ -541,7 +541,7 @@ def profile_fit(P, R, X, k=None, boot=helpers.BOOT):
 def profile_report(prof):
     from helpers import count
     rep = ["## Curvature profile models\n",
-           f"FPCA of the pLAD and mLAD curves (each shifted by its own mean; K = {helpers.K}); logistic GLM, base = "
+           f"FPCA of the pLAD, mLAD and dLAD curves (each shifted by its own mean; K = {helpers.K}); logistic GLM, base = "
            "intercept + six risk factors + log follow-up + the segment's average curvature (per SD), extended = base "
            "+ the K scores (per SD). The joint LR test (q = K) is the test of the model; the Wald p of each score are "
            "secondary. beta(t) with a 95% band that holds at all t together (eigenfunctions held fixed). Stability: median "

@@ -2083,8 +2083,8 @@ def main_registration():
 # ====================================================================================================
 
 DOC_PROFILES = """The curves of the curvature profile model (Methods sec:method-fpca): the pLAD and mLAD grids of the analysed cohort,
-and the dLAD grid for the extremes figures only (2026-12-07, user: "I also want distal LAD"; no dLAD model, s06
-fits only its own PROFILE_SEGS).
+and the dLAD grid (2026-12-07, user: "I also want distal LAD"; since the same day also a profile model in s06, user:
+"make fpca also be on the dLAD").
 
     python CGPS_data/thesis_final/s05_curvature_profile.py profiles [--rows DIR] [--ct-rows DIR] [--workers 8] [--out MD]
                                                           [--cohort plaque_free|plaque]
@@ -2265,8 +2265,8 @@ from mu that the component describes, and the participant's average curvature (t
 beside the mean over the segment's rows.
 
 Figures profile_extremes_LAD_<proximal|mid|distal>_pc<k> (.pdf, .png) in --out (default <OUT_DIR>/profile_extremes),
-nine by default. The dLAD (added 2026-12-07, user: "I also want distal LAD") has no model: its FPCA is fitted the
-same way on its own curves, for the figures only. The exploratory variants (other arteries and segments, --groups, --quantiles) stay in
+nine by default. The dLAD (added 2026-12-07, user: "I also want distal LAD") is fitted the same way on its own
+curves; since the same day it also has a profile model in s06. The exploratory variants (other arteries and segments, --groups, --quantiles) stay in
 figures_exploratory.py extremes, which draws with the functions here.
 """
 
