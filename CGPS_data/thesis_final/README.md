@@ -12,11 +12,11 @@ section script and keeps its options; its docstring is `DOC_<COMMAND>` in that s
 | Script | Methods section | Commands (old script) |
 |---|---|---|
 | `helpers.py` | shared | – (readers, disclosure rules, segment division, the three features, cohort and feature rows, GLM fit, FPCA) |
-| `s01_extraction.py` | `sec:method-tracer`, `sec:method-split` | `labels` (`tracer_io.py --labels`), `split` (`split_trunks.py`), `split_check`, `tracer_probe`, `lumen_probe`, `trace_origin`, `bifurcation_point` (`bifurcation_point_probe.py`) |
+| `s01_extraction.py` | `sec:method-tracer`, `sec:method-split` | `labels` (`tracer_io.py --labels`), `split` (`split_trunks.py`), `split_check`, `tracer_probe`, `lumen_probe`, `trace_origin`, `bifurcation_point` (`bifurcation_point_probe.py`), `label_counts` (new 2026-12-07) |
 | `s02_features.py` | `sec:method-features` | `angle`, `asymmetry`, `curvature` (the `--check` of `bifurcation_angle.py`, `daughter_ratio.py`, `curvature_feature.py`) |
 | `s03_reliability.py` | `sec:method-validity` | `medis` (`medis_compare.py`), `curvature_view`, `bifurcation_view`, `asymmetry_view`, `medis_figures`, `hypertension` (`hypertension_curvature.py`), `dominance` (`dominance_check.py`) |
 | `s04_statistical_model.py` | `sec:method-models` | `cohort` (`cohort_tables.py`) |
-| `s05_curvature_profile.py` | `sec:method-fpca` | `registration`, `fpca_options`, `covariates` (`curvature_covariates.py`), `profiles` (new 2026-12-06), `extremes` (moved from `figures_exploratory.py` 2026-12-07: the thesis figure) |
+| `s05_curvature_profile.py` | `sec:method-fpca` | `registration`, `fpca_options`, `covariates` (`curvature_covariates.py`), `profiles` (new 2026-12-06; pLAD, mLAD and dLAD curves, curve lengths), `extremes` (moved from `figures_exploratory.py` 2026-12-07: the thesis figure) |
 | `s06_association_prediction.py` | `sec:method-test`, `sec:method-added-value`, App. `app:secondary` | `models` (`association_models.py`) |
 | `s07_secondary_plaque.py` | `sec:method-secondary` | `baseline` (`baseline_plaque_geometry.py`), `interval` (`baseline_interval_scan.py`); the refit of the section has no code yet |
 | `figures_exploratory.py` | – (figures not in the thesis) | `extremes` (`profile_extremes_3d.py`; exploratory variants, the thesis figure is `s05 extremes`), `registration_explained`, `split_figure` (`split_example_figure.py`) |
@@ -29,7 +29,8 @@ written to `results/` by default (the `.md` reports and the figures copied down 
 Server runs, e.g.:
 
     python CGPS_data/thesis_final/s04_statistical_model.py cohort --workers 8 --rows DIR
+    python CGPS_data/thesis_final/s01_extraction.py label_counts --ct-rows DIR
     python CGPS_data/thesis_final/s05_curvature_profile.py profiles --rows PDIR --ct-rows DIR
-    python CGPS_data/thesis_final/s05_curvature_profile.py extremes --rows DIR --profiles PDIR
+    python CGPS_data/thesis_final/s05_curvature_profile.py extremes --rows DIR --profiles PDIR [--options 3]
     python CGPS_data/thesis_final/s06_association_prediction.py models --rows DIR --folds 10 --repeats 50 --profiles PDIR
     python CGPS_data/thesis_final/s03_reliability.py medis --rows DIR
