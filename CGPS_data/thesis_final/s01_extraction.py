@@ -154,6 +154,10 @@ point, the rule before 2026-11-01, ~20 mm proximal of the Medis labels). A missi
 side branch >= 15 mm long, and without one to a fixed fraction of the trunk. Where the Medis labels
 exist the landmark rule is also run, with and without branch labels, to measure its boundary error.
 
+Complete left tree (2026-12-07, helpers.left_labelled): the LAD and LCx are returned only when the tree has an LM, a
+LAD and an LCx label, so that both start at the LM bifurcation; otherwise neither (reason incomplete_left). The RCA
+is not affected. Applies to every tree split() reads, the tracer's and Medis'.
+
 Writes one row per tree, artery and segment: start and end in mm along the trunk, the rule used and
 the visual grade at BL and FU (contains IDs, stays on the server), plus split_trunks.md next to it
 with aggregates only (counts 1-4 hidden), to share.
@@ -177,6 +181,9 @@ def check_split():
     assert helpers.full_artery("LAD", ["plad", "dlad"])[1] == "a segment is missing"
     assert helpers.full_artery("CX", ["lm", "pcx", "cx"])[0] and helpers.full_artery("CX", ["pcx", "mcx", "dcx"])[0], "LCx labels"
     assert helpers.full_artery("RCA", [None, None])[1] == "no segment label"
+    assert helpers.left_labelled(["lm", "lad", "cx", "rca", None]) and helpers.left_labelled(["lm", "plad", "pcx"])
+    assert not helpers.left_labelled(["lad", "cx", "rca"]), "no LM label: no LAD or LCx"
+    assert not helpers.left_labelled(["lm", "lad", "rca"]), "no LCx label: no LAD or LCx"
     print("all checks passed")
 
 
@@ -1205,7 +1212,8 @@ participant): whether any point carries the tracer code of the LM (1), LAD (2), 
 whether each file has a root branch (helpers.tracer_ostia); which arteries split() returns; and where the LAD starts:
 at the bifurcation shared with the LCx (the LAD and LCx paths start at the same point), after an LM label without a
 shared start, or neither (no LM label and no shared start: the start is not at the bifurcation, as in the case above).
-Writes label_counts.md: participants per label, per combination of the four labels, per artery after split, and per
+Since 2026-12-07 split() returns no LAD or LCx without all three left labels (helpers.left_labelled), so the
+"Arteries after split()" and "Where the LAD starts" tables count after that rule. Writes label_counts.md: participants per label, per combination of the four labels, per artery after split, and per
 kind of LAD start by LM label (aggregates, counts 1-4 as <5).
 """
 

@@ -1376,6 +1376,15 @@ def left_main(X, lab, G, roots=None):
     return X[pl[:k]] if k else np.empty((0, 3))
 
 
+def left_labelled(lab):
+    """True when the tree has an LM, a LAD and an LCx label (2026-12-07, user: "only take the ones with all 3, LM, LAD
+    and LCx"). Without them the LM bifurcation cannot be placed and the LAD may start at the ostium and hold the LM and
+    part of the LCx (label_counts: 29 of 931 LADs of the analysed cohort, no LM label and no LCx to cut at); split()
+    then returns neither the LAD nor the LCx. The RCA does not depend on it. Decided before the outcome was linked."""
+    present = set(lab)
+    return "lm" in present and bool(present & TRUNK["LAD"]) and bool(present & TRUNK["CX"])
+
+
 def split(X, lab, G, info=None, roots=None):
     """{artery: (pm, md, end, rule, trunk points, arc length)}. Pass a dict as info to get, per artery,
     the reason code, the rule source and the landmark boundaries (with / without branch labels).
@@ -1390,6 +1399,10 @@ def split(X, lab, G, info=None, roots=None):
         except Exception as ex:  # noqa: BLE001 - recorded per artery
             paths[a], info[a] = None, {"reason": f"error:{type(ex).__name__}"}
     paths["LAD"], paths["CX"] = start_at_bifurcation(paths["LAD"], paths["CX"], lab)
+    if not left_labelled(lab):
+        for a in ("LAD", "CX"):
+            if a not in info:
+                paths[a], info[a] = None, {"reason": "incomplete_left"}
     out = {}
     for a, p in paths.items():
         if a in info:
@@ -1963,14 +1976,15 @@ def participant(pid):
     out = {"id": pid, **{f"{k}_{s}": np.nan for s in SEGS for k in ("T", "L")},
            "angle": np.nan, "asym": np.nan, "D_LAD": np.nan, "D_CX": np.nan}
     try:
-        tree, roots = tracer_tree(pid), tracer_ostia(pid)
-        arts = split(*graph(tree), roots=roots)
+        tree, roots, info = tracer_tree(pid), tracer_ostia(pid), {}
+        arts = split(*graph(tree), info=info, roots=roots)
     except Exception as ex:  # noqa: BLE001 - counted
         err = f"error:{type(ex).__name__}"
         return out | {f"reason_{a}": err for a in ARTERIES} | {"reason_angle": err, "reason_asym": err}
     for a in ARTERIES:
         if a not in arts:
-            out[f"reason_{a}"] = "artery missing"
+            out[f"reason_{a}"] = ("no LM, LAD or LCx label" if info.get(a, {}).get("reason") == "incomplete_left"
+                                  else "artery missing")
             continue
         pm, md, end, _, Y, s = arts[a]
         bounds = (0.0, pm, md, end)
