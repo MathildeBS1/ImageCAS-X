@@ -53,25 +53,33 @@ coefficient (the exposure). Logit link in both models.
   Bifurcation model (GLM, one row per participant, outcome bif_y: proximal LAD or LCx moderate or worse)
     base      intercept + 6 risk factors + log follow-up                                     8 coefficients
     extended  + angle (centred, per SD) + |a| / SD(|a|) (not centred, zero = equal diameters)  10    LR test q = 2
+  Bifurcation interaction model (main model since 2026-12-07, user: "include the signed angle times asymmetry as a
+  second main bifurcation model"; was the secondary angle x signed a of Appendix app:secondary)
+    signed    the extended bifurcation model + a / SD(a) (not centred) + angle x that term   12    LR test q = 2
+              against the extended bifurcation model; added predictive value against the base model
+  LM length model (exploratory, 2026-12-07, user; added after the corrected outcome arrived, not prespecified; code
+  only, thesis placement open). GLM, one row per participant, outcome lm_y: LM segment moderate or worse at FU
+    base      as the bifurcation base                                                        8 coefficients
+    extended  + LM length per SD (helpers.lm_length: arc length from the left ostium to O)   9     LR test q = 1
+              OR per SD with 95% CI; no added predictive value. Needs feature rows with L_LM (rerun s04 cohort).
   Curvature model (GLMM, nine segment rows per participant, person random intercept b ~ N(0, s^2))
     base      9 segment intercepts + 6 risk factors + log follow-up                          16 coefficients
     extended  + curvature T (centred and divided by its SD within each segment)              17    LR test q = 1
 Fitted by maximum likelihood: the GLM by Newton steps, the GLMM by Gauss-Hermite quadrature over b (30 nodes) with an
 analytic gradient (L-BFGS-B); the extended curvature model is refitted with twice the nodes as a check. Odds ratios
 with Wald 95% intervals (standard errors from the Hessian). The angle and |a| also get a Wald p each, secondary to the
-joint LR test and not prespecified tests, as the profile scores do (user, 2026-12-07). No segment length term (user, 2026-12-04: the landmark
+joint LR test and not prespecified tests, as the profile scores do (user, 2026-12-07); so do signed a and angle x
+signed a in the interaction model. No segment length term (user, 2026-12-04: the landmark
 segment boundaries may not match those of the visual read, so the length would carry that mismatch).
 
-Secondary analyses, in the order of the Methods table (tab:method-secondary). A main model with fewer than MIN_CELL
-events or non-events is not fitted, and neither are its secondary analyses.
+Further analyses, in the order of the Appendix table (tab:app-secondary). A main model with fewer than MIN_CELL
+events or non-events is not fitted, and neither are its further analyses.
   curvature x artery  the extended curvature model with one curvature slope per artery (19 coefficients; three ORs,
                       no test). --by segment gives one slope per segment instead (25 coefficients; supervisor
                       question of 2026-11-30, root CLAUDE.md).
   Mundlak split       the person's mean of the within-segment standardised curvatures (over the segments in the
                       model) and each segment's deviation from it replace the single curvature term (18; two ORs,
                       between and within person, no test).
-  angle x signed a    the extended bifurcation model + a / SD(a) (not centred) + angle x that term (12); two-sided
-                      LR test against the extended model, q = 2.
 
 Curvature profile models (Methods sec:method-fpca; added 2026-12-06, user: "make code that both test the components
 together and for each individual"; plan elegant-napping-eich). With --profiles (profile_grids.csv of s05 profiles),
@@ -92,19 +100,20 @@ one logistic GLM each for the pLAD and the mLAD, on the curvature-model rows of 
   standardisation and the FPCA (mean curve, K components, score SDs) refitted in each training fold with K fixed, the
   held-out curves scored on the training components (helpers.fpca_score).
 
-Model checks of the two extended main models (added 2026-11-30, user: assumptions of the covariates), reported, never
-used to change a model:
+Model checks of the extended main models and the interaction model (added 2026-11-30, user: assumptions of the
+covariates), reported, never used to change a model:
   linearity           each continuous covariate in turn gets the nonlinear term of a restricted cubic spline with
                       three knots at its 10th, 50th and 90th percentiles over the model's rows; LR test against the
                       extended model, q = 1. Covariates: the four continuous risk factors, log follow-up, and the
-                      angle and |a| (bifurcation) or curvature (curvature).
+                      angle and |a| (bifurcation; the interaction model also signed a) or curvature (curvature).
   collinearity        variance inflation factor of every non-intercept column of the extended design, 1 / (1 - R^2)
                       of its least-squares fit on all other columns (segment intercepts included).
 
 Added predictive value (Methods sec:method-added-value; added 2026-11-30, user: "update the code"), estimates only:
   10-fold cross-validation split by participant (--folds), stratified on the participant outcome (bif_y, or obstructive
   plaque in any of the nine segments), repeated 50 times with seeds 0..49 (--repeats; 0 skips it). Standardisation and
-  fits on the training folds only; the same folds for base and extended. Held-out risk: bifurcation expit(eta);
+  fits on the training folds only; the same folds for base and extended, and the interaction model compared with
+  the same base model as the bifurcation model (2026-12-07, user). Held-out risk: bifurcation expit(eta);
   curvature expit(eta + b) averaged over b ~ N(0, s^2) (40 nodes). Measures on the held-out risks of all folds
   together: C (bifurcation: all pairs of participants; curvature: pooled over the pairs of the same segment in two
   participants), calibration slope (logistic regression of y on logit risk) and intercept (logit risk as offset),
@@ -121,6 +130,11 @@ cohort's own rows (user, 2026-12-07); the study-cohort reference proposed in Met
 opens with a table of the geometry ORs per SD (extended models) and the LR tests in both cohorts side by side,
 followed by the full report of each cohort; the profile figures of the secondary cohort end in _plaque. Written as a
 skeleton while the FU outcome is mislabelled (2026-12-06): the numbers are not results.
+
+Per profile model the report also gives (2026-12-07, user: every number the thesis still had as a placeholder) the
+segment rows left out for want of a curve, by reason, with the share who developed obstructive plaque among kept and
+left out (profile_missing, tab:results-missing), and where the band of beta(t) excludes zero (band_line). Brier
+scores with four decimals.
 
 Writes association_models.md in results/: aggregates only, counts 1-4 shown as <5 (cgps_stats).
 """
@@ -165,6 +179,23 @@ def bif_design(B, model, ref=None):
         X["signed a (per SD)"] = a
         X["angle x signed a"] = angle * a
     return X.to_numpy(float), list(X.columns)
+
+
+def lm_design(L, model, ref=None):
+    """(X, names) of the LM length model (exploratory, 2026-12-07, user; not prespecified): 'base' as the bifurcation
+    base, 'extended' adds the LM length per SD."""
+    ref = L if ref is None else ref
+    X = pd.concat([pd.Series(1.0, index=L.index, name="intercept"), risk_columns(L, ref)], axis=1)
+    if model == "extended":
+        X["LM length (per SD)"] = (L["L_LM"] - ref["L_LM"].mean()) / ref["L_LM"].std()
+    return X.to_numpy(float), list(X.columns)
+
+
+def lm_rows(P):
+    """Participants of the LM length model: analysed, LM length and LM outcome known, risk factors complete,
+    follow-up > 0."""
+    A = P[P["status"] == "analysed"]
+    return A[A["L_LM"].notna() & A["lm_y"].notna() & A["risk_ok"].astype(bool) & (A["years"] > 0)]
 
 
 def curv_design(C, P, model, ref=None):
@@ -252,6 +283,9 @@ def wald_se(fit, h=1e-5):
 
 LINEARITY = {"bifurcation": ("age (per SD)", "systolic blood pressure (per SD)", "total cholesterol (per SD)",
                              "HDL cholesterol (per SD)", "log follow-up", "angle (per SD)", "|a| (per SD)"),
+             "signed": ("age (per SD)", "systolic blood pressure (per SD)", "total cholesterol (per SD)",
+                        "HDL cholesterol (per SD)", "log follow-up", "angle (per SD)", "|a| (per SD)",
+                        "signed a (per SD)"),
              "curvature": ("age (per SD)", "systolic blood pressure (per SD)", "total cholesterol (per SD)",
                            "HDL cholesterol (per SD)", "log follow-up", "curvature (per SD)")}
 
@@ -278,10 +312,11 @@ def vif(X, names):
     return out
 
 
-def model_checks(fit, y, ids=None, nodes=30):
-    """Spline LR test (q = 1) per continuous covariate and the VIFs of the extended main model `fit`."""
+def model_checks(fit, y, ids=None, nodes=30, kind=None):
+    """Spline LR test (q = 1) per continuous covariate and the VIFs of the extended main model `fit` (kind: the key of
+    LINEARITY; default curvature with ids, else bifurcation)."""
     X, names = fit["X"], fit["names"]
-    kind = "curvature" if ids is not None else "bifurcation"
+    kind = kind or ("curvature" if ids is not None else "bifurcation")
     lin = {}
     for nm in LINEARITY[kind]:
         h = rcs_term(X[:, names.index(nm)])
@@ -316,6 +351,11 @@ def analysis_rows(P, S):
 def fit_bif(B, outcome, model):
     X, names = bif_design(B, model)
     return helpers.fit_glm(X, B[outcome].to_numpy(float)) | {"names": names, "X": X}
+
+
+def fit_lm(L, model):
+    X, names = lm_design(L, model)
+    return helpers.fit_glm(X, L["lm_y"].to_numpy(float)) | {"names": names, "X": X}
 
 
 def fit_curv(C, P, outcome, model, nodes):
@@ -354,12 +394,20 @@ def run_models(P, S, nodes=30, by="artery", G=None):
         f = out["fits"]["main bifurcation"]
         out["checks"]["bifurcation"] = model_checks(f["extended"], B["bif_y"].to_numpy(float))
         f["signed"] = fit_bif(B, "bif_y", "signed")
-        out["tests"]["angle x signed a"] = (*helpers.lr_test(f["extended"], f["signed"], 2), 2)
+        out["tests"]["main bifurcation interaction"] = (*helpers.lr_test(f["extended"], f["signed"], 2), 2)
+        out["checks"]["signed"] = model_checks(f["signed"], B["bif_y"].to_numpy(float), kind="signed")
+    L = lm_rows(P)
+    out["n"]["LM length"] = (len(L), int(L["lm_y"].sum()))
+    if enough(L["lm_y"].to_numpy()):
+        f = {m: fit_lm(L, m) for m in ("base", "extended")}
+        out["fits"]["LM length"] = f
+        out["tests"]["LM length (exploratory)"] = (*helpers.lr_test(f["base"], f["extended"], 1), 1)
     if G is not None:
         out["profile"] = {}
         for seg in PROFILE_SEGS:
             R, X = profile_rows(C, G, seg)
             out["profile"][seg] = res = profile_fit(P, R, X) if len(R) else {"n": (0, 0)}
+            res["missing"] = profile_missing(S, P, G, seg)
             if "test" in res:
                 out["tests"][f"profile {seg}"] = res["test"]
     return out
@@ -376,6 +424,44 @@ def profile_rows(C, G, seg):
     g = G[G["seg"] == seg].drop_duplicates("id").set_index("id")
     R = C[(C["seg"] == seg) & C["id"].isin(g.index)].reset_index(drop=True)
     return R, g.loc[R["id"], [f"g{j}" for j in range(helpers.GRID_N)]].to_numpy(float)
+
+
+def profile_missing(S, P, G, seg):
+    """The profile rows of tab:results-missing for segment seg: of the segment rows with a graded outcome, the risk
+    factors and follow-up > 0, those kept (curvature and a curve in G, as profile_rows) and those left out, by reason.
+    {"left out": n, "kept": share, "left out share": share, "reasons": {reason: n}}, shares as s04 share."""
+    from s04_statistical_model import share
+    base = S[(S["seg"] == seg) & S["y"].notna() & S["risk_ok"].astype(bool)]
+    base = base[base["id"].map(P["years"]) > 0]
+    kept = base["T"].notna() & base["id"].isin(set(G.loc[G["seg"] == seg, "id"]))
+    left = base[~kept]
+    why = pd.Series(np.where(left["T"].isna(), "no curvature in the segment",
+                             f"under {helpers.MIN_LENGTH:.0f} mm or fewer than {helpers.MIN_POINTS} profile points"))
+    return {"left out": len(left), "kept": share(base.loc[kept, "y"]), "left out share": share(left["y"]),
+            "reasons": why.value_counts().to_dict()}
+
+
+def band_regions(beta, lo, hi):
+    """[(above or below zero, t from, t to)]: the stretches of the grid where the band of beta(t) excludes zero."""
+    t = np.linspace(0, 1, len(beta))
+    side = np.where(lo > 0, 1, np.where(hi < 0, -1, 0))
+    out, j = [], 0
+    while j < len(t):
+        k = j
+        while k + 1 < len(t) and side[k + 1] == side[j]:
+            k += 1
+        if side[j]:
+            out.append(("above zero" if side[j] > 0 else "below zero", t[j], t[k]))
+        j = k + 1
+    return out
+
+
+def band_line(r):
+    regions = band_regions(r["beta"], *r["band"])
+    if not regions:
+        return "beta(t): the band contains zero along the whole segment."
+    return ("beta(t): the band lies " + "; ".join(f"{s} for t {a:.2f} to {b:.2f}" for s, a, b in regions)
+            + ", and contains zero elsewhere.")
 
 
 def profile_beta(V, lam, psi, cov):
@@ -432,6 +518,13 @@ def profile_report(prof):
         n, ev = r["n"]
         rep.append(f"### {helpers.SEG_LABEL[seg]}\n\nParticipants {count(n)}, developed obstructive plaque in the "
                    f"segment {count(ev)}.\n")
+        if "missing" in r:
+            m = r["missing"]
+            rep.append("Left out of the model (tab:results-missing): segment rows with a graded outcome, the risk "
+                       "factors and follow-up > 0 but no curve; developed obstructive plaque in the segment, % (k/n).\n")
+            rep += helpers.md_table(["", "n left out", "kept", "left out"],
+                                    [("no curve", count(m["left out"]), m["kept"], m["left out share"])]
+                                    + [(f"  {k}", count(v), "", "") for k, v in m["reasons"].items()])
         if "test" not in r:
             rep.append(f"Not fitted: fewer than {helpers.MIN_CELL} events or non-events.\n")
             continue
@@ -443,6 +536,7 @@ def profile_report(prof):
                                   "-" if st is None else ("yes" if st[j] >= helpers.STABLE else "no"),
                                   helpers.or_ci(r["psi"][j], r["se"][j]), f"{r['wald_p'][j]:.3g}")
                                  for j in range(len(r["psi"]))])
+        rep.append(band_line(r) + "\n")
     return rep
 
 
@@ -559,9 +653,11 @@ def cross_validate(C, P, B, folds=10, repeats=50, nodes=30, start=None):
     """Held-out risks of the base and the extended model of both models by `folds`-fold cross-validation split by
     participant (stratified on the model's participant outcome: bif_y, or obstructive plaque in any of the nine segments),
     repeated with seeds 0..repeats-1. Everything is standardised and fitted on the training folds; the same folds
-    serve base and extended. Returns the measures per repeat."""
+    serve base and extended. The bifurcation interaction model is the extended model of "bifurcation interaction",
+    with the bifurcation base model (same folds) as its base. Returns the measures per repeat."""
     start = start or {}
     res = {nm: {m: [] for m in ("base", "extended")} for nm in ("bifurcation", "curvature")}
+    res["bifurcation interaction"] = {"base": res["bifurcation"]["base"], "extended": []}
     yb = B["bif_y"].to_numpy(float)
     yc, seg = C["y"].to_numpy(float), C["seg"].to_numpy()
     yp = C.groupby("id")["y"].max()
@@ -569,18 +665,23 @@ def cross_validate(C, P, B, folds=10, repeats=50, nodes=30, start=None):
         rng = np.random.default_rng(r)
         fb = person_folds(B["bif_y"], folds, rng).reindex(B.index).to_numpy()
         fc = C["id"].map(person_folds(yp, folds, rng)).to_numpy()
-        for m in ("base", "extended"):
+        for m in ("base", "extended", "signed"):
             pb, pc = np.empty(len(B)), np.empty(len(C))
             for k in range(folds):
                 tr, te = fb != k, fb == k
                 Xtr, _ = bif_design(B[tr], m)
                 Xte, _ = bif_design(B[te], m, ref=B[tr])
                 pb[te] = expit(Xte @ helpers.fit_glm(Xtr, yb[tr])["beta"])
+                if m == "signed":
+                    continue
                 tr, te = fc != k, fc == k
                 Xtr, _ = curv_design(C[tr], P, m)
                 Xte, _ = curv_design(C[te], P, m, ref=C[tr])
                 f = fit_glmm(Xtr, yc[tr], C["id"].to_numpy()[tr], nodes, theta0=start.get(m), se=False)
                 pc[te] = marginal_risk(Xte, f["beta"], f["sigma"])
+            if m == "signed":
+                res["bifurcation interaction"]["extended"].append(measures(yb, pb))
+                continue
             res["bifurcation"][m].append(measures(yb, pb))
             res["curvature"][m].append(measures(yc, pc, seg))
     return res
@@ -622,7 +723,8 @@ def cv_table(res):
             rows.append(f"| {key} | not scored (no event or no non-event) | | |")
             continue
         d = e - b
-        rows.append(f"| {key} | {np.nanmean(b):.3f} | {np.nanmean(e):.3f} | {np.nanmean(d):+.4f} |")
+        nd = 4 if key == "Brier score" else 3  # the Brier score differs between base and extended in the 4th decimal
+        rows.append(f"| {key} | {np.nanmean(b):.{nd}f} | {np.nanmean(e):.{nd}f} | {np.nanmean(d):+.4f} |")
     return rows
 
 
@@ -692,20 +794,28 @@ def report(out, S, script=None, title="Association models (Methods §Statistical
         rep.append("\n" + test_line(f"{nm.capitalize()} model, extended vs base", tests[key]) + "\n")
         if nm == "bifurcation":
             rep.append(wald_line(fits[key]["extended"], ("angle (per SD)", "|a| (per SD)")) + "\n")
+            rep.append("### Bifurcation interaction model (angle x signed a)\n")
+            f = fits[key]
+            rep += coef_table({"extended": f["extended"], "interaction": f["signed"]})
+            rep.append("\n" + test_line("Bifurcation interaction model, against the extended bifurcation model",
+                                        tests["main bifurcation interaction"]) + "\n")
+            rep.append(wald_line(f["signed"], ("angle (per SD)", "|a| (per SD)", "signed a (per SD)",
+                                               "angle x signed a")) + "\n")
     if "nodes" in out["checks"]:
         k1, k2, db, ds, dl = out["checks"]["nodes"]
         rep.append(f"Quadrature check, extended curvature model, {k1} vs {k2} nodes: max |Δβ| {db:.1e}, |Δs| {ds:.1e}, "
                    f"|Δ log-lik| {dl:.1e}.\n")
 
-    rep += ["## Model checks of the extended main models\n",
+    rep += ["## Model checks of the extended main models and the interaction model\n",
             "Linearity: nonlinear term of a restricted cubic spline (knots at the 10th, 50th and 90th percentiles) "
             "added to one continuous covariate at a time, LR test against the extended model (q = 1). "
             "Collinearity: variance inflation factor (VIF).\n"]
-    for nm in ("bifurcation", "curvature"):
+    for nm, lab in (("bifurcation", "Bifurcation model"), ("signed", "Bifurcation interaction model"),
+                    ("curvature", "Curvature model")):
         if nm not in out["checks"]:
             continue
         chk = out["checks"][nm]
-        rep += [f"### {nm.capitalize()} model\n", "| covariate | spline LR (q = 1) | p | converged | VIF |",
+        rep += [f"### {lab}\n", "| covariate | spline LR (q = 1) | p | converged | VIF |",
                 "|---|---|---|---|---|"]
         for term, v in chk["vif"].items():
             lin = chk["linearity"].get(term, "-")
@@ -714,6 +824,18 @@ def report(out, S, script=None, title="Association models (Methods §Statistical
             rep.append(f"| {term} | {cells} | {v:.2f} |")
         rep.append("")
 
+    rep.append("## Exploratory: LM length model\n")
+    nl, el = out["n"]["LM length"]
+    rep.append("Added on 2026-12-07 after the corrected outcome arrived (not prespecified). Outcome: obstructive "
+               "plaque in the LM segment at follow-up (moderate or worse); base as the bifurcation base, extended + LM "
+               f"length per SD (arc length from the left ostium to O). Participants {count(nl)}, LM events "
+               f"{count(el)}.\n")
+    if "LM length" in fits:
+        rep += coef_table(fits["LM length"])
+        rep.append("\n" + test_line("LM length model, extended vs base (exploratory)",
+                                     tests["LM length (exploratory)"]) + "\n")
+    else:
+        rep.append(f"Not fitted: fewer than {MIN_CELL} events or non-events.\n")
     rep.append("## Secondary: curvature by artery\n")
     rep += (coef_table(fits["curvature x artery"]) + ["\nEstimates only, no test.\n"] if "curvature x artery" in fits
             else ["Not fitted (no main curvature model).\n"])
@@ -721,14 +843,6 @@ def report(out, S, script=None, title="Association models (Methods §Statistical
     rep += (coef_table(fits["Mundlak split"]) + ["\nBetween- and within-participant odds ratios; estimates only, no "
                                                  "test.\n"] if "Mundlak split" in fits
             else ["Not fitted (no main curvature model).\n"])
-    rep.append("## Secondary: angle x signed asymmetry\n")
-    if "angle x signed a" in tests:
-        f = fits["main bifurcation"]
-        rep += coef_table({"extended": f["extended"], "signed": f["signed"]})
-        rep.append("\n" + test_line("Angle x signed a, against the extended model (two-sided)",
-                                    tests["angle x signed a"]) + "\n")
-    else:
-        rep.append("Not fitted (no main bifurcation model).\n")
     rep += profile_report(out["profile"]) if "profile" in out else \
         ["## Curvature profile models\n", "Not fitted: no curves given (--profiles).\n"]
     if "cv" in out:
@@ -743,6 +857,10 @@ def report(out, S, script=None, title="Association models (Methods §Statistical
         if "bifurcation" in out["cv"]:
             rep += ["### Bifurcation model\n", "Risk per participant; C over all pairs of participants.\n"]
             rep += cv_table(out["cv"]["bifurcation"])
+        if "bifurcation interaction" in out["cv"]:
+            rep += ["\n### Bifurcation interaction model\n", "Against the base model of the bifurcation model (same "
+                    "folds); risk per participant; C over all pairs of participants.\n"]
+            rep += cv_table(out["cv"]["bifurcation interaction"])
         if "curvature" in out["cv"]:
             rep += ["\n### Curvature model\n",
                     "Risk per segment, averaged over the random intercept (the held-out participant's is unknown). C "
@@ -772,6 +890,14 @@ def geometry_ors(out):
             if f is not None:
                 j = f["names"].index(term)
                 cells[(nm, term)] = helpers.or_ci(f["beta"][j], f["se"][j])
+        f = out["fits"].get(f"main {nm}", {}).get("signed")
+        for term in ("angle (per SD)", "|a| (per SD)", "signed a (per SD)", "angle x signed a") if f else ():
+            j = f["names"].index(term)
+            cells[("bifurcation interaction", term)] = helpers.or_ci(f["beta"][j], f["se"][j])
+    f = out["fits"].get("LM length", {}).get("extended")
+    if f is not None:
+        j = f["names"].index("LM length (per SD)")
+        cells[("LM length (exploratory)", "LM length (per SD)")] = helpers.or_ci(f["beta"][j], f["se"][j])
     for seg, r in out.get("profile", {}).items():
         for j in range(len(r.get("psi", ()))):
             cells[(f"{helpers.SEG_LABEL[seg]} profile", f"score {j + 1} (per SD)")] = helpers.or_ci(r["psi"][j], r["se"][j])
@@ -804,8 +930,7 @@ def combined_report(parts, script=None):
     """One markdown report of both cohorts: the side-by-side table, then each cohort's full report one level down.
     parts: {which: (run_models output with its cv, curvature rows)}."""
     rep = ["# Association models and added predictive value, both cohorts\n",
-           "Skeleton (2026-12-07): the FU outcome is known to be mislabelled (2026-12-06), so no number here is a "
-           "result.\n"]
+           "On Kit's corrected sheets of 2026-12-07 (helpers.BL_PATH, FU_PATH).\n"]
     rep += comparison({w: o for w, (o, _) in parts.items()})
     for w, (o, curv) in parts.items():
         text = report(o, curv, script, COHORT_TITLE[w])
@@ -854,6 +979,9 @@ def check_models():
     assert counts == {"base": 16, "extended": 17, "artery": 19, "segment": 25, "mundlak": 18}, counts
     counts = {m: len(bif_design(B, m)[1]) for m in ("base", "extended", "signed")}
     assert counts == {"base": 8, "extended": 10, "signed": 12}, counts
+    L = lm_rows(P)
+    assert [len(lm_design(L, m)[1]) for m in ("base", "extended")] == [8, 9]
+    assert L["lm_y"].sum() >= 5 and set(L.index[L["lm_y"] == 1]) <= {str(i) for i in range(14, 201, 14)}
     Xb, nb = bif_design(B, "extended")
     assert (Xb[:, nb.index("|a| (per SD)")] >= 0).all(), "|a| is not centred"
     Xm, nm = curv_design(C, P, "mundlak")
@@ -880,20 +1008,26 @@ def check_models():
     out = run_models(P, S, nodes=10)
     assert set(out["checks"]["bifurcation"]["linearity"]) == set(LINEARITY["bifurcation"])
     assert set(out["checks"]["curvature"]["linearity"]) == set(LINEARITY["curvature"])
+    assert set(out["checks"]["signed"]["linearity"]) == set(LINEARITY["signed"])
+    assert "angle x signed a" in out["checks"]["signed"]["vif"]
+    assert out["tests"]["main bifurcation interaction"][2] == 2
     with np.errstate(over="ignore"):  # separated segments in the tiny synthetic cohort
         out["cv"] = cross_validate(C, P, B, folds=3, repeats=2, nodes=10)
         out["cv folds"] = (3, 2)
         assert all(len(v) == 2 for d in out["cv"].values() for v in d.values())
+        assert out["cv"]["bifurcation interaction"]["base"] is out["cv"]["bifurcation"]["base"], "same base"
         text = report(out, C)
     for sec in ("## Main models", "## Secondary: curvature by artery",
-                "## Secondary: Mundlak split", "## Secondary: angle x signed asymmetry", "Bifurcation model, extended",
+                "## Secondary: Mundlak split", "### Bifurcation interaction model (angle x signed a)",
+                "Bifurcation model, extended", "### Bifurcation interaction model\n",
                 "## Model checks of the extended main models", "## Added predictive value (cross-validation)",
-                "Wald p per feature"):
+                "Wald p per feature", "## Exploratory: LM length model", "LM length model, extended vs base"):
         assert sec in text, sec
     out2 = run_models(P, S, nodes=10)
     both = combined_report({"plaque_free": (out, C), "plaque": (out2, C)})
     for sec in ("## Both cohorts side by side", "### Main models", "| bifurcation | angle (per SD) |",
-                "| curvature | curvature (per SD) |", "| main curvature | LR test |", COHORT_TITLE["plaque"]):
+                "| curvature | curvature (per SD) |", "| main curvature | LR test |", COHORT_TITLE["plaque"],
+                "| bifurcation interaction | angle x signed a |", "| main bifurcation interaction | LR test |"):
         assert sec in both, sec
     assert "\n# " not in both.split("\n", 1)[1], "only the report title at level one"
     check_profile_models(rng, P, C)
@@ -940,9 +1074,29 @@ def check_profile_models(rng, P, C):
     Cb, Ce = (np.mean([d["C"] for d in cv[m]]) for m in ("base", "extended"))
     assert len(cv["base"]) == 2 and Ce > Cb + 0.05, (Cb, Ce)  # the outcome depends on the shape only
     print(f"profile cross-validation: C base {Cb:.3f}, extended {Ce:.3f}")
+    b = np.zeros(10)
+    assert band_regions(b, b - 1, b + 1) == [], "band around zero everywhere"
+    lo = np.r_[np.full(3, 0.5), np.full(4, -1.0), np.full(3, -2.0)]
+    hi = np.r_[np.full(3, 1.0), np.full(4, 1.0), np.full(3, -0.5)]
+    reg = band_regions(b, lo, hi)
+    assert [s for s, _, _ in reg] == ["above zero", "below zero"], reg
+    assert np.allclose([(a, c) for _, a, c in reg], [(0.0, 2 / 9), (7 / 9, 1.0)]), reg
+    assert "contains zero along the whole segment" in band_line({"beta": b, "band": (b - 1, b + 1)})
+
+    Sm = pd.DataFrame({"id": [str(i) for i in range(8)], "seg": "plad", "risk_ok": True,
+                       "T": [1.0, 1, 1, 1, np.nan, np.nan, 1, 1], "y": [1.0, 0, 0, 0, 1, 0, 1, np.nan]})
+    Pm = pd.DataFrame({"years": 10.0}, index=Sm["id"])
+    Gm = pd.DataFrame({"id": ["0", "1", "2", "3", "7"], "seg": "plad"})
+    m = profile_missing(Sm, Pm, Gm, "plad")  # 4 and 5 without curvature, 6 without a curve, 7 without an outcome
+    assert m["left out"] == 3 and m["reasons"] == {"no curvature in the segment": 2,
+        f"under {helpers.MIN_LENGTH:.0f} mm or fewer than {helpers.MIN_POINTS} profile points": 1}, m
+    assert m["left out share"] == "" and m["kept"] == "", "fewer than MIN_CELL rows: no share"
+
+    r["missing"] = m
     prof = {"plad": r, "mlad": {"n": (3, 1)}}
     text = "\n".join(profile_report(prof))
     assert "Wald p" in text and "Not fitted" in text and "stable" in text
+    assert "beta(t): the band" in text and "no curvature in the segment" in text
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         assert len(plot_profiles(prof, d)) == 1

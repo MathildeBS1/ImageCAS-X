@@ -1387,6 +1387,19 @@ def left_labelled(lab):
     return "lm" in present and bool(present & TRUNK["LAD"]) and bool(present & TRUNK["CX"])
 
 
+def lm_length(X, lab, G, roots=None):
+    """(LM length in mm, reason): arc length of the left main from the left ostium down to O (left_main).
+    Exploratory (2026-12-07, user: "an association model that measures the length of the LM", outcome obstructive
+    plaque in the LM segment; added after the corrected outcome arrived, not prespecified). Missing without an LM,
+    LAD and LCx label (as the angle) or without a shared start of the LAD and LCx paths."""
+    if not left_labelled(lab):
+        return np.nan, "no LM, LAD or LCx label"
+    pts = left_main(X, lab, G, roots)
+    if len(pts) < 2:
+        return np.nan, "no shared start of the LAD and LCx"
+    return float(np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()), "ok"
+
+
 def split(X, lab, G, info=None, roots=None):
     """{artery: (pm, md, end, rule, trunk points, arc length)}. Pass a dict as info to get, per artery,
     the reason code, the rule source and the landmark boundaries (with / without branch labels).
@@ -1973,16 +1986,23 @@ MODERATE = 3
 
 def participant(pid):
     """Feature row of one participant: curvature T_<seg> (1/mm) and length L_<seg> (mm) of the nine segments, the
-    angle, a, D_LAD and D_CX, and the reason behind every missing value. One task of the pool."""
+    angle, a, D_LAD and D_CX, the LM length L_LM (mm, exploratory), and the reason behind every missing value. One
+    task of the pool."""
 
     out = {"id": pid, **{f"{k}_{s}": np.nan for s in SEGS for k in ("T", "L")},
-           "angle": np.nan, "asym": np.nan, "D_LAD": np.nan, "D_CX": np.nan}
+           "angle": np.nan, "asym": np.nan, "D_LAD": np.nan, "D_CX": np.nan, "L_LM": np.nan}
     try:
         tree, roots, info = tracer_tree(pid), tracer_ostia(pid), {}
-        arts = split(*graph(tree), info=info, roots=roots)
+        X, lab, G = graph(tree)
+        arts = split(X, lab, G, info=info, roots=roots)
     except Exception as ex:  # noqa: BLE001 - counted
         err = f"error:{type(ex).__name__}"
-        return out | {f"reason_{a}": err for a in ARTERIES} | {"reason_angle": err, "reason_asym": err}
+        return out | {f"reason_{a}": err for a in ARTERIES} | {"reason_angle": err, "reason_asym": err,
+                                                              "reason_lm": err}
+    try:
+        out["L_LM"], out["reason_lm"] = lm_length(X, lab, G, roots)
+    except Exception as ex:  # noqa: BLE001 - counted
+        out["reason_lm"] = f"error:{type(ex).__name__}"
     for a in ARTERIES:
         if a not in arts:
             out[f"reason_{a}"] = ("no LM, LAD or LCx label" if info.get(a, {}).get("reason") == "incomplete_left"
@@ -2077,8 +2097,9 @@ def cohort(bl, fu, have, F, which="plaque_free"):
     P["bif_any"] = (R[list(BIF_SEGS)] >= MODERATE).any(axis=1).astype(float).where(~bad)  # location table: in either
     for s in SEGS:
         P[f"y_{s}"] = (R[s] >= MODERATE).astype(float).where(R[s].notna() & ~bad)
+    P["lm_y"] = (R["lm"] >= MODERATE).astype(float).where(R["lm"].notna() & ~bad)  # LM length model (exploratory)
 
-    feats = [f"{k}_{s}" for s in SEGS for k in ("T", "L")] + ["angle", "asym", "D_LAD", "D_CX"]
+    feats = [f"{k}_{s}" for s in SEGS for k in ("T", "L")] + ["angle", "asym", "D_LAD", "D_CX", "L_LM"]
     F = F.reindex(columns=list(dict.fromkeys(["id", *feats, *F.columns])))  # all columns, also with no rows yet (run)
     F["id"] = F["id"].astype(str)
     P = P.join(F.set_index("id"), how="left")
@@ -2164,10 +2185,11 @@ def synthetic(seed=0, n=120):
     fu.loc[fu["study_id"] == 23, "ct_cag_plad_stenosis"] = "mild"  # plaque, not obstructive
     fu.loc[fu["study_id"] == 27, "ct_cag_mcx_stenosis"] = "minimal"
     fu.loc[fu["study_id"] == 11, "ct_cag_plad_stenosis"] = "uneval_motion"  # no bifurcation outcome
+    fu.loc[fu["study_id"] % 14 == 0, "ct_cag_lm_stenosis"] = "moderate"  # LM outcome; these already developed plaque
     have = {str(i) for i in ids if i not in (5, 6)}  # 5 and 6 without tracer files
     F = pd.DataFrame({"id": [str(i) for i in ids], "angle": rng.normal(75, 24, n), "asym": rng.normal(0, 0.2, n),
                       **{f"T_{s}": rng.normal(0.06, 0.02, n) for s in SEGS},
-                      **{f"L_{s}": 20.0 for s in SEGS},
+                      **{f"L_{s}": 20.0 for s in SEGS}, "L_LM": rng.normal(10, 4, n).clip(2),
                       "reason_angle": "ok", "reason_asym": "ok", **{f"reason_{a}": "ok" for a in ARTERIES}})
     F.loc[F["id"].isin(["13", "15", "17"]), ["asym", "reason_asym"]] = [np.nan, "a cut without a cross-section"]
     F.loc[F["id"] == "19", ["angle", "reason_angle"]] = [np.nan, "no LM label"]
