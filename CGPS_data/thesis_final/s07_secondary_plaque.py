@@ -1,4 +1,4 @@
-"""Participants with Plaque at Baseline (sec:method-secondary): the exploratory baseline comparisons (the refit of sec:method-secondary has no code yet).
+"""Participants with Plaque at Baseline (sec:method-secondary): the exploratory baseline comparisons (the refit of sec:method-secondary is s06_association_prediction.py models --rows-plaque, 2026-12-07).
 
     python CGPS_data/thesis_final/s07_secondary_plaque.py <command> [options]   # see <command> --help
     python CGPS_data/thesis_final/s07_secondary_plaque.py --check               # every check of this section, no data

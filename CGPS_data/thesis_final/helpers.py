@@ -2032,12 +2032,26 @@ def ranks(df, segs):
                              else np.nan) for s in segs}, index=df.index).astype(float)
 
 
-def cohort(bl, fu, have, F):
-    """(flow, person table P of the plaque-free cohort, segment table S of the analysed cohort). bl and fu are
-    indexed by id (by_id), have is the set of ids with tracer files, F the feature rows (participant)."""
+COHORTS = {"plaque_free": "plaque-free at baseline",
+           "plaque": "plaque at baseline, no segment moderate or worse"}
+
+
+def cohort(bl, fu, have, F, which="plaque_free"):
+    """(flow, person table P of the cohort, segment table S of the analysed cohort). bl and fu are indexed by id
+    (by_id), have is the set of ids with tracer files, F the feature rows (participant). which: the plaque-free
+    cohort of the main models, or "plaque" (2026-12-07, user; sec:method-secondary): BL ct_cag_sis > 0 and no BL
+    segment graded moderate or worse (an ungraded BL segment does not exclude). Everything after the baseline
+    selection is the same for both."""
 
     clean = (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0)
-    P = pd.DataFrame(index=bl.index[clean])
+    if which == "plaque_free":
+        keep = clean
+    elif which == "plaque":
+        obstructive = (ranks(bl, SEGMENTS) >= MODERATE).any(axis=1)
+        keep = (num(bl["ct_cag_sis"]) > 0) & ~obstructive
+    else:
+        raise ValueError(which)
+    P = pd.DataFrame(index=bl.index[keep])
     fu_c = fu.reindex(P.index)
     bad = pd.Series(False, index=P.index)
     for c in FU_QUALITY:
@@ -2073,8 +2087,12 @@ def cohort(bl, fu, have, F):
 
     flow = Counter()
     flow["BL participants"] = len(bl)
-    flow["plaque at baseline"] = int((~clean).sum())
-    flow["plaque-free at baseline"] = len(P)
+    if which == "plaque_free":
+        flow["plaque at baseline"] = int((~clean).sum())
+    else:
+        flow["plaque-free at baseline"] = int(clean.sum())
+        flow["plaque at baseline, a segment moderate or worse"] = int((~clean & ~keep).sum())
+    flow[COHORTS[which]] = len(P)
     flow["follow-up image quality too low (or no FU row)"] = int(bad.sum())
     flow["follow-up scan gradable"] = int((~bad).sum())
     flow["no tracer centerlines"] = int((P["status"] == "no_tracer").sum())

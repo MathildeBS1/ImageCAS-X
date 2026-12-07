@@ -83,15 +83,16 @@ def med_iqr(x, nd=1):
     return f"{m:.{nd}f} ({q1:.{nd}f} to {q3:.{nd}f})"
 
 
-def report(flow, P, S):
+def report(flow, P, S, which="plaque_free"):
     from helpers import MIN_CELL, count
 
     A = P[P["status"] == "analysed"]
     R = A[A["risk_ok"]]  # the analysed cohort of the thesis text (user, 2026-11-26): A with all risk factors and follow-up
     curv, bif = helpers.models(P, S)
     dev = R[R["developed"] == 1]
-    L = ["# Study cohort: every number of sec:results-cohort (cohort_tables.py)\n",
-         ("Plaque-free baseline; FU whole-scan quality flag; pruned BL tracer files; complete cases in both models. "
+    L = ["# Study cohort: every number of sec:results-cohort (cohort_tables.py)\n" if which == "plaque_free" else
+         f"# Secondary cohort ({helpers.COHORTS[which]}): the cohort tables (sec:method-secondary)\n",
+         (f"{helpers.COHORTS[which].capitalize()}; FU whole-scan quality flag; pruned BL tracer files; complete cases in both models. "
           f"Counts 1-4 shown as <5 with their percentage kept; means from {MIN_CELL} values. Rules in the script header.\n")]
 
     # 1 flow
@@ -189,12 +190,12 @@ def report(flow, P, S):
     return "\n".join(L)
 
 
-def run(limit=None, workers=1):
-    """(bl, fu, have, F): the sheets, the tracer ids and the feature rows of the plaque-free participants with tracer
-    files that pass the image-quality rule."""
+def run(limit=None, workers=1, which="plaque_free"):
+    """(bl, fu, have, F): the sheets, the tracer ids and the feature rows of the participants of the cohort (which)
+    with tracer files that pass the image-quality rule."""
     bl, fu = helpers.cohort_sheets()
     have = helpers.tracer_ids()
-    _, P, _ = helpers.cohort(bl, fu, have, pd.DataFrame({"id": []}))
+    _, P, _ = helpers.cohort(bl, fu, have, pd.DataFrame({"id": []}), which)
     ids = sorted(P.index[P["status"] == "analysed"], key=int)[:limit]
     return bl, fu, have, helpers.features(ids, workers)
 
@@ -240,6 +241,13 @@ def check_cohort():
         save_rows(have, F, tmp)
         have2, F2 = helpers.load_rows(tmp)
         assert have2 == have and report(*helpers.cohort(bl, fu, have2, F2)) == text, "rows round trip"
+    for i in (101, 102, 103):  # plaque at baseline, two of them moderate or worse in a segment
+        bl.loc[str(i), "ct_cag_plad_stenosis"] = "moderate" if i < 103 else "mild"
+    flow2, P2, S2 = helpers.cohort(bl, fu, have, F, "plaque")
+    assert flow2["plaque-free at baseline"] == 100 and flow2["plaque at baseline, a segment moderate or worse"] == 2
+    assert flow2[helpers.COHORTS["plaque"]] == 18 and set(P2.index) == {str(i) for i in range(103, 121)}, flow2
+    assert helpers.cohort(bl, fu, have, F)[0] == flow, "default cohort unchanged by BL grades"
+    assert "Secondary cohort" in report(flow2, P2, S2, "plaque")
     print("cohort_tables: all checks passed")
 
 
@@ -247,7 +255,9 @@ def main_cohort():
     ap = argparse.ArgumentParser(description=DOC_COHORT, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="run the synthetic checks")
     ap.add_argument("--limit", type=int, default=None, help="only the first N participants")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "cohort_tables.md"))
+    ap.add_argument("--out", default=None, help="default results/cohort_tables.md (_plaque.md for --cohort plaque)")
+    ap.add_argument("--cohort", choices=tuple(helpers.COHORTS), default="plaque_free",
+                    help="plaque-free cohort (main models) or plaque at baseline (sec:method-secondary)")
     ap.add_argument("--rows", default=None, help="folder for the saved feature rows")
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="parallel participants (1: no pool)")
     ap.add_argument("--from-rows", action="store_true", help="report from the feature rows of an earlier run")
@@ -257,17 +267,19 @@ def main_cohort():
         return
     from helpers import OUT_DIR
 
-    rows = Path(args.rows or Path(OUT_DIR) / "cohort_tables")
+    suffix = "" if args.cohort == "plaque_free" else f"_{args.cohort}"
+    rows = Path(args.rows or Path(OUT_DIR) / f"cohort_tables{suffix}")
+    out = args.out or str(Path(__file__).resolve().parent / "results" / f"cohort_tables{suffix}.md")
     if args.from_rows:
         bl, fu = helpers.cohort_sheets()
         have, F = helpers.load_rows(rows)
     else:
-        bl, fu, have, F = run(args.limit, args.workers)
+        bl, fu, have, F = run(args.limit, args.workers, args.cohort)
         save_rows(have, F, rows)
-    text = report(*helpers.cohort(bl, fu, have, F))
-    Path(args.out).write_text(text, encoding="utf-8")
+    text = report(*helpers.cohort(bl, fu, have, F, args.cohort), args.cohort)
+    Path(out).write_text(text, encoding="utf-8")
     print(text)
-    print(f"written to {args.out}; feature rows in {rows}")
+    print(f"written to {out}; feature rows in {rows}")
 
 
 # ====================================================================================================

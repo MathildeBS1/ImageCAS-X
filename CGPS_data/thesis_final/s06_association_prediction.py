@@ -33,6 +33,7 @@ likelihood ratio tests, odds ratios and the secondary analyses (sec:method-sensi
 
     python CGPS_data/thesis_final/s06_association_prediction.py models [--rows DIR] [--out MD] [--nodes 30] [--by artery|segment]
                                                         [--folds 10] [--repeats 50] [--profiles DIR]
+                                                        [--rows-plaque DIR] [--profiles-plaque DIR]
     python CGPS_data/thesis_final/s06_association_prediction.py models --check   # simulated data, needs no data
 
 Written 2026-11-30 (user, plan tidy-questing-pelican) to the decided design of the root CLAUDE.md. Running it on the
@@ -110,6 +111,16 @@ Added predictive value (Methods sec:method-added-value; added 2026-11-30, user: 
   Brier score (curvature: over all segment rows). Reported as the mean over repeats, for base, extended and
   extended - base. Dropped 2026-12-01 (user, for simplicity): the C of each of the nine segments, the 2.5th and
   97.5th percentiles over repeats (fold-split variation, readable as a CI) and back-to-back risk histograms.
+
+Secondary cohort (sec:method-secondary; added 2026-12-07, user: "make run_all so that it also gives the models
+association and cross-validation. for both the plaque free cohort and the secondary"). With --rows-plaque (the rows of
+s04 cohort --cohort plaque) and --profiles-plaque (s05 profiles --cohort plaque), everything above is run a second
+time, unchanged, in the participants with plaque at baseline and no segment moderate or worse (helpers.cohort
+which="plaque"): same outcome, covariates, tests and cross-validation. Standardisation and FPCA on the secondary
+cohort's own rows (user, 2026-12-07); the study-cohort reference proposed in Methods 07 is not used. The report then
+opens with a table of the geometry ORs per SD (extended models) and the LR tests in both cohorts side by side,
+followed by the full report of each cohort; the profile figures of the secondary cohort end in _plaque. Written as a
+skeleton while the FU outcome is mislabelled (2026-12-06): the numbers are not results.
 
 Writes association_models.md in results/: aggregates only, counts 1-4 shown as <5 (cgps_stats).
 """
@@ -435,7 +446,7 @@ def profile_report(prof):
     return rep
 
 
-def plot_profiles(prof, folder):
+def plot_profiles(prof, folder, suffix=""):
     """Per segment: the K modes mu(t) +- 2 sqrt(lambda_k) phi_k(t) (top) and beta(t) with its band (bottom)."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
@@ -467,7 +478,7 @@ def plot_profiles(prof, folder):
         ax.set_xlabel("$t$ along the segment", fontsize=8, color=helpers.INK2)
         ax.set_ylabel(r"$\beta(t)$", fontsize=8, color=helpers.INK2)
         helpers.style(ax)
-        out = Path(folder) / f"profile_beta_{seg}.pdf"
+        out = Path(folder) / f"profile_beta_{seg}{suffix}.pdf"
         fig.savefig(out)
         plt.close(fig)
         files.append(out)
@@ -646,11 +657,11 @@ def test_line(name, t):
     return f"**{name}: LR = {lr:.2f}, q = {q}, p = {p:.3g}.**"
 
 
-def report(out, S, script=None):
+def report(out, S, script=None, title="Association models (Methods §Statistical Analysis)"):
     from helpers import MIN_CELL, count
     code = hashlib.sha256(Path(script).read_bytes()).hexdigest()[:12] if script else "-"
     fits, tests = out["fits"], out["tests"]
-    rep = ["# Association models (Methods §Statistical Analysis)\n",
+    rep = [f"# {title}\n",
            f"Aggregates only; counts 1-4 shown as <{MIN_CELL}. Logit link. Script sha256 {code}.\n",
            "## Participants and events\n",
            "| model | outcome | participants | rows | events (rows) | participants who developed obstructive plaque |",
@@ -748,6 +759,60 @@ def report(out, S, script=None):
     return "\n".join(rep)
 
 
+COHORT_TITLE = {"plaque_free": "Study cohort (plaque-free at baseline)",
+                "plaque": "Secondary cohort (plaque at baseline, no segment moderate or worse)"}
+
+
+def geometry_ors(out):
+    """{(model, term): OR (95% CI)} of the geometry terms of the extended main models and the profile scores."""
+    cells = {}
+    for nm, terms in (("bifurcation", ("angle (per SD)", "|a| (per SD)")), ("curvature", ("curvature (per SD)",))):
+        f = out["fits"].get(f"main {nm}", {}).get("extended")
+        for term in terms:
+            if f is not None:
+                j = f["names"].index(term)
+                cells[(nm, term)] = helpers.or_ci(f["beta"][j], f["se"][j])
+    for seg, r in out.get("profile", {}).items():
+        for j in range(len(r.get("psi", ()))):
+            cells[(f"{helpers.SEG_LABEL[seg]} profile", f"score {j + 1} (per SD)")] = helpers.or_ci(r["psi"][j], r["se"][j])
+    return cells
+
+
+def comparison(outs):
+    """Markdown: the geometry ORs and the LR tests of each cohort side by side (outs: {which: run_models output})."""
+    cols = list(outs)
+    head = ["model", "term", *(COHORT_TITLE[w] for w in cols)]
+    ors = {w: geometry_ors(o) for w, o in outs.items()}
+    keys = list(dict.fromkeys(k for w in cols for k in ors[w]))
+    rows = [(m, term, *(ors[w].get((m, term), "not fitted") for w in cols)) for m, term in keys]
+    tests = list(dict.fromkeys(k for o in outs.values() for k in o["tests"]))
+    trow = []
+    for k in tests:
+        cells = []
+        for w in cols:
+            t_ = outs[w]["tests"].get(k)
+            cells.append("not fitted" if t_ is None else f"LR {t_[0]:.2f}, q = {t_[2]}, p = {t_[1]:.3g}")
+        trow.append((k, "LR test", *cells))
+    return (["## Both cohorts side by side\n",
+             "Odds ratio per SD (Wald 95% CI) of the geometry terms of the extended models, and the LR tests. Each "
+             "cohort standardised and its FPCA fitted on its own rows, so a profile score of one cohort is not the "
+             "same shape as the score of the same number in the other.\n"]
+            + helpers.md_table(head, rows) + helpers.md_table(["test", "", *head[2:]], trow))
+
+
+def combined_report(parts, script=None):
+    """One markdown report of both cohorts: the side-by-side table, then each cohort's full report one level down.
+    parts: {which: (run_models output with its cv, curvature rows)}."""
+    rep = ["# Association models and added predictive value, both cohorts\n",
+           "Skeleton (2026-12-07): the FU outcome is known to be mislabelled (2026-12-06), so no number here is a "
+           "result.\n"]
+    rep += comparison({w: o for w, (o, _) in parts.items()})
+    for w, (o, curv) in parts.items():
+        text = report(o, curv, script, COHORT_TITLE[w])
+        rep += [("#" + ln if ln.startswith("#") else ln) for ln in text.split("\n")] + [""]
+    return "\n".join(rep)
+
+
 # ---------------------------------------------------------------- checks
 
 def _simulated_glmm(rng, m=1500, J=9, sigma=1.0):
@@ -825,6 +890,12 @@ def check_models():
                 "## Model checks of the extended main models", "## Added predictive value (cross-validation)",
                 "Wald p per feature"):
         assert sec in text, sec
+    out2 = run_models(P, S, nodes=10)
+    both = combined_report({"plaque_free": (out, C), "plaque": (out2, C)})
+    for sec in ("## Both cohorts side by side", "### Main models", "| bifurcation | angle (per SD) |",
+                "| curvature | curvature (per SD) |", "| main curvature | LR test |", COHORT_TITLE["plaque"]):
+        assert sec in both, sec
+    assert "\n# " not in both.split("\n", 1)[1], "only the report title at level one"
     check_profile_models(rng, P, C)
     print("association_models: all checks passed")
 
@@ -891,15 +962,33 @@ def main_models():
                     help="secondary curvature slopes per artery (Methods) or per segment (open question)")
     ap.add_argument("--profiles", default=None, help="folder of profile_grids.csv (s05 profiles); none skips the "
                                                      "curvature profile models")
+    ap.add_argument("--rows-plaque", default=None, help="rows of s04 cohort --cohort plaque: also fit the secondary "
+                                                        "cohort and write one report of both")
+    ap.add_argument("--profiles-plaque", default=None, help="folder of profile_grids.csv of s05 profiles --cohort plaque")
     args = ap.parse_args()
     if args.check:
         check_models()
         return
     from helpers import OUT_DIR
     bl, fu = helpers.cohort_sheets()
-    have, F = helpers.load_rows(Path(args.rows or Path(OUT_DIR) / "cohort_tables"))
-    _, P, S = helpers.cohort(bl, fu, have, F)
-    G = (pd.read_csv(Path(args.profiles) / "profile_grids.csv", dtype={"id": str}) if args.profiles else None)
+    cohorts = {"plaque_free": (args.rows or Path(OUT_DIR) / "cohort_tables", args.profiles)}
+    if args.rows_plaque:
+        cohorts["plaque"] = (args.rows_plaque, args.profiles_plaque)
+    parts = {w: fit_cohort(bl, fu, w, rows, prof, args) for w, (rows, prof) in cohorts.items()}
+    text = (report(*parts["plaque_free"], __file__) if len(parts) == 1 else combined_report(parts, __file__))
+    Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    for w, (out, _) in parts.items():
+        if "profile" in out:
+            suffix = "" if w == "plaque_free" else f"_{w}"
+            print("figures:", ", ".join(str(f) for f in plot_profiles(out["profile"], Path(args.out).parent, suffix)))
+
+
+def fit_cohort(bl, fu, which, rows, profiles, args):
+    """(run_models output with its cross-validation, curvature rows) of one cohort (helpers.cohort which)."""
+    have, F = helpers.load_rows(Path(rows))
+    _, P, S = helpers.cohort(bl, fu, have, F, which)
+    G = (pd.read_csv(Path(profiles) / "profile_grids.csv", dtype={"id": str}) if profiles else None)
     out = run_models(P, S, args.nodes, args.by, G)
     curv, bif, _ = analysis_rows(P, S)
     if args.repeats > 0 and "main curvature" in out["fits"] and "main bifurcation" in out["fits"]:
@@ -912,11 +1001,7 @@ def main_models():
                 R, X = profile_rows(curv, G, seg)
                 out.setdefault("cv", {})[f"profile {seg}"] = profile_cv(P, R, X, args.folds, args.repeats)
                 out["cv folds"] = (args.folds, args.repeats)
-    text = report(out, curv, __file__)
-    Path(args.out).write_text(text, encoding="utf-8")
-    print(text)
-    if "profile" in out:
-        print("figures:", ", ".join(str(f) for f in plot_profiles(out["profile"], Path(args.out).parent)))
+    return out, curv
 
 
 # ====================================================================================================

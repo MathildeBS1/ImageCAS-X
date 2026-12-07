@@ -282,11 +282,12 @@ def profile_rows(ids, workers=1):
     return pd.DataFrame([profile_row(pid) for pid in ids])
 
 
-def analysed(ct_rows):
-    """The analysed cohort of the text (rows of cohort_tables.cohort with status analysed and all risk factors)."""
+def analysed(ct_rows, which="plaque_free"):
+    """The analysed cohort of the text (rows of cohort_tables.cohort with status analysed and all risk factors);
+    which="plaque" for the secondary cohort (helpers.cohort)."""
     bl, fu = helpers.cohort_sheets()
     have, F = helpers.load_rows(ct_rows)
-    _, P, _ = helpers.cohort(bl, fu, have, F)
+    _, P, _ = helpers.cohort(bl, fu, have, F, which)
     return P[(P["status"] == "analysed") & P["risk_ok"]]
 
 
@@ -2086,7 +2087,12 @@ and the dLAD grid for the extremes figures only (2026-12-07, user: "I also want 
 fits only its own PROFILE_SEGS).
 
     python CGPS_data/thesis_final/s05_curvature_profile.py profiles [--rows DIR] [--ct-rows DIR] [--workers 8] [--out MD]
+                                                          [--cohort plaque_free|plaque]
     python CGPS_data/thesis_final/s05_curvature_profile.py profiles --check   # synthetic profiles, needs no data
+
+--cohort plaque (2026-12-07, user): the same curves for the secondary cohort of sec:method-secondary (plaque at
+baseline, no segment moderate or worse; helpers.cohort), with --ct-rows the rows of s04 cohort --cohort plaque.
+Writes profile_grids_plaque.md.
 
 Written 2026-12-06 (user: "make code that both test the components together and for each individual"; plan
 elegant-napping-eich). No outcome is read; the models are fitted by s06_association_prediction.py models --profiles.
@@ -2199,14 +2205,18 @@ def main_profiles():
     ap.add_argument("--rows", default=None, help="folder for profile_grids.csv (individual data, server only)")
     ap.add_argument("--ct-rows", default=None, help="folder of the saved cohort_tables feature rows")
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="parallel participants (1: no pool)")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "profile_grids.md"))
+    ap.add_argument("--out", default=None, help="default results/profile_grids.md (_plaque.md for --cohort plaque)")
+    ap.add_argument("--cohort", choices=tuple(helpers.COHORTS), default="plaque_free",
+                    help="plaque-free cohort (main models) or plaque at baseline (sec:method-secondary)")
     args = ap.parse_args()
     if args.check:
         check_profiles()
         return
     from helpers import OUT_DIR
-    rows = Path(args.rows or Path(OUT_DIR) / "profile_grids")
-    ids = sorted(analysed(Path(args.ct_rows or Path(OUT_DIR) / "cohort_tables")).index, key=int)
+    suffix = "" if args.cohort == "plaque_free" else f"_{args.cohort}"
+    args.out = args.out or str(Path(__file__).resolve().parent / "results" / f"profile_grids{suffix}.md")
+    rows = Path(args.rows or Path(OUT_DIR) / f"profile_grids{suffix}")
+    ids = sorted(analysed(Path(args.ct_rows or Path(OUT_DIR) / f"cohort_tables{suffix}"), args.cohort).index, key=int)
     prof, meta = helpers.collect(ids, args.workers)
     G, reasons = lad_grids(helpers.by_artery(prof, meta)["LAD"], ids)
     rows.mkdir(parents=True, exist_ok=True)
