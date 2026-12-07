@@ -3774,8 +3774,8 @@ def main_contour_coverage():
 # sheets_probe: what is in each spreadsheet of Visual_Analysis_and_Patient_Characteristics (2026-12-07)
 # ====================================================================================================
 
-DOC_SHEETS_PROBE = """What is in each .xlsx of the visual-analysis folder (Kit's corrected files of 2026-12-07 beside the
-old BL_anonymised.xlsx and FU_anonymised.xlsx). Aggregates only: rows, unique study_id, columns, the year range
+DOC_SHEETS_PROBE = """What is in each of Kit's corrected spreadsheets of 2026-12-07 (*corrected*.xlsx) in the visual-analysis
+folder; the old BL_anonymised.xlsx and FU_anonymised.xlsx are left out. Aggregates only: rows, unique study_id, columns, the year range
 of each scandate column, the stenosis columns and the distinct values they hold, and whether ct_cag_sis and
 ct_cag_sss exist. Counts 1-4 are shown as <5. Reads no outcome: no grade is linked to anything.
 
@@ -3826,7 +3826,7 @@ def main_sheets_probe():
         return None
     L = ["# Spreadsheets of Visual_Analysis_and_Patient_Characteristics (data_chapter.py sheets_probe)\n",
          "Aggregates only; counts 1-4 shown as <5.\n"]
-    for f in sorted(Path(args.dir).glob("*.xlsx")):
+    for f in sorted(Path(args.dir).glob("*corrected*.xlsx")):  # Kit's files of 2026-12-07 only
         try:
             x = pd.ExcelFile(f)
         except PermissionError:
