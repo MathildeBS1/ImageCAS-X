@@ -2099,7 +2099,10 @@ interpolation (helpers.segment_grids, no smoothing). Segments under 10 mm or wit
 left out. The shift by each curve's own mean and the FPCA are done in the model (helpers.fpca).
 
 Writes profile_grids.csv (id, seg, g0..g49) in --rows (individual data, server only) and profile_grids.md in
-results/: per segment the participants with a curve and those left out, by reason (aggregates, counts 1-4 as <5).
+results/: per segment the participants with a curve and those left out, by reason (aggregates, counts 1-4 as <5), and
+(2026-12-07, user: 291 pLAD curves under 10 mm, "make code that computes the length") the participants per curve
+length bin with the 10th/50th/90th percentiles of the curve and segment lengths (curve_lengths), to choose the
+minimum length before any outcome is linked.
 """
 
 
@@ -2121,12 +2124,52 @@ def lad_grids(lad, ids):
     return pd.DataFrame(rows, columns=cols), reasons
 
 
-def profiles_report(reasons, n):
+LENGTH_BINS = (0.0, 5.0, 7.5, 10.0, 15.0, 20.0, np.inf)  # mm
+
+
+def curve_lengths(lad):
+    """{seg: (curve lengths, segment lengths)} in mm over the participants with a LAD. The curve length is the arc
+    length from the segment's first to its last profile point (0 below two points), the length the 10 mm rule reads;
+    the segment length is from the bifurcation (pLAD) or the pLAD/mLAD boundary (mLAD) to the next boundary, nan for
+    the dLAD (its end is where the tracing stops). The pLAD curve starts about CHORD mm after the bifurcation, as the
+    curvature needs a chord end CHORD mm behind each point."""
+    out = {}
+    for part, seg in enumerate(PROFILE_SEGS):
+        curve, segment = [], []
+        for pos, _, pm, md, _ in lad:
+            lo, hi = ((-np.inf, pm), (pm, md), (md, np.inf))[part]
+            m = (pos >= lo) & (pos < hi)
+            curve.append(pos[m][-1] - pos[m][0] if m.sum() >= 2 else 0.0)
+            segment.append((pm, md - pm, np.nan)[part])
+        out[seg] = (np.array(curve), np.array(segment, float))
+    return out
+
+
+def lengths_table(curve, segment):
+    """Markdown rows: participants per curve-length bin, and the 10th, 50th and 90th percentiles of both lengths."""
+    lo, hi = LENGTH_BINS[:-1], LENGTH_BINS[1:]
+    rows = [(f"{a:g} to {b:g} mm" if np.isfinite(b) else f"{a:g} mm or more", helpers.count(int(((curve >= a) & (curve < b)).sum())))
+            for a, b in zip(lo, hi)]
+    L = helpers.md_table(["curve length", "participants"], rows)
+    pct = lambda x: " / ".join(f"{v:.1f}" for v in np.percentile(x, (10, 50, 90))) if np.isfinite(x).any() else "-"
+    L += helpers.md_table(["", "10th / 50th / 90th percentile (mm)"],
+                          [("curve length", pct(curve)), ("segment length", pct(segment[np.isfinite(segment)]))])
+    return L
+
+
+def profiles_report(reasons, n, lengths=None):
     L = ["# Curves of the curvature profile model (sec:method-fpca)\n",
          f"Analysed cohort: {helpers.count(n)} participants. Aggregates only; counts 1-4 shown as <{helpers.MIN_CELL}.\n"]
+    if lengths:
+        L.append(f"Curve length: arc length from the segment's first to its last profile point, the length the "
+                 f"{helpers.MIN_LENGTH:.0f} mm rule reads. The pLAD curve starts about {helpers.CHORD:.0f} mm after "
+                 f"the bifurcation (the chord end behind each point). Segment length: bifurcation to pLAD/mLAD "
+                 f"boundary (pLAD), boundary to boundary (mLAD); none for the dLAD. Over the participants with a LAD.\n")
     for seg, r in reasons.items():
         L += [f"## {helpers.SEG_LABEL[seg]}\n"] + helpers.md_table(["", "participants"],
                                                                    [(k, helpers.count(v)) for k, v in r.items()])
+        if lengths:
+            L += lengths_table(*lengths[seg])
     return "\n".join(L)
 
 
@@ -2142,7 +2185,11 @@ def check_profiles():
     assert r["plad"]["no LAD"] == 1 and r["plad"]["curve"] == 3 and sum(r["plad"].values()) == 5, r
     x = G.loc[G["seg"] == "plad"].iloc[0, 2:].to_numpy(float)
     assert len(x) == helpers.GRID_N and np.allclose(x.mean(), np.degrees(0.055), atol=0.5), x.mean()
-    print(profiles_report(r, 5))
+    lengths = curve_lengths(lad)
+    assert np.allclose(lengths["plad"][0], [24.5, 2.5, 24.5, 24.5]), "pLAD from 5 mm to the last point before pm"
+    assert np.allclose(lengths["plad"][1], [30, 8, 30, 30]) and np.isnan(lengths["dlad"][1]).all()
+    assert np.allclose(lengths["mlad"][0], [39.5, 61.5, 3.5, 39.5])
+    print(profiles_report(r, 5, lengths))
     print("profiles: all checks passed")
 
 
@@ -2164,7 +2211,7 @@ def main_profiles():
     G, reasons = lad_grids(helpers.by_artery(prof, meta)["LAD"], ids)
     rows.mkdir(parents=True, exist_ok=True)
     G.to_csv(rows / "profile_grids.csv", index=False)
-    text = profiles_report(reasons, len(ids))
+    text = profiles_report(reasons, len(ids), curve_lengths(helpers.by_artery(prof, meta)["LAD"]))
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
 
