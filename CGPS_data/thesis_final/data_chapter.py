@@ -3857,6 +3857,12 @@ one graded segment. No plaque at follow-up = every graded FU segment 'none'.
     python CGPS_data/thesis_final/data_chapter.py outcome_counts
     python CGPS_data/thesis_final/data_chapter.py outcome_counts --bl <BL sheet> --fu <FU sheet>
     python CGPS_data/thesis_final/data_chapter.py outcome_counts --check   # synthetic sheets, no data
+
+Also draws one Sankey diagram per baseline group (2026-12-07, user) in --figures: outcome_sankey_plaque_free and
+outcome_sankey_minimal_mild (.pdf, .png). The group, then the gradable follow-up scans, then those with centerlines
+and lumen, then their outcome (obstructive plaque dark purple as in every thesis figure, non-obstructive light
+purple, no plaque grey); the participants who leave go to light grey nodes. Band widths are the exact counts;
+the labels show 1-4 as <5.
 """
 
 
@@ -3906,6 +3912,93 @@ def outcome_report(flow, bl_path, fu_path):
     return "\n".join(L)
 
 
+SANKEY_FILES = {"plaque-free at baseline": ("outcome_sankey_plaque_free", "Plaque-free at baseline"),
+                "baseline worst segment minimal or mild": ("outcome_sankey_minimal_mild",
+                                                           "Minimal or mild plaque at baseline")}
+
+
+def sankey_nodes(rows, title):
+    """Columns of (label, n, kind) and flows (from, to, n) of one baseline group: the group, then the gradable
+    follow-up scans, then those with centerlines and lumen, then their outcome. kind: main, out (leaves) or
+    one of the three outcomes."""
+    a = {lab: (x, y) for lab, x, y in rows}
+    n, g, l = a["in the group"][0], a["gradable follow-up scan"][0], a["gradable follow-up scan"][1]
+    ob, no, cl = (a[k][1] for k in ("developed obstructive plaque", "plaque, not obstructive (worst minimal or mild)",
+                                     "no plaque at follow-up (every segment none)"))
+    cols = [[(title, n, "main")],
+            [("Gradable follow-up scan", g, "main"), ("No gradable follow-up scan", n - g, "out")],
+            [("Centerlines and lumen", l, "main"), ("No centerlines or lumen", g - l, "out")],
+            [("Obstructive plaque", ob, "obstructive"), ("Non-obstructive plaque", no, "nonobstructive"),
+             ("No plaque", cl, "none")]]
+    flows = [((0, 0), (1, 0), g), ((0, 0), (1, 1), n - g), ((1, 0), (2, 0), l), ((1, 0), (2, 1), g - l),
+             ((2, 0), (3, 0), ob), ((2, 0), (3, 1), no), ((2, 0), (3, 2), cl)]
+    return cols, flows
+
+
+def draw_sankey(rows, title, path):
+    """One Sankey diagram of a baseline group (outcome_flow rows) -> path.pdf and path.png. Labels show the
+    counts with 1-4 as <5; the outcomes also as a percentage of the participants with centerlines and lumen."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import FancyBboxPatch, Rectangle
+    from helpers import darken, tint
+    from figure_colours import INK, INK2, MUTED, SERIES
+    fill = {"main": tint(MUTED, 0.55), "out": tint(MUTED, 0.85), "obstructive": darken(SERIES[2], 0.15),
+            "nonobstructive": tint(SERIES[2], 0.5), "none": tint(MUTED, 0.3)}  # helpers.tint: towards white by a
+    cols, flows = sankey_nodes(rows, title)
+    total = cols[0][0][1]
+    if total == 0:
+        return
+    H, gap, w = 1.0, 0.06, 0.018
+    scale = (H - gap * 2) / total
+    xs = [0.02, 0.27, 0.52, 0.77]
+    pos = {}  # (col, row) -> [top, height]
+    for c, col in enumerate(cols):
+        top = H
+        for r, (_, k, _) in enumerate(col):
+            pos[(c, r)] = [top, k * scale]
+            top -= k * scale + (gap if k else 0)
+    fig = plt.figure(figsize=(6.3, 2.6))
+    bg = fig.add_axes((0, 0, 1, 1))
+    bg.set_axis_off()
+    bg.add_patch(FancyBboxPatch((0.01, 0.02), 0.98, 0.96, boxstyle="round,pad=0,rounding_size=0.02",
+                                fc=tint(MUTED, 0.92), ec=tint(MUTED, 0.70), lw=0.8, transform=bg.transAxes))
+    ax = fig.add_axes((0.03, 0.08, 0.94, 0.84))
+    ax.set_axis_off()
+    ax.set_xlim(0, 1)
+    ax.set_ylim(-0.02, H + 0.1)
+    out_used, in_used = {}, {}
+    t = np.linspace(0, 1, 60)
+    ease = (1 - np.cos(np.pi * t)) / 2
+    for src, dst, k in flows:
+        if k == 0:
+            continue
+        h = k * scale
+        y0 = pos[src][0] - out_used.get(src, 0)
+        y1 = pos[dst][0] - in_used.get(dst, 0)
+        out_used[src] = out_used.get(src, 0) + h
+        in_used[dst] = in_used.get(dst, 0) + h
+        x0, x1 = xs[src[0]] + w, xs[dst[0]]
+        x = x0 + (x1 - x0) * t
+        yt = y0 + (y1 - y0) * ease
+        ax.fill_between(x, yt - h, yt, color=fill[cols[dst[0]][dst[1]][2]], alpha=0.5, lw=0)
+    base = cols[2][0][1]
+    for (c, r), (top, h) in pos.items():
+        lab, k, kind = cols[c][r]
+        if k == 0 and c < 3:
+            continue
+        ax.add_patch(Rectangle((xs[c], top - h), w, h, fc=fill[kind], ec=darken(fill[kind], 0.3), lw=0.6))
+        n_txt = f"{count_of(k, base)} ({100 * k / base:.1f}%)" if c == 3 and base else str(count(k))
+        txt = f"{lab}\n$n$ = {n_txt}"
+        above = kind == "main"  # a node the bands go on from: label above it, off the bands
+        ax.text(xs[c] + (0 if above else w + 0.008), top + 0.015 if above else top - h / 2, txt,
+                va="bottom" if above else "center", ha="left", fontsize=8,
+                color=INK if kind in ("main", "obstructive") else INK2)
+    fig.savefig(f"{path}.pdf")
+    fig.savefig(f"{path}.png", dpi=200)
+    plt.close(fig)
+
+
 def check_outcome_counts():
     ids = [str(i) for i in range(1, 61)]
     bl = pd.DataFrame({"ct_cag_sis": [0] * 40 + [1] * 20, "ct_cag_sss": [0] * 40 + [1] * 20}, index=ids)
@@ -3922,6 +4015,7 @@ def check_outcome_counts():
     low = {lab: a for lab, a, _ in flow["baseline worst segment minimal or mild"]}
     assert low["in the group"] == 15 and low["developed obstructive plaque"] == 7, low
     print(outcome_report(flow, "BL.xlsx", "FU.xlsx"))
+    return flow
 
 
 def main_outcome_counts():
@@ -3930,17 +4024,27 @@ def main_outcome_counts():
     ap.add_argument("--fu", default=f"{VA_DIR}/DL_inc_meta_corrected_anonymised_07_12_2026.xlsx",
                     help="FU sheet; DL_inc_meta is taken to be the follow-up file (check with sheets_probe)")
     ap.add_argument("--out", default=str(Path(OUT_DIR) / "outcome_counts.md"))
+    ap.add_argument("--figures", default=str(Path(OUT_DIR) / "figures"),
+                    help="folder for the two Sankey diagrams (outcome_sankey_*.pdf/.png)")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
     if args.check:
-        return check_outcome_counts()
+        flow = check_outcome_counts()
+        if "--figures" in sys.argv:
+            for group, (name, title) in SANKEY_FILES.items():
+                draw_sankey(flow[group], title, Path(args.figures) / name)
+        return None
     bl, fu = helpers.by_id(load(args.bl)), helpers.by_id(load(args.fu))
     missing = [c for c in ("ct_cag_sis", "ct_cag_sss") if c not in bl] + \
               [s for s in SEGMENTS if f"ct_cag_{s}_stenosis" not in fu]
     if missing:
         sys.exit(f"columns missing (BL sis/sss, FU ct_cag_<seg>_stenosis): {missing}; run sheets_probe")
     linked = {i for i in helpers.tracer_ids() if helpers.tracer_lumen(i).exists()}
-    text = outcome_report(outcome_flow(bl, fu, linked), args.bl, args.fu)
+    flow = outcome_flow(bl, fu, linked)
+    text = outcome_report(flow, args.bl, args.fu)
+    Path(args.figures).mkdir(parents=True, exist_ok=True)
+    for group, (name, title) in SANKEY_FILES.items():
+        draw_sankey(flow[group], title, Path(args.figures) / name)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
