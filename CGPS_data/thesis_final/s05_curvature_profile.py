@@ -2247,8 +2247,10 @@ Each view: the renderer and view of Figure 1.1 (intro_question_figures.render an
 oblique, head up), zoomed on the segment plus MARGIN mm (render_mpl, frame segment); the CoronaryExplorer lumen
 (helpers.tracer_lumen), each vertex coloured by its nearest centerline point: the proximal, mid and distal LAD in the
 thesis colours (helpers.split boundaries, as the cohort), every other branch light grey. Under each view (figure): the
-participant's curve minus its own mean, the cohort mean mu(t), the modes mu +- 2 sqrt(lambda_k) phi_k (dotted +,
-dashed -) and mu + xi_k phi_k; above it the score, the share xi_k^2 / ||x - mu||^2 of the participant's departure
+participant's curve minus its own mean, the mode of the same sign as the score mu +- 2 sqrt(lambda_k) phi_k (dark)
+and the mode of the opposite sign (light) (2026-12-07, user: "why is it not just the component +-2SD and the
+participant"; the cohort mean and mu + xi_k phi_k dropped, the share in the title says how much the component
+describes); above it the score, the share xi_k^2 / ||x - mu||^2 of the participant's departure
 from mu that the component describes, and the participant's average curvature (the mean of its 50 grid values)
 beside the mean over the segment's rows.
 
@@ -2443,11 +2445,11 @@ def figure(views, curves, zs, fit, comp, labels, part, artery_label, folder, ste
     axes = [fig.add_subplot(gs[1, 0])]
     axes.append(fig.add_subplot(gs[1, 1], sharey=axes[0]))
     for c, (ax, x, z) in enumerate(zip(axes, curves, zs)):
-        ax.plot(t, mu + 2 * step, color=INK2, lw=0.8, ls=(0, (1, 1.5)), label=rf"mean $+ 2\sqrt{{\lambda_{k}}}\,\phi_{k}$")
-        ax.plot(t, mu - 2 * step, color=INK2, lw=0.8, ls=(0, (4, 2)), label=rf"mean $- 2\sqrt{{\lambda_{k}}}\,\phi_{k}$")
-        ax.plot(t, mu, color=INK2, lw=0.9, label="cohort mean")
-        ax.plot(t, mu + z * step, color=helpers.darken(seg, 0.45), lw=1.0, ls=(0, (5, 1.5)),
-                label=rf"mean $+$ its component {k}")
+        sign = 1.0 if z >= 0 else -1.0  # the mode on the participant's side of zero is drawn dark, the other light
+        ax.plot(t, mu - sign * 2 * step, color=helpers.tint(INK2, 0.45), lw=0.8, ls=(0, (4, 2)),
+                label="mode of the opposite sign")
+        ax.plot(t, mu + sign * 2 * step, color=INK, lw=1.0, ls=(0, (4, 2)),
+                label=rf"mode of the same sign, mean $\pm\, 2\sqrt{{\lambda_{k}}}\,\phi_{k}$")
         ax.plot(t, x - x.mean(), color=helpers.darken(seg, 0.15), lw=1.4, label="this participant")
         d = x - x.mean() - mu
         share = 100 * (d @ V[comp]) ** 2 / max(d @ d, 1e-300)
