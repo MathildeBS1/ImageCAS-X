@@ -3863,8 +3863,8 @@ one graded segment. No plaque at follow-up = every graded FU segment 'none'.
     python CGPS_data/thesis_final/data_chapter.py outcome_counts --check   # synthetic sheets, no data
 
 Also draws one Sankey diagram per baseline group (2026-12-07, user) in --figures: outcome_sankey_plaque_free and
-outcome_sankey_minimal_mild (.html; .pdf and .png when kaleido can export). Drawn with plotly (2026-12-07, user:
-the hand-drawn matplotlib bands looked stiff); needs `pip install --user plotly kaleido` and, once, `plotly_get_chrome`. The group, then the gradable follow-up scans, then those with centerlines
+outcome_sankey_minimal_mild (.pdf, .png), matplotlib only (2026-12-07: the plotly version gave only HTML on the
+server, kaleido found no Chrome). The group, then the gradable follow-up scans, then those with centerlines
 and lumen, then their outcome (obstructive plaque dark purple as in every thesis figure, worst segment mild and
 minimal in lighter purples (split on 2026-12-07, user), no plaque grey); the participants who leave go to light grey nodes. Band widths are the exact counts;
 the labels show 1-4 as <5.
@@ -3942,73 +3942,68 @@ def sankey_nodes(rows, title):
 
 
 def draw_sankey(rows, title, path):
-    """One Sankey diagram of a baseline group (outcome_flow rows) -> path.html, and path.pdf and path.png when
-    kaleido can export (2026-12-07, user: plotly instead of the hand-drawn bands). Labels show the counts with
+    """One Sankey diagram of a baseline group (outcome_flow rows) -> path.pdf and path.png, matplotlib only
+    (2026-12-07, user: the plotly version gave only HTML on the server, kaleido found no Chrome; this keeps its
+    look: thin nodes, curved translucent bands, outcome labels beside their nodes). Labels show the counts with
     1-4 as <5; the outcomes also as a percentage of the participants with centerlines and lumen."""
-    import plotly.graph_objects as go
-    from matplotlib.colors import to_rgba
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle
     from helpers import darken, tint
     from figure_colours import INK, INK2, MUTED, SERIES
-
-    def rgba(c, a=1.0):
-        r, g, b, _ = to_rgba(c)
-        return f"rgba({round(255 * r)},{round(255 * g)},{round(255 * b)},{a})"
-
     fill = {"main": tint(MUTED, 0.55), "out": tint(MUTED, 0.85), "obstructive": darken(SERIES[2], 0.15),
-            "mild": tint(SERIES[2], 0.4), "minimal": tint(SERIES[2], 0.7), "none": tint(MUTED, 0.3)}  # helpers.tint: towards white by a
+            "mild": tint(SERIES[2], 0.4), "minimal": tint(SERIES[2], 0.7), "none": tint(MUTED, 0.3)}
     cols, flows = sankey_nodes(rows, title)
     total, base = cols[0][0][1], cols[2][0][1]
     if total == 0:
         return
-    xs, gap, min_sep, right = (0.001, 0.34, 0.67, 0.999), 0.06, 0.14, 0.78  # right: end of the bands (paper)
+    xs, w, gap, min_sep = (0.0, 0.34, 0.67, 1.0), 0.012, 0.06, 0.14  # x of the columns; node width; y units
     scale = 1 / (total * (1 + 2 * gap))  # node height per participant; a column holds at most two gaps
-    index, label, colour, x, y, tops, notes = {}, [], [], [], [], {}, []
+    node = {}  # (col, row) -> [top, height]; y runs downwards from 0
     for c, col in enumerate(cols):
-        top = tops.get((2, 0), 0.0) if c == 3 else 0.0  # the outcomes beside the node they come from
-        # leaving nodes above the main path: plotly orders the bands at a node by its own layout, which puts
-        # sinks first, so with them below the bands would cross
-        for r in sorted(range(len(col)), key=lambda r: col[r][2] != "out"):
-            lab, k, kind = col[r]
+        top = node[(2, 0)][0] if c == 3 else 0.0  # the outcomes beside the node they come from
+        prev = None
+        for r in sorted(range(len(col)), key=lambda r: col[r][2] != "out"):  # leaving nodes above the main path
+            k = col[r][1]
             if k == 0:
                 continue
             h = k * scale
-            index[(c, r)], tops[(c, r)] = len(label), top
-            n_txt = f"{count_of(k, base)} ({100 * k / base:.1f}%)" if c == 3 and base else str(count(k))
-            text = f"{lab}<br><i>n</i> = {n_txt}"
-            centre = top + h / 2
-            if c == 3:  # outcome labels beside the nodes, at least min_sep apart (small nodes are thinner than text)
-                centre = max(centre, y[-1] + min_sep) if notes else centre
-                notes.append(text)
-            label.append("" if c == 3 else text)
-            colour.append(fill[kind])
-            x.append(xs[c])
-            y.append(centre)
-            top = centre + h / 2 + gap * total * scale
-    shift = max(0.0, y[-1] - 0.97)  # keep the last outcome inside the plot
-    y = [v - shift if i >= len(y) - len(notes) else v for i, v in enumerate(y)]
-    y = [min(max(v, 0.001), 0.999) for v in y]
-    links = [(index[s], index[t], k, fill[cols[t[0]][t[1]][2]]) for s, t, k in flows
-             if k and s in index and t in index]
-    fig = go.Figure(go.Sankey(
-        arrangement="fixed", valueformat="d", domain=dict(x=[0, right], y=[0, 1]),
-        node=dict(label=label, x=x, y=y, pad=16, thickness=12, color=[rgba(c) for c in colour],
-                  line=dict(width=0.4, color=[rgba(darken(c, 0.2)) for c in colour]),
-                  hovertemplate="%{label}<extra></extra>"),
-        link=dict(source=[l[0] for l in links], target=[l[1] for l in links], value=[l[2] for l in links],
-                  color=[rgba(l[3], 0.4) for l in links], hoverinfo="skip")))
-    fig.update_layout(width=605, height=260, margin=dict(l=8, r=8, t=10, b=10), paper_bgcolor="white",
-                      font=dict(family="Latin Modern Roman, CMU Serif, Times New Roman, serif", size=11,
-                                color=rgba(INK)))
-    fig.update_traces(textfont=dict(color=rgba(INK2), shadow="none"))
-    for text, v in zip(notes, y[-len(notes):]):
-        fig.add_annotation(x=right + 0.012, y=1 - v, xref="paper", yref="paper", text=text, showarrow=False,
-                           xanchor="left", yanchor="middle", align="left", font=dict(color=rgba(INK2)))
-    fig.write_html(f"{path}.html", include_plotlyjs="cdn")
-    try:
-        fig.write_image(f"{path}.pdf")
-        fig.write_image(f"{path}.png", scale=3)
-    except Exception as ex:  # kaleido or its Chrome missing: the HTML holds the same aggregates
-        print(f"no PDF/PNG for {Path(path).name} ({type(ex).__name__}: {ex}); open {path}.html")
+            if c == 3 and prev is not None:  # outcome labels at least min_sep apart (small nodes are thin)
+                top = max(top, prev + min_sep - h / 2)
+            node[(c, r)] = [top, h]
+            prev = top + h / 2
+            top += h + gap * total * scale
+    last = max((v[0] + v[1] for (c, _), v in node.items() if c == 3), default=0)
+    for key in [k for k in node if k[0] == 3 and last > 1.0]:  # keep the outcomes inside the plot
+        node[key][0] -= last - 1.0
+
+    fig, ax = plt.subplots(figsize=(6.3, 2.75))
+    fig.subplots_adjust(left=0.01, right=0.80, top=0.97, bottom=0.03)
+    ax.set_axis_off()
+    ax.set_xlim(-0.005, 1.0 + w + 0.005)
+    ax.set_ylim(1.03, -0.03)
+    out_used, in_used = {}, {}
+    t = np.linspace(0, 1, 80)
+    ease = t * t * (3 - 2 * t)  # smoothstep: flat at both nodes
+    flows = sorted((f for f in flows if f[2] and f[0] in node and f[1] in node), key=lambda f: node[f[1]][0])
+    for src, dst, k in flows:  # bands leave a node in the order of their targets, top to bottom
+        h = k * scale
+        y0 = node[src][0] + out_used.get(src, 0)
+        y1 = node[dst][0] + in_used.get(dst, 0)
+        out_used[src] = out_used.get(src, 0) + h
+        in_used[dst] = in_used.get(dst, 0) + h
+        x = xs[src[0]] + w + (xs[dst[0]] - xs[src[0]] - w) * t
+        yt = y0 + (y1 - y0) * ease
+        ax.fill_between(x, yt, yt + h, color=fill[cols[dst[0]][dst[1]][2]], alpha=0.4, lw=0)
+    for (c, r), (top, h) in node.items():
+        lab, k, kind = cols[c][r]
+        ax.add_patch(Rectangle((xs[c], top), w, h, fc=fill[kind], ec=darken(fill[kind], 0.2), lw=0.4))
+        n_txt = f"{count_of(k, base)} ({100 * k / base:.1f}%)" if c == 3 and base else str(count(k))
+        ax.text(xs[c] + w + 0.008, top + h / 2, f"{lab}\n$n$ = {n_txt}", ha="left", va="center", fontsize=8,
+                color=INK if kind == "obstructive" else INK2, linespacing=1.3, clip_on=False)
+    fig.savefig(f"{path}.pdf")
+    fig.savefig(f"{path}.png", dpi=200)
+    plt.close(fig)
 
 
 def check_outcome_counts():
