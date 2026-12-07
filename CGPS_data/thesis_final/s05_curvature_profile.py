@@ -2178,7 +2178,7 @@ and the one closest to -2 SD: a 3D view of each one's LAD with its curve of the 
 figure shows single participants).
 
     python CGPS_data/thesis_final/s05_curvature_profile.py extremes [--rows DIR] [--profiles DIR] [--segment all]
-                                                         [--component all] [--sd 2] [--out DIR]
+                                                         [--component all] [--sd 2] [--options 1] [--out DIR]
     python CGPS_data/thesis_final/s05_curvature_profile.py extremes --check   # made-up arteries, needs no data
 
 Moved here from figures_exploratory.py (extremes) on 2026-12-07 (user: show with two arteries what each component
@@ -2190,7 +2190,10 @@ s05 profiles (--profiles, profile_grids.csv), kept for the curvature-model rows 
 profile_rows on helpers.cohort of the saved feature rows, --rows: graded segment, curvature, risk factors, follow-up
 > 0), then helpers.fpca with K = helpers.K (each curve minus its own mean, sign positive at t = 0, scores per SD).
 
-Participants: per segment and component the score closest to +--sd and the one closest to -SD (choose). The ids and
+Participants: per segment and component the score closest to +--sd and the one closest to -SD (choose). With
+--options N (2026-12-07, user: "give me 3 options for each so I can choose the best one"), N figures per component,
+option r with the r-th closest to +SD and to -SD (choose_options), files _opt<r>; the thesis figure is then the
+chosen option (choose by how clear the view is, not by how well the curve matches the mode: that is the check). The ids and
 scores are printed to the terminal only; the figure and file names hold no id.
 
 Each view: the renderer and view of Figure 1.1 (intro_question_figures.render and TREE, 40 degrees left anterior
@@ -2227,6 +2230,11 @@ def choose(z, pick="sd", sd=2.0):
         return int(np.argmax(z)), int(np.argmin(z))
     return int(np.argmin(np.abs(z - sd))), int(np.argmin(np.abs(z + sd)))
 
+
+def choose_options(z, sd=2.0, n=1):
+    """[(high, low), ...]: the n pairs of the r-th closest scores to +sd and to -sd (r = 1..n); the first is choose."""
+    hi, lo = np.argsort(np.abs(z - sd), kind="stable")[:n], np.argsort(np.abs(z + sd), kind="stable")[:n]
+    return [(int(h), int(l)) for h, l in zip(hi, lo)]
 
 
 # ---------------------------------------------------------------- geometry and colours
@@ -2456,18 +2464,19 @@ def made_up(seed, bend):
 SEG_EXTREMES = {"plad": "proximal", "mlad": "mid", "dlad": "distal"}
 
 
-def extremes_figures(X, ids, seg, comps, geo_of, folder, sd=2.0):
-    """The figures of one segment (plad, mlad): FPCA of its grid rows X (helpers.fpca, K = helpers.K); for each
-    component in comps (0-based) the participants whose scores are closest to +sd and -sd."""
+def extremes_figures(X, ids, seg, comps, geo_of, folder, sd=2.0, options=1):
+    """The figures of one segment (plad, mlad, dlad): FPCA of its grid rows X (helpers.fpca, K = helpers.K); for each
+    component in comps (0-based) the participants whose scores are closest to +sd and -sd. With options > 1, one
+    figure per option r (suffix _opt<r>) with the r-th closest to +sd and to -sd, to choose from."""
     part = PARTS_EXTREMES[SEG_EXTREMES[seg]]
     mu, V, lam, fve, Z = helpers.fpca(X, helpers.K)
     Path(folder).mkdir(parents=True, exist_ok=True)
     files = []
-    for comp in comps:
-        hi, lo = choose(Z[:, comp], "sd", sd)
-        print(f"{seg}, component {comp + 1} (FVE {100 * fve[comp]:.1f}%): +{sd:g} SD id {ids[hi]} "
+    pairs = [(comp, opt, hl) for comp in comps for opt, hl in enumerate(choose_options(Z[:, comp], sd, options), 1)]
+    for comp, opt, (hi, lo) in pairs:
+        print(f"{seg}, component {comp + 1} (FVE {100 * fve[comp]:.1f}%), option {opt}: +{sd:g} SD id {ids[hi]} "
               f"({Z[hi, comp]:+.2f}), -{sd:g} SD id {ids[lo]} ({Z[lo, comp]:+.2f})")
-        stem = f"profile_extremes_LAD_{SEG_EXTREMES[seg]}_pc{comp + 1}"
+        stem = f"profile_extremes_LAD_{SEG_EXTREMES[seg]}_pc{comp + 1}" + (f"_opt{opt}" if options > 1 else "")
         views = [render_mpl(geo_of(ids[r]), Path(folder) / f"{stem}_{n}.png", frame="segment", zoom=part)
                  for r, n in ((hi, "high"), (lo, "low"))]
         labels = [f"Component {comp + 1} score ${Z[r, comp]:+.1f}$ SD" for r in (hi, lo)]
@@ -2506,6 +2515,10 @@ def check_extremes():
         g = G[G["seg"] == seg]
         X = g[[f"g{j}" for j in range(helpers.GRID_N)]].to_numpy(float)
         files += extremes_figures(X, list(g["id"]), seg, range(helpers.K), lambda pid: made[pid][0], out)
+    z = np.array([2.1, -1.9, 1.7, -2.4, 2.6, 0.0])
+    assert choose_options(z, 2.0, 3) == [(0, 1), (2, 3), (4, 5)] and choose_options(z, 2.0, 1)[0] == choose(z)
+    opts = extremes_figures(X, list(g["id"]), seg, (0,), lambda pid: made[pid][0], out, options=3)
+    assert {f.stem for f in opts} == {f"profile_extremes_LAD_distal_pc1_opt{r}" for r in (1, 2, 3)}, opts
     assert len(files) == len(SEG_EXTREMES) * 2 * helpers.K and all(f.stat().st_size > 0 for f in files)
     assert {f.stem for f in files} >= {"profile_extremes_LAD_proximal_pc1", "profile_extremes_LAD_mid_pc3",
                                        "profile_extremes_LAD_distal_pc3"}
@@ -2520,6 +2533,8 @@ def main_extremes():
     ap.add_argument("--segment", default="all", choices=("all",) + tuple(SEG_EXTREMES))
     ap.add_argument("--component", default="all", choices=("all",) + tuple(str(k + 1) for k in range(helpers.K)))
     ap.add_argument("--sd", type=float, default=2.0, help="the scores closest to +SD and -SD")
+    ap.add_argument("--options", type=int, default=1, help="figures per component to choose from: the r-th closest "
+                    "to +SD and -SD, r = 1..N (files _opt<r>)")
     ap.add_argument("--out", default=None, help="folder of the figures (default <OUT_DIR>/profile_extremes)")
     args = ap.parse_args()
     if args.check:
@@ -2545,7 +2560,7 @@ def main_extremes():
     files = []
     for seg in (SEG_EXTREMES if args.segment == "all" else (args.segment,)):
         R, X = profile_rows(curv, G, seg)
-        files += extremes_figures(X, list(R["id"]), seg, comps, geo_of, folder, args.sd)
+        files += extremes_figures(X, list(R["id"]), seg, comps, geo_of, folder, args.sd, args.options)
     print("written:", ", ".join(str(f) for f in files))
 
 
