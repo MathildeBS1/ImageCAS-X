@@ -3859,7 +3859,8 @@ one graded segment. No plaque at follow-up = every graded FU segment 'none'.
     python CGPS_data/thesis_final/data_chapter.py outcome_counts --check   # synthetic sheets, no data
 
 Also draws one Sankey diagram per baseline group (2026-12-07, user) in --figures: outcome_sankey_plaque_free and
-outcome_sankey_minimal_mild (.pdf, .png). The group, then the gradable follow-up scans, then those with centerlines
+outcome_sankey_minimal_mild (.html; .pdf and .png when kaleido can export). Drawn with plotly (2026-12-07, user:
+the hand-drawn matplotlib bands looked stiff); needs `pip install --user plotly kaleido` and, once, `plotly_get_chrome`. The group, then the gradable follow-up scans, then those with centerlines
 and lumen, then their outcome (obstructive plaque dark purple as in every thesis figure, non-obstructive light
 purple, no plaque grey); the participants who leave go to light grey nodes. Band widths are the exact counts;
 the labels show 1-4 as <5.
@@ -3936,67 +3937,62 @@ def sankey_nodes(rows, title):
 
 
 def draw_sankey(rows, title, path):
-    """One Sankey diagram of a baseline group (outcome_flow rows) -> path.pdf and path.png. Labels show the
-    counts with 1-4 as <5; the outcomes also as a percentage of the participants with centerlines and lumen."""
-    helpers.setup_mpl()
-    import matplotlib.pyplot as plt
-    from matplotlib.patches import FancyBboxPatch, Rectangle
+    """One Sankey diagram of a baseline group (outcome_flow rows) -> path.html, and path.pdf and path.png when
+    kaleido can export (2026-12-07, user: plotly instead of the hand-drawn bands). Labels show the counts with
+    1-4 as <5; the outcomes also as a percentage of the participants with centerlines and lumen."""
+    import plotly.graph_objects as go
+    from matplotlib.colors import to_rgba
     from helpers import darken, tint
     from figure_colours import INK, INK2, MUTED, SERIES
+
+    def rgba(c, a=1.0):
+        r, g, b, _ = to_rgba(c)
+        return f"rgba({round(255 * r)},{round(255 * g)},{round(255 * b)},{a})"
+
     fill = {"main": tint(MUTED, 0.55), "out": tint(MUTED, 0.85), "obstructive": darken(SERIES[2], 0.15),
             "nonobstructive": tint(SERIES[2], 0.5), "none": tint(MUTED, 0.3)}  # helpers.tint: towards white by a
     cols, flows = sankey_nodes(rows, title)
-    total = cols[0][0][1]
+    total, base = cols[0][0][1], cols[2][0][1]
     if total == 0:
         return
-    H, gap, w = 1.0, 0.06, 0.018
-    scale = (H - gap * 2) / total
-    xs = [0.02, 0.27, 0.52, 0.77]
-    pos = {}  # (col, row) -> [top, height]
+    xs, gap = (0.001, 0.34, 0.67, 0.999), 0.06
+    scale = 1 / (total * (1 + 2 * gap))  # node height per participant; a column holds at most two gaps
+    index, label, colour, x, y, tops = {}, [], [], [], [], {}
     for c, col in enumerate(cols):
-        top = H
-        for r, (_, k, _) in enumerate(col):
-            pos[(c, r)] = [top, k * scale]
-            top -= k * scale + (gap if k else 0)
-    fig = plt.figure(figsize=(6.3, 2.6))
-    bg = fig.add_axes((0, 0, 1, 1))
-    bg.set_axis_off()
-    bg.add_patch(FancyBboxPatch((0.01, 0.02), 0.98, 0.96, boxstyle="round,pad=0,rounding_size=0.02",
-                                fc=tint(MUTED, 0.92), ec=tint(MUTED, 0.70), lw=0.8, transform=bg.transAxes))
-    ax = fig.add_axes((0.03, 0.08, 0.94, 0.84))
-    ax.set_axis_off()
-    ax.set_xlim(0, 1)
-    ax.set_ylim(-0.02, H + 0.1)
-    out_used, in_used = {}, {}
-    t = np.linspace(0, 1, 60)
-    ease = (1 - np.cos(np.pi * t)) / 2
-    for src, dst, k in flows:
-        if k == 0:
-            continue
-        h = k * scale
-        y0 = pos[src][0] - out_used.get(src, 0)
-        y1 = pos[dst][0] - in_used.get(dst, 0)
-        out_used[src] = out_used.get(src, 0) + h
-        in_used[dst] = in_used.get(dst, 0) + h
-        x0, x1 = xs[src[0]] + w, xs[dst[0]]
-        x = x0 + (x1 - x0) * t
-        yt = y0 + (y1 - y0) * ease
-        ax.fill_between(x, yt - h, yt, color=fill[cols[dst[0]][dst[1]][2]], alpha=0.5, lw=0)
-    base = cols[2][0][1]
-    for (c, r), (top, h) in pos.items():
-        lab, k, kind = cols[c][r]
-        if k == 0 and c < 3:
-            continue
-        ax.add_patch(Rectangle((xs[c], top - h), w, h, fc=fill[kind], ec=darken(fill[kind], 0.3), lw=0.6))
-        n_txt = f"{count_of(k, base)} ({100 * k / base:.1f}%)" if c == 3 and base else str(count(k))
-        txt = f"{lab}\n$n$ = {n_txt}"
-        above = kind == "main"  # a node the bands go on from: label above it, off the bands
-        ax.text(xs[c] + (0 if above else w + 0.008), top + 0.015 if above else top - h / 2, txt,
-                va="bottom" if above else "center", ha="left", fontsize=8,
-                color=INK if kind in ("main", "obstructive") else INK2)
-    fig.savefig(f"{path}.pdf")
-    fig.savefig(f"{path}.png", dpi=200)
-    plt.close(fig)
+        top = tops.get((2, 0), 0.0) if c == 3 else 0.0  # the outcomes beside the node they come from
+        # leaving nodes above the main path: plotly orders the bands at a node by its own layout, which puts
+        # sinks first, so with them below the bands would cross
+        for r in sorted(range(len(col)), key=lambda r: col[r][2] != "out"):
+            lab, k, kind = col[r]
+            if k == 0:
+                continue
+            h = k * scale
+            index[(c, r)], tops[(c, r)] = len(label), top
+            n_txt = f"{count_of(k, base)} ({100 * k / base:.1f}%)" if c == 3 and base else str(count(k))
+            label.append(f"{lab}<br><i>n</i> = {n_txt}")
+            colour.append(fill[kind])
+            x.append(xs[c])
+            y.append(min(max(top + h / 2, 0.001), 0.999))
+            top += h + gap * total * scale
+    links = [(index[s], index[t], k, fill[cols[t[0]][t[1]][2]]) for s, t, k in flows
+             if k and s in index and t in index]
+    fig = go.Figure(go.Sankey(
+        arrangement="snap", valueformat="d",
+        node=dict(label=label, x=x, y=y, pad=16, thickness=12, color=[rgba(c) for c in colour],
+                  line=dict(width=0.4, color=[rgba(darken(c, 0.2)) for c in colour]),
+                  hovertemplate="%{label}<extra></extra>"),
+        link=dict(source=[l[0] for l in links], target=[l[1] for l in links], value=[l[2] for l in links],
+                  color=[rgba(l[3], 0.4) for l in links], hoverinfo="skip")))
+    fig.update_layout(width=605, height=240, margin=dict(l=8, r=8, t=10, b=10), paper_bgcolor="white",
+                      font=dict(family="Latin Modern Roman, CMU Serif, Times New Roman, serif", size=11,
+                                color=rgba(INK)))
+    fig.update_traces(textfont=dict(color=rgba(INK2), shadow="none"))
+    fig.write_html(f"{path}.html", include_plotlyjs="cdn")
+    try:
+        fig.write_image(f"{path}.pdf")
+        fig.write_image(f"{path}.png", scale=3)
+    except Exception as ex:  # kaleido or its Chrome missing: the HTML holds the same aggregates
+        print(f"no PDF/PNG for {Path(path).name} ({type(ex).__name__}: {ex}); open {path}.html")
 
 
 def check_outcome_counts():
@@ -4008,7 +4004,7 @@ def check_outcome_counts():
     fu.loc[ids[10:15], "ct_cag_plad_stenosis"] = "mild"   # 5 plaque-free get non-obstructive plaque
     fu.loc[ids[15:20], "ct_cag_uneval"] = 1               # 5 plaque-free not gradable
     fu.loc[ids[40:47], "ct_cag_plad_stenosis"] = "moderate"  # 7 minimal/mild develop obstructive plaque
-    flow = outcome_flow(bl, fu, set(ids[:30]))
+    flow = outcome_flow(bl, fu, set(ids[:30] + ids[40:52]))
     got = {lab: (a, b) for lab, a, b in flow["plaque-free at baseline"]}
     assert got["in the group"] == (40, 30) and got["gradable follow-up scan"] == (35, 25), got
     assert got["developed obstructive plaque"] == (10, 10) and got["no plaque at follow-up (every segment none)"] == (20, 10), got
