@@ -2167,7 +2167,7 @@ def dominance_group(s):
 # ---------------------------------------------------------------- engines
 
 def fit_glm(X, y, tol=1e-10):
-    """Logistic regression by Newton steps: coefficients, standard errors and log-likelihood."""
+    """Logistic regression by Newton steps: coefficients, standard errors, their covariance and log-likelihood."""
     w = np.zeros(X.shape[1])
     for _ in range(200):
         p = expit(X @ w)
@@ -2180,7 +2180,8 @@ def fit_glm(X, y, tol=1e-10):
     p = expit(eta)
     H = X.T @ (X * (p * (1 - p))[:, None])
     ll = float(np.sum(y * eta - np.logaddexp(0, eta)))
-    return {"beta": w, "se": np.sqrt(np.clip(np.diag(np.linalg.pinv(H)), 0, None)), "ll": ll, "ok": True}
+    cov = np.linalg.pinv(H)
+    return {"beta": w, "se": np.sqrt(np.clip(np.diag(cov), 0, None)), "cov": cov, "ll": ll, "ok": True}
 
 
 def lr_test(f0, f1, q):
@@ -2238,6 +2239,23 @@ def fpca(X, k=K):
     fve = lam / lam.sum()
     Z = (C - mu) @ V[:k].T / np.sqrt(lam[:k])
     return mu, V[:k], lam[:k], fve[:k], Z
+
+
+STABLE, BOOT = 0.9, 200
+
+
+def fpca_stability(X, k=K, boot=BOOT, seed=0):
+    """Bootstrap stability of the first k components (app:fpca-model): FPCA is repeated on boot samples of the curves
+    X drawn with replacement; each component of the full sample is compared with the most similar of the first 2k
+    components of each sample by the absolute cosine over the grid. Returns the median over the samples per component;
+    a component counts as stable when it is at least STABLE."""
+    V = fpca(X, k)[1]
+    rng = np.random.default_rng(seed)
+    cos = np.empty((boot, k))
+    for b in range(boot):
+        Vb = fpca(X[rng.integers(0, len(X), len(X))], 2 * k)[1]
+        cos[b] = np.abs(V @ Vb.T).max(axis=1)
+    return np.median(cos, axis=0)
 
 
 # ---------------------------------------------------------------- figures

@@ -973,7 +973,7 @@ Design:
   report      every cell sorted by p, then the hits (p < 0.05). For information only, not used to filter: the
               Benjamini-Hochberg q over the tested cells of the definition and whether p passes Bonferroni over them.
               An OR above 1 means a higher score goes with plaque: more bending at the interval's start and less where
-              the component is negative (read the shape with s05_curvature_profile.py (extremes) --quantiles).
+              the component is negative (read the shape with figures_exploratory.py (extremes) --quantiles).
 
 Junctions (2026-12-05, user: "yes add the junction interval test", after the pRCA and mRCA first scores pointed in
 opposite directions, both towards their shared boundary): for each artery and each of its two segment boundaries

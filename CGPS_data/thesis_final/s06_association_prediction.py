@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import check_grad, minimize
 from scipy.special import expit, logsumexp
-from scipy.stats import chi2
+from scipy.stats import chi2, norm
 
 import helpers
 
@@ -32,7 +32,7 @@ DOC_MODELS = """The two association models of Methods §Statistical Analysis (04
 likelihood ratio tests, odds ratios and the secondary analyses (sec:method-sensitivity).
 
     python CGPS_data/thesis_final/s06_association_prediction.py models [--rows DIR] [--out MD] [--nodes 30] [--by artery|segment]
-                                                        [--folds 10] [--repeats 50]
+                                                        [--folds 10] [--repeats 50] [--profiles DIR]
     python CGPS_data/thesis_final/s06_association_prediction.py models --check   # simulated data, needs no data
 
 Written 2026-11-30 (user, plan tidy-questing-pelican) to the decided design of the root CLAUDE.md. Running it on the
@@ -57,7 +57,8 @@ coefficient (the exposure). Logit link in both models.
     extended  + curvature T (centred and divided by its SD within each segment)              17    LR test q = 1
 Fitted by maximum likelihood: the GLM by Newton steps, the GLMM by Gauss-Hermite quadrature over b (30 nodes) with an
 analytic gradient (L-BFGS-B); the extended curvature model is refitted with twice the nodes as a check. Odds ratios
-with Wald 95% intervals (standard errors from the Hessian). No segment length term (user, 2026-12-04: the landmark
+with Wald 95% intervals (standard errors from the Hessian). The angle and |a| also get a Wald p each, secondary to the
+joint LR test and not prespecified tests, as the profile scores do (user, 2026-12-07). No segment length term (user, 2026-12-04: the landmark
 segment boundaries may not match those of the visual read, so the length would carry that mismatch).
 
 Secondary analyses, in the order of the Methods table (tab:method-secondary). A main model with fewer than MIN_CELL
@@ -70,6 +71,23 @@ events or non-events is not fitted, and neither are its secondary analyses.
                       between and within person, no test).
   angle x signed a    the extended bifurcation model + a / SD(a) (not centred) + angle x that term (12); two-sided
                       LR test against the extended model, q = 2.
+
+Curvature profile models (Methods sec:method-fpca; added 2026-12-06, user: "make code that both test the components
+together and for each individual"; plan elegant-napping-eich). With --profiles (profile_grids.csv of s05 profiles),
+one logistic GLM each for the pLAD and the mLAD, on the curvature-model rows of that segment with a curve:
+    FPCA      helpers.fpca: each curve shifted down by its own mean, mean curve mu(t), K = helpers.K = 3 components
+              (user, 2026-12-06), eigenvectors positive at t = 0, scores divided by sqrt(lambda) (per SD)
+    base      intercept + 6 risk factors + log follow-up + the segment's average curvature T (per SD)   9 coefficients
+    extended  + the K scores                                                                    9 + K   LR test q = K
+  Per score the OR per SD with Wald 95% CI and Wald p (secondary to the joint LR test, not a prespecified test).
+  beta(t) = sum_k psi_k phi_k(t) / sqrt(lambda_k) on the grid, scaled so that sum_j (x - mu)(t_j) beta(t_j) dt equals
+  the score terms (dt = 1/50); its SE from the covariance of the psi_k with the eigenfunctions held fixed, and a band
+  beta +- sqrt(chi2_{K,0.95}) SE that holds at all t together (app:fpca-model). Figure profile_beta_<seg>.pdf: the K
+  modes mu(t) +- 2 sqrt(lambda_k) phi_k(t) and beta(t) with its band. Stability of each component
+  (helpers.fpca_stability, app:fpca-model): FPCA repeated on 200 bootstrap samples of the curves, median over the
+  samples of the largest |cos| between the component and the first 2K components of the sample; stable when >= 0.9.
+  Reported only; no rule changes K (the Methods \\clarify on an unstable component is open). Cross-validation of these
+  models not written yet.
 
 Model checks of the two extended main models (added 2026-11-30, user: assumptions of the covariates), reported, never
 used to change a model:
@@ -292,8 +310,9 @@ def fit_curv(C, P, outcome, model, nodes):
     return fit_glmm(X, C[outcome].to_numpy(float), C["id"].to_numpy(), nodes) | {"names": names, "X": X}
 
 
-def run_models(P, S, nodes=30, by="artery"):
-    """Every fit of the Methods, as a dict of results (no text)."""
+def run_models(P, S, nodes=30, by="artery", G=None):
+    """Every fit of the Methods, as a dict of results (no text). G: the curves of s05 profiles (None skips the
+    curvature profile models)."""
     C, B, left = analysis_rows(P, S)
     out = {"left": left, "n": {}, "fits": {}, "tests": {}, "checks": {}}
     for tag, yc, yb in (("main", "y", "bif_y"),):
@@ -323,7 +342,139 @@ def run_models(P, S, nodes=30, by="artery"):
         out["checks"]["bifurcation"] = model_checks(f["extended"], B["bif_y"].to_numpy(float))
         f["signed"] = fit_bif(B, "bif_y", "signed")
         out["tests"]["angle x signed a"] = (*helpers.lr_test(f["extended"], f["signed"], 2), 2)
+    if G is not None:
+        out["profile"] = {}
+        for seg in PROFILE_SEGS:
+            R, X = profile_rows(C, G, seg)
+            out["profile"][seg] = res = profile_fit(P, R, X) if len(R) else {"n": (0, 0)}
+            if "test" in res:
+                out["tests"][f"profile {seg}"] = res["test"]
     return out
+
+
+# ---------------------------------------------------------------- curvature profile models (sec:method-fpca)
+
+PROFILE_SEGS = ("plad", "mlad")
+
+
+def profile_rows(C, G, seg):
+    """(rows, grid matrix) of one profile model: the curvature-model rows C of segment seg (graded outcome, curvature,
+    risk factors, follow-up > 0) that have a curve in G (profile_grids.csv of s05 profiles), in the same order."""
+    g = G[G["seg"] == seg].drop_duplicates("id").set_index("id")
+    R = C[(C["seg"] == seg) & C["id"].isin(g.index)].reset_index(drop=True)
+    return R, g.loc[R["id"], [f"g{j}" for j in range(helpers.GRID_N)]].to_numpy(float)
+
+
+def profile_beta(V, lam, psi, cov):
+    """beta(t) on the grid with its SE and 95% band holding at all t together (app:fpca-model): weights
+    W[j, k] = phi_k(t_j) / (sqrt(lambda_k) dt), so sum_j (x - mu)(t_j) beta(t_j) dt = sum_k psi_k z_k; eigenfunctions
+    held fixed; multiplier sqrt of the 95th percentile of chi-squared with K degrees of freedom."""
+    W = (V / np.sqrt(lam)[:, None]).T * helpers.GRID_N
+    beta = W @ psi
+    se = np.sqrt(np.clip(np.einsum("jk,kl,jl->j", W, cov, W), 0, None))
+    h = np.sqrt(chi2.ppf(0.95, len(psi))) * se
+    return beta, se, beta - h, beta + h
+
+
+def profile_fit(P, R, X, k=None, boot=helpers.BOOT):
+    """One curvature profile model: FPCA of the curves X (helpers.fpca: each shifted by its own mean, scores divided
+    by sqrt(lambda)); base = intercept + six risk factors + log follow-up + the segment's average curvature T (per SD),
+    extended = base + the K scores. Joint LR test (q = K), per score the OR per SD with Wald 95% CI and Wald p,
+    beta(t) with its band, and the bootstrap stability of each component (boot samples; 0 skips it)."""
+    k = helpers.K if k is None else k
+    y = R["y"].to_numpy(float)
+    res = {"n": (len(R), int(y.sum()))}
+    if not enough(y) or len(R) <= k:
+        return res
+    mu, V, lam, fve, Z = helpers.fpca(X, k)
+    people = P.loc[R["id"]]
+    Rc = risk_columns(people).to_numpy(float)
+    T = R["T"].to_numpy(float)
+    X0 = np.column_stack([np.ones(len(R)), Rc, (T - T.mean()) / T.std(ddof=1)])
+    f0, f1 = helpers.fit_glm(X0, y), helpers.fit_glm(np.column_stack([X0, Z]), y)
+    psi, se, cov = f1["beta"][-k:], f1["se"][-k:], f1["cov"][-k:, -k:]
+    beta, bse, lo, hi = profile_beta(V, lam, psi, cov)
+    return res | {"mu": mu, "V": V, "lam": lam, "fve": fve, "Z": Z, "base": f0, "extended": f1,
+                  "test": (*helpers.lr_test(f0, f1, k), k), "psi": psi, "se": se,
+                  "wald_p": 2 * norm.sf(np.abs(psi / se)), "beta": beta, "beta_se": bse, "band": (lo, hi),
+                  "stability": helpers.fpca_stability(X, k, boot) if boot else None}
+
+
+def profile_report(prof):
+    from helpers import count
+    rep = ["## Curvature profile models\n",
+           f"FPCA of the pLAD and mLAD curves (each shifted by its own mean; K = {helpers.K}); logistic GLM, base = "
+           "intercept + six risk factors + log follow-up + the segment's average curvature (per SD), extended = base "
+           "+ the K scores (per SD). The joint LR test (q = K) is the test of the model; the Wald p of each score are "
+           "secondary. beta(t) with a 95% band that holds at all t together (eigenfunctions held fixed). Stability: median "
+           f"over {helpers.BOOT} bootstrap samples of the largest |cos| with a component of the sample; stable when at "
+           f"least {helpers.STABLE}.\n"]
+    for seg, r in prof.items():
+        n, ev = r["n"]
+        rep.append(f"### {helpers.SEG_LABEL[seg]}\n\nParticipants {count(n)}, developed obstructive plaque in the "
+                   f"segment {count(ev)}.\n")
+        if "test" not in r:
+            rep.append(f"Not fitted: fewer than {helpers.MIN_CELL} events or non-events.\n")
+            continue
+        rep.append(test_line(f"{helpers.SEG_LABEL[seg]} profile model, extended vs base", r["test"]) + "\n")
+        st = r.get("stability")
+        rep += helpers.md_table(["component", "FVE, %", "stability, median |cos|", "stable", "OR per SD (95% CI)",
+                                 "Wald p"],
+                                [(j + 1, f"{100 * r['fve'][j]:.1f}", "-" if st is None else f"{st[j]:.2f}",
+                                  "-" if st is None else ("yes" if st[j] >= helpers.STABLE else "no"),
+                                  helpers.or_ci(r["psi"][j], r["se"][j]), f"{r['wald_p'][j]:.3g}")
+                                 for j in range(len(r["psi"]))])
+    return rep
+
+
+def plot_profiles(prof, folder):
+    """Per segment: the K modes mu(t) +- 2 sqrt(lambda_k) phi_k(t) (top) and beta(t) with its band (bottom)."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    files = []
+    t = np.linspace(0, 1, helpers.GRID_N)
+    for seg, r in prof.items():
+        if "test" not in r:
+            continue
+        k = len(r["psi"])
+        fig = plt.figure(figsize=(6.3, 4.6), constrained_layout=True)
+        gs = fig.add_gridspec(2, k)
+        for j in range(k):
+            ax = fig.add_subplot(gs[0, j])
+            d = 2 * np.sqrt(r["lam"][j]) * r["V"][j]
+            ax.plot(t, r["mu"], color=helpers.INK2, lw=1.0)
+            ax.plot(t, r["mu"] + d, color=helpers.SERIES[2], lw=1.2, label="+2 SD")
+            ax.plot(t, r["mu"] - d, color=helpers.SERIES[2], lw=1.2, ls="--", label="-2 SD")
+            ax.axhline(0, color=helpers.GRID, lw=0.6)
+            ax.set_title(f"Component {j + 1} ({100 * r['fve'][j]:.0f}%)", fontsize=8.5, color=helpers.INK)
+            ax.set_xlabel("$t$", fontsize=8, color=helpers.INK2)
+            if j == 0:
+                ax.set_ylabel(r"Shifted curvature ($^\circ$/mm)", fontsize=8, color=helpers.INK2)
+                ax.legend(fontsize=7, frameon=False)
+            helpers.style(ax)
+        ax = fig.add_subplot(gs[1, :])
+        ax.fill_between(t, *r["band"], color=helpers.tint(helpers.SERIES[2], 0.7), lw=0)
+        ax.plot(t, r["beta"], color=helpers.SERIES[2], lw=1.4)
+        ax.axhline(0, color=helpers.INK2, lw=0.7)
+        ax.set_xlabel("$t$ along the segment", fontsize=8, color=helpers.INK2)
+        ax.set_ylabel(r"$\beta(t)$", fontsize=8, color=helpers.INK2)
+        helpers.style(ax)
+        out = Path(folder) / f"profile_beta_{seg}.pdf"
+        fig.savefig(out)
+        plt.close(fig)
+        files.append(out)
+    return files
+
+
+def _simulated_profiles(rng, n=1500, effect=1.0):
+    """Curves on the grid with a bump whose position varies; the outcome depends on the bump position, not on the
+    average curvature."""
+    t = np.linspace(0, 1, helpers.GRID_N)
+    c = rng.uniform(0.2, 0.8, n)
+    X = 3 + rng.normal(0, 0.5, n)[:, None] + 2 * np.exp(-((t[None] - c[:, None]) / 0.12) ** 2) \
+        + rng.normal(0, 0.1, (n, helpers.GRID_N))
+    y = (rng.random(n) < expit(-1.5 + effect * (0.5 - c) * 4)).astype(float)
+    return X, y
 
 
 # ---------------------------------------------------------------- added predictive value (cross-validation)
@@ -449,6 +600,13 @@ def coef_table(fits, skip=("intercept",)):
     return rows
 
 
+def wald_line(f, terms):
+    """Wald p of each named term, secondary to the joint LR test of the model."""
+    ps = [f"{nm} p = {2 * norm.sf(abs(f['beta'][f['names'].index(nm)] / f['se'][f['names'].index(nm)])):.3g}"
+          for nm in terms]
+    return "Wald p per feature (secondary to the joint LR test, not prespecified tests): " + ", ".join(ps) + "."
+
+
 def test_line(name, t):
     lr, p, q = t
     return f"**{name}: LR = {lr:.2f}, q = {q}, p = {p:.3g}.**"
@@ -487,6 +645,8 @@ def report(out, S, script=None):
             continue
         rep += coef_table({m: f for m, f in fits[key].items() if m != "signed"})
         rep.append("\n" + test_line(f"{nm.capitalize()} model, extended vs base", tests[key]) + "\n")
+        if nm == "bifurcation":
+            rep.append(wald_line(fits[key]["extended"], ("angle (per SD)", "|a| (per SD)")) + "\n")
     if "nodes" in out["checks"]:
         k1, k2, db, ds, dl = out["checks"]["nodes"]
         rep.append(f"Quadrature check, extended curvature model, {k1} vs {k2} nodes: max |Δβ| {db:.1e}, |Δs| {ds:.1e}, "
@@ -524,6 +684,8 @@ def report(out, S, script=None):
                                     tests["angle x signed a"]) + "\n")
     else:
         rep.append("Not fitted (no main bifurcation model).\n")
+    rep += profile_report(out["profile"]) if "profile" in out else \
+        ["## Curvature profile models\n", "Not fitted: no curves given (--profiles).\n"]
     if "cv" in out:
         folds, repeats = out["cv folds"]
         rep += ["## Added predictive value (cross-validation)\n",
@@ -616,9 +778,53 @@ def check_models():
         text = report(out, C)
     for sec in ("## Main models", "## Secondary: curvature by artery",
                 "## Secondary: Mundlak split", "## Secondary: angle x signed asymmetry", "Bifurcation model, extended",
-                "## Model checks of the extended main models", "## Added predictive value (cross-validation)"):
+                "## Model checks of the extended main models", "## Added predictive value (cross-validation)",
+                "Wald p per feature"):
         assert sec in text, sec
+    check_profile_models(rng, P, C)
     print("association_models: all checks passed")
+
+
+def check_profile_models(rng, P, C):
+    X, y = _simulated_profiles(rng)
+    mu, V, lam, fve, Z = helpers.fpca(X, helpers.K)
+    psi, cov = rng.normal(size=helpers.K), np.diag(rng.uniform(0.01, 0.1, helpers.K))
+    beta, se, lo, hi = profile_beta(V, lam, psi, cov)
+    Cx = X - X.mean(axis=1, keepdims=True) - mu
+    assert np.allclose(Cx @ beta / helpers.GRID_N, Z @ psi, atol=1e-8), "sum (x - mu) beta dt = sum psi z"
+    flip = np.where(np.arange(helpers.K) == 0, -1.0, 1.0)
+    b2 = profile_beta(V * flip[:, None], lam, psi * flip, cov)[0]
+    assert np.allclose(b2, beta), "beta(t) does not depend on the sign of an eigenfunction"
+    assert (hi - beta >= 1.959 * se - 1e-12).all(), "band at least as wide as the pointwise interval"
+    assert np.allclose(Z.std(axis=0, ddof=1), 1), "scores per SD"
+
+    ids = [str(i) for i in range(len(y))]
+    Pp = pd.DataFrame({c: rng.normal(size=len(y)) for c in CONTINUOUS}, index=ids)
+    Pp["male"], Pp["smoking"], Pp["years"] = rng.random(len(y)) < 0.5, rng.random(len(y)) < 0.2, 10.0 + rng.random(len(y))
+    R = pd.DataFrame({"id": ids, "seg": "plad", "y": y, "T": X.mean(axis=1)})
+    r = profile_fit(Pp, R, X, boot=50)
+    assert r["stability"][0] >= helpers.STABLE, r["stability"]  # the bump-position shape is well defined
+    assert r["test"][1] < 0.001 and r["test"][2] == helpers.K, r["test"]
+    assert len(r["extended"]["beta"]) == 9 + helpers.K and len(r["base"]["beta"]) == 9, "9 and 9 + K coefficients"
+    ps = []
+    for i in range(20):  # no shape effect: the joint test should reject about 5% of the time
+        X0, y0 = _simulated_profiles(np.random.default_rng(100 + i), n=600, effect=0.0)
+        ps.append(profile_fit(Pp.iloc[:600], R.iloc[:600].assign(y=y0, T=X0.mean(axis=1)), X0, boot=0)["test"][1])
+    assert np.mean(np.array(ps) < 0.05) <= 0.2, ps
+    print(f"profile model: shape effect LR p = {r['test'][1]:.1e}; null rejections {np.mean(np.array(ps) < 0.05):.2f} "
+          f"of 20; ORs {np.round(np.exp(r['psi']), 2)}, Wald p {np.round(r['wald_p'], 4)}")
+
+    G = pd.DataFrame([{"id": i, "seg": s, **{f"g{j}": v for j, v in enumerate(x)}}
+                      for s in PROFILE_SEGS for i, x in zip(C["id"].unique(), X)])
+    Rr, Xr = profile_rows(C, G, "plad")
+    assert len(Rr) == len(Xr) and set(Rr["seg"]) <= {"plad"}
+    assert np.allclose(Xr, G[G["seg"] == "plad"].set_index("id").loc[Rr["id"]].iloc[:, 1:].to_numpy(float))
+    prof = {"plad": r, "mlad": {"n": (3, 1)}}
+    text = "\n".join(profile_report(prof))
+    assert "Wald p" in text and "Not fitted" in text and "stable" in text
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        assert len(plot_profiles(prof, d)) == 1
 
 
 # ---------------------------------------------------------------- main
@@ -633,6 +839,8 @@ def main_models():
     ap.add_argument("--repeats", type=int, default=50, help="cross-validation repeats; 0 skips it")
     ap.add_argument("--by", choices=("artery", "segment"), default="artery",
                     help="secondary curvature slopes per artery (Methods) or per segment (open question)")
+    ap.add_argument("--profiles", default=None, help="folder of profile_grids.csv (s05 profiles); none skips the "
+                                                     "curvature profile models")
     args = ap.parse_args()
     if args.check:
         check_models()
@@ -641,7 +849,8 @@ def main_models():
     bl, fu = helpers.cohort_sheets()
     have, F = helpers.load_rows(Path(args.rows or Path(OUT_DIR) / "cohort_tables"))
     _, P, S = helpers.cohort(bl, fu, have, F)
-    out = run_models(P, S, args.nodes, args.by)
+    G = (pd.read_csv(Path(args.profiles) / "profile_grids.csv", dtype={"id": str}) if args.profiles else None)
+    out = run_models(P, S, args.nodes, args.by, G)
     curv, bif, _ = analysis_rows(P, S)
     if args.repeats > 0 and "main curvature" in out["fits"] and "main bifurcation" in out["fits"]:
         start = {m: out["fits"]["main curvature"][m]["theta"] for m in ("base", "extended")}
@@ -650,6 +859,8 @@ def main_models():
     text = report(out, curv, __file__)
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
+    if "profile" in out:
+        print("figures:", ", ".join(str(f) for f in plot_profiles(out["profile"], Path(args.out).parent)))
 
 
 # ====================================================================================================
