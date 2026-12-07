@@ -145,6 +145,18 @@ def check_angle():
         L, C = helpers.point_at_depth(*arcs[0], d), helpers.point_at_depth(*arcs[1], d)
         print(f"  d {d:>4} mm: {helpers.angle_between(L, C):.1f} deg")
     print(f"  fit {helpers.lm_angle(*arcs):.1f} deg, from O (mean over 5 to 10 mm) {helpers.lm_angle(*arcs, method='origin'):.1f} deg")
+
+    # D1 bifurcation (helpers.d1_daughters, 2026-12-07): a straight LAD with a d1 branch 40 deg off at 20 mm
+    t = np.arange(0, 60.01, 0.5)
+    lad = np.c_[t, np.zeros((len(t), 2))]
+    u = np.arange(0.5, 40.01, 0.5)
+    d1 = np.vstack([lad[t == 20], np.c_[20 + u * np.cos(np.radians(40)), u * np.sin(np.radians(40)), np.zeros(len(u))]])
+    X, lab, G = helpers.graph([(lad, ["lad"] * len(lad)), (d1, ["d1"] * len(d1))])
+    pair, why = helpers.d1_daughters(X, G, lab, lad, t)
+    assert why == "ok" and np.allclose(pair[0][0][0], [20, 0, 0]) and np.isclose(pair[1][1][-1], 40)
+    assert np.isclose(helpers.lm_angle(*pair), 40.0), "D1 angle"
+    assert helpers.d1_daughters(X, G, [l if l != "d1" else "d2" for l in lab], lad, t)[1] == "no D1 label"
+    print("D1 bifurcation: found at 20 mm, angle 40.0 deg")
     print("all checks passed")
 
 

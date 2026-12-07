@@ -62,6 +62,15 @@ coefficient (the exposure). Logit link in both models.
     base      as the bifurcation base                                                        8 coefficients
     extended  + LM length per SD (helpers.lm_length: arc length from the left ostium to O)   9     LR test q = 1
               OR per SD with 95% CI; no added predictive value. Needs feature rows with L_LM (rerun s04 cohort).
+  Bifurcation GLMM (secondary, 2026-12-07, user: "make a secondary bifurcation model where D1 bifurcation is in as
+  well", a GLMM with one row per bifurcation; added after the corrected outcome arrived, not prespecified). Two rows
+  per participant, the LM and the D1 bifurcation (helpers.d1_features: the first d1-labelled branch of the LAD, its
+  angle and ln(D_D1 / D_LAD beyond D1) by the LM functions), person random intercept. Outcome of a row: a daughter of
+  that bifurcation moderate or worse (LM: bif_y, pLAD or pLCx; D1: d1_y, mLAD or D1). A row is kept when its angle,
+  |a| and outcome are known; risk factors complete and follow-up > 0.
+    base      2 bifurcation intercepts + 6 risk factors + log follow-up                     9 coefficients
+    extended  + angle (centred, per SD within bifurcation) + |a| / SD(|a|) within bifurcation   11   LR test q = 2
+              ORs per SD with Wald 95% CI and Wald p; no added predictive value.
   Curvature model (GLMM, nine segment rows per participant, person random intercept b ~ N(0, s^2))
     base      9 segment intercepts + 6 risk factors + log follow-up                          16 coefficients
     extended  + curvature T (centred and divided by its SD within each segment)              17    LR test q = 1
@@ -83,7 +92,7 @@ events or non-events is not fitted, and neither are its further analyses.
 
 Curvature profile models (Methods sec:method-fpca; added 2026-12-06, user: "make code that both test the components
 together and for each individual"; plan elegant-napping-eich). With --profiles (profile_grids.csv of s05 profiles),
-one logistic GLM each for the pLAD, the mLAD and the dLAD (dLAD added 2026-12-07, user), on the curvature-model rows of that segment with a curve:
+one logistic GLM each for the pLAD, mLAD, dLAD, pRCA, mRCA and dRCA (dLAD and RCA added 2026-12-07, user), on the curvature-model rows of that segment with a curve:
     FPCA      helpers.fpca: each curve shifted down by its own mean, mean curve mu(t), K = helpers.K = 3 components
               (user, 2026-12-06), eigenvectors positive at t = 0, scores divided by sqrt(lambda) (per SD)
     base      intercept + 6 risk factors + log follow-up + the segment's average curvature T (per SD)   9 coefficients
@@ -229,6 +238,42 @@ def lm_rows(P):
     follow-up > 0."""
     A = P[P["status"] == "analysed"]
     return A[A["L_LM"].notna() & A["lm_y"].notna() & A["risk_ok"].astype(bool) & (A["years"] > 0)]
+
+
+BIFS = {"LM": ("angle", "asym", "bif_y"), "D1": ("angle_d1", "asym_d1", "d1_y")}  # bifurcation GLMM rows
+
+
+def bif2_rows(P):
+    """Rows of the bifurcation GLMM, sorted by participant: id, bif (LM or D1), angle, a (signed ln diameter ratio),
+    y; a row where its angle, a or outcome is missing is left out. Analysed, risk factors complete, follow-up > 0."""
+    A = P[(P["status"] == "analysed") & P["risk_ok"].astype(bool) & (P["years"] > 0)]
+    parts = []
+    for b, (ang, asym, y) in BIFS.items():
+        if ang not in A or asym not in A:
+            continue
+        R = pd.DataFrame({"id": A.index.astype(str), "bif": b, "angle": A[ang].to_numpy(float),
+                          "a": A[asym].to_numpy(float), "y": A[y].to_numpy(float)})
+        parts.append(R[R[["angle", "a", "y"]].notna().all(axis=1)])
+    R = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["id", "bif", "angle", "a", "y"])
+    R["order"] = R["bif"].map({b: i for i, b in enumerate(BIFS)})
+    return R.sort_values(["id", "order"], kind="stable").drop(columns="order").reset_index(drop=True)
+
+
+def bif2_design(R, P, model, ref=None):
+    """(X, names) of the bifurcation GLMM: 'base' (bifurcation intercepts, risk factors, log follow-up) or 'extended'
+    (+ angle, centred and divided by its SD within each bifurcation, + |a| divided by its SD within each bifurcation,
+    not centred)."""
+    ref = R if ref is None else ref
+    bifs = [b for b in BIFS if b in set(ref["bif"])]
+    X = pd.DataFrame({f"intercept {b}": (R["bif"] == b).astype(float) for b in bifs}, index=R.index)
+    Rk = risk_columns(P.loc[R["id"].unique()], P.loc[ref["id"].unique()]).loc[R["id"]]
+    Rk.index = R.index
+    X = pd.concat([X, Rk], axis=1)
+    if model == "extended":
+        g = ref.groupby("bif")
+        X["angle (per SD)"] = (R["angle"] - R["bif"].map(g["angle"].mean())) / R["bif"].map(g["angle"].std())
+        X["|a| (per SD)"] = R["a"].abs() / R["bif"].map(ref["a"].abs().groupby(ref["bif"]).std())
+    return X.to_numpy(float), list(X.columns)
 
 
 def curv_design(C, P, model, ref=None):
@@ -429,6 +474,17 @@ def run_models(P, S, nodes=30, by="artery", G=None):
         f["signed"] = fit_bif(B, "bif_y", "signed")
         out["tests"]["main bifurcation interaction"] = (*helpers.lr_test(f["extended"], f["signed"], 2), 2)
         out["checks"]["signed"] = model_checks(f["signed"], B["bif_y"].to_numpy(float), kind="signed")
+    R2 = bif2_rows(P)
+    out["n"]["bifurcation GLMM"] = {b: (int((R2["bif"] == b).sum()), int(R2.loc[R2["bif"] == b, "y"].sum()))
+                                    for b in BIFS} | {"participants": int(R2["id"].nunique())}
+    if enough(R2["y"].to_numpy()) and R2["bif"].nunique() == len(BIFS):
+        y2, ids2 = R2["y"].to_numpy(float), R2["id"].to_numpy()
+        f = {}
+        for m in ("base", "extended"):
+            X, names = bif2_design(R2, P, m)
+            f[m] = fit_glmm(X, y2, ids2, nodes) | {"names": names, "X": X}
+        out["fits"]["bifurcation GLMM"] = f
+        out["tests"]["bifurcation GLMM (LM + D1)"] = (*helpers.lr_test(f["base"], f["extended"], 2), 2)
     L = lm_rows(P)
     out["n"]["LM length"] = (len(L), int(L["lm_y"].sum()))
     if enough(L["lm_y"].to_numpy()):
@@ -448,7 +504,8 @@ def run_models(P, S, nodes=30, by="artery", G=None):
 
 # ---------------------------------------------------------------- curvature profile models (sec:method-fpca)
 
-PROFILE_SEGS = ("plad", "mlad", "dlad")  # dLAD added 2026-12-07 (user: "make fpca also be on the dLAD")
+PROFILE_SEGS = ("plad", "mlad", "dlad", "prca", "mrca", "drca")  # dLAD and RCA added 2026-12-07 (user: "make fpca
+# also be on the dLAD", "add fpca on all RCA as well")
 
 
 def profile_rows(C, G, seg):
@@ -541,7 +598,7 @@ def profile_fit(P, R, X, k=None, boot=helpers.BOOT):
 def profile_report(prof):
     from helpers import count
     rep = ["## Curvature profile models\n",
-           f"FPCA of the pLAD, mLAD and dLAD curves (each shifted by its own mean; K = {helpers.K}); logistic GLM, base = "
+           f"FPCA of the curves of each LAD and RCA segment (each shifted by its own mean; K = {helpers.K}); logistic GLM, base = "
            "intercept + six risk factors + log follow-up + the segment's average curvature (per SD), extended = base "
            "+ the K scores (per SD). The joint LR test (q = K) is the test of the model; the Wald p of each score are "
            "secondary. beta(t) with a 95% band that holds at all t together (eigenfunctions held fixed). Stability: median "
@@ -860,6 +917,19 @@ def report(out, S, script=None, title="Association models (Methods §Statistical
             rep.append(f"| {term} | {cells} | {v:.2f} |")
         rep.append("")
 
+    rep.append("## Secondary: bifurcation GLMM (LM and D1 bifurcation)\n")
+    n2 = out["n"].get("bifurcation GLMM", {})
+    rep.append("Added on 2026-12-07 after the corrected outcome arrived (not prespecified). One row per bifurcation "
+               "(LM, D1) and participant, person random intercept; outcome of a row: a daughter of that bifurcation "
+               f"{OUTCOMES[OUTCOME][1]} (LM: pLAD or pLCx; D1: mLAD or D1). Participants "
+               f"{count(n2.get('participants', 0))}; "
+               + "; ".join(f"{b} rows {count(n2[b][0])}, events {count(n2[b][1])}" for b in BIFS if b in n2) + ".\n")
+    if "bifurcation GLMM" in fits:
+        rep += coef_table(fits["bifurcation GLMM"])
+        rep.append("\n" + test_line("Bifurcation GLMM, extended vs base", tests["bifurcation GLMM (LM + D1)"]) + "\n")
+        rep.append(wald_line(fits["bifurcation GLMM"]["extended"], ("angle (per SD)", "|a| (per SD)")) + "\n")
+    else:
+        rep.append(f"Not fitted: fewer than {MIN_CELL} events or non-events, or a bifurcation without rows.\n")
     rep.append("## Exploratory: LM length model\n")
     nl, el = out["n"]["LM length"]
     rep.append("Added on 2026-12-07 after the corrected outcome arrived (not prespecified). Outcome: obstructive "
@@ -930,6 +1000,10 @@ def geometry_estimates(out):
         for term in ("angle (per SD)", "|a| (per SD)", "signed a (per SD)", "angle x signed a") if f else ():
             j = f["names"].index(term)
             est[("bifurcation interaction", term)] = (f["beta"][j], f["se"][j])
+    f = out["fits"].get("bifurcation GLMM", {}).get("extended")
+    for term in ("angle (per SD)", "|a| (per SD)") if f else ():
+        j = f["names"].index(term)
+        est[("bifurcation GLMM (LM + D1)", term)] = (f["beta"][j], f["se"][j])
     f = out["fits"].get("LM length", {}).get("extended")
     if f is not None:
         j = f["names"].index("LM length (per SD)")
@@ -1080,6 +1154,12 @@ def check_models():
     assert counts == {"base": 16, "extended": 17, "artery": 19, "segment": 25, "mundlak": 18}, counts
     counts = {m: len(bif_design(B, m)[1]) for m in ("base", "extended", "signed")}
     assert counts == {"base": 8, "extended": 10, "signed": 12}, counts
+    R2 = bif2_rows(P)
+    assert set(R2["bif"]) == {"LM", "D1"} and not (R2.loc[R2["id"] == "25", "bif"] == "D1").any()
+    assert [len(bif2_design(R2, P, m)[1]) for m in ("base", "extended")] == [9, 11]
+    assert (R2.groupby("id").size() <= 2).all()
+    X2, n2 = bif2_design(R2, P, "extended")
+    assert (X2[:, n2.index("|a| (per SD)")] >= 0).all(), "|a| is not centred"
     L = lm_rows(P)
     assert [len(lm_design(L, m)[1]) for m in ("base", "extended")] == [8, 9]
     assert L["lm_y"].sum() >= 5 and set(L.index[L["lm_y"] == 1]) <= {str(i) for i in range(14, 201, 14)}
@@ -1112,6 +1192,8 @@ def check_models():
     assert set(out["checks"]["signed"]["linearity"]) == set(LINEARITY["signed"])
     assert "angle x signed a" in out["checks"]["signed"]["vif"]
     assert out["tests"]["main bifurcation interaction"][2] == 2
+    assert "bifurcation GLMM" in out["fits"] and out["tests"]["bifurcation GLMM (LM + D1)"][2] == 2
+    assert ("bifurcation GLMM (LM + D1)", "|a| (per SD)") in geometry_estimates(out)
     with np.errstate(over="ignore"):  # separated segments in the tiny synthetic cohort
         out["cv"] = cross_validate(C, P, B, folds=3, repeats=2, nodes=10)
         out["cv folds"] = (3, 2)

@@ -1820,6 +1820,68 @@ def tree_asymmetry(tree, surf, roots=None, arteries=None):
     return daughter_asymmetry(*surf, (Yl, sl), (Yc, sc))
 
 
+def d1_daughters(X, G, lab, Y, s):
+    """((LAD beyond D1, D1), reason) at the D1 bifurcation of the LAD (Y, s: points and arc length from O, as split
+    gives them; 2026-12-07, user: secondary bifurcation model with the D1 bifurcation). The D1 is the first side
+    branch leaving the LAD more than 1 mm after O whose most common label is d1 (branches); its centerline runs from
+    the LAD node it leaves to the farthest d1-labelled node of the branch (shortest path in the tree). Each daughter is
+    (points, arc length from the D1 bifurcation point), so both start at the same point, as lm_angle and
+    daughter_asymmetry need. None without a d1-labelled branch."""
+    from scipy.sparse.csgraph import dijkstra
+    index = {tuple(x): i for i, x in enumerate(X)}
+    p = [index.get(tuple(y)) for y in Y]
+    if any(v is None for v in p):
+        return None, "LAD points not on the tree"
+    on = set(p)
+    for k, v in enumerate(p):
+        if s[k] <= 1.0:
+            continue
+        for u in G[v].indices:
+            if u in on:
+                continue
+            seen, stack = {v, u}, [u]
+            while stack:
+                x = stack.pop()
+                for y in G[x].indices:
+                    if y not in seen and y not in on:
+                        seen.add(y)
+                        stack.append(y)
+            nodes = [v] + sorted(seen - {v})
+            labs = [lab[x] for x in nodes[1:] if lab[x]]
+            if not labs or max(set(labs), key=labs.count) != "d1":
+                continue
+            sub = G[nodes][:, nodes]
+            dist, pred = dijkstra(sub, directed=False, indices=0, return_predecessors=True)
+            ends = [j for j in range(1, len(nodes)) if lab[nodes[j]] == "d1" and np.isfinite(dist[j])]
+            j = max(ends, key=lambda q: dist[q])
+            path = [j]
+            while path[-1] != 0:
+                path.append(pred[path[-1]])
+            d1 = X[[nodes[q] for q in path[::-1]]]
+            sd = np.r_[0, np.cumsum(np.linalg.norm(np.diff(d1, axis=0), axis=1))]
+            return ((Y[k:], np.asarray(s[k:]) - s[k]), (d1, sd)), "ok"
+    return None, "no D1 label"
+
+
+def d1_features(X, G, lab, arts, surf=None):
+    """{angle_d1, asym_d1 = ln(D_D1 / D_LAD beyond D1), D_D1, D_LAD_d1, reason_d1, reason_asym_d1} at the D1
+    bifurcation, with the functions of the LM bifurcation (lm_angle, daughter_asymmetry); surf = (V, F) lumen or None."""
+    out = {"angle_d1": np.nan, "asym_d1": np.nan, "D_D1": np.nan, "D_LAD_d1": np.nan}
+    if "LAD" not in arts:
+        return out | {"reason_d1": "LAD missing", "reason_asym_d1": "LAD missing"}
+    *_, Y, s = arts["LAD"]
+    pair, why = d1_daughters(X, G, lab, Y, s)
+    if pair is None:
+        return out | {"reason_d1": why, "reason_asym_d1": why}
+    lad, d1 = pair
+    out["angle_d1"] = lm_angle(lad, d1)
+    out["reason_d1"] = "ok" if np.isfinite(out["angle_d1"]) else "a daughter under 10 mm"
+    if surf is None:
+        return out | {"reason_asym_d1": "no lumen surface"}
+    r = daughter_asymmetry(*surf, lad, d1)
+    return out | {"asym_d1": r["asym"], "D_D1": r["D_CX"], "D_LAD_d1": r["D_LAD"], "reason_asym_d1": r["reason"]}
+
+
 # ====================================================================================================
 # split_check (was CGPS_data/thesis_final/split_check.py)
 # ====================================================================================================
@@ -1972,6 +2034,9 @@ SEG_LABEL = {s: f"{p} {ARTERY_LABEL[a]}" for a in ARTERIES for p, s in zip(PARTS
 BIF_SEGS = ("plad", "pcx")
 
 
+D1_SEGS = ("mlad", "d1")  # the daughters of the D1 bifurcation (bifurcation GLMM, 2026-12-07, user)
+
+
 RISK = {"age": "scan_age", "male": "male", "smoking": "hist_smoking_current", "sbp": "clin_bp_sys_mean",
         "tc": "tot_cholesterol", "hdl": "hdl"}
 
@@ -1999,7 +2064,8 @@ def participant(pid):
     task of the pool."""
 
     out = {"id": pid, **{f"{k}_{s}": np.nan for s in SEGS for k in ("T", "L")},
-           "angle": np.nan, "asym": np.nan, "D_LAD": np.nan, "D_CX": np.nan, "L_LM": np.nan}
+           "angle": np.nan, "asym": np.nan, "D_LAD": np.nan, "D_CX": np.nan, "L_LM": np.nan,
+           "angle_d1": np.nan, "asym_d1": np.nan, "D_D1": np.nan, "D_LAD_d1": np.nan}
     try:
         tree, roots, info = tracer_tree(pid), tracer_ostia(pid), {}
         X, lab, G = graph(tree)
@@ -2007,7 +2073,8 @@ def participant(pid):
     except Exception as ex:  # noqa: BLE001 - counted
         err = f"error:{type(ex).__name__}"
         return out | {f"reason_{a}": err for a in ARTERIES} | {"reason_angle": err, "reason_asym": err,
-                                                              "reason_lm": err}
+                                                              "reason_lm": err, "reason_d1": err,
+                                                              "reason_asym_d1": err}
     try:
         out["L_LM"], out["reason_lm"] = lm_length(X, lab, G, roots)
     except Exception as ex:  # noqa: BLE001 - counted
@@ -2029,16 +2096,21 @@ def participant(pid):
         out["angle"], out["reason_angle"] = angle_with_reason(tree, arts)
     except Exception as ex:  # noqa: BLE001 - counted
         out["reason_angle"] = f"error:{type(ex).__name__}"
-    f = tracer_lumen(pid)
+    f, surf = tracer_lumen(pid), None
     if not f.exists():
         out["reason_asym"] = "no lumen surface"
     else:
         try:
-            res = tree_asymmetry(tree, surface(f), roots, arts)
+            surf = surface(f)
+            res = tree_asymmetry(tree, surf, roots, arts)
             out |= {k: res.get(k, np.nan) for k in ("asym", "D_LAD", "D_CX")}
             out["reason_asym"] = res.get("reason", "ok")
         except Exception as ex:  # noqa: BLE001 - counted
             out["reason_asym"] = f"error:{type(ex).__name__}"
+    try:  # D1 bifurcation (secondary LM + D1 model, 2026-12-07, user)
+        out |= d1_features(X, G, lab, arts, surf)
+    except Exception as ex:  # noqa: BLE001 - counted
+        out["reason_d1"] = out["reason_asym_d1"] = f"error:{type(ex).__name__}"
     return out
 
 
@@ -2110,8 +2182,11 @@ def cohort(bl, fu, have, F, which="plaque_free", min_rank=MODERATE):
     for s in SEGS:
         P[f"y_{s}"] = (R[s] >= min_rank).astype(float).where(R[s].notna() & ~bad)
     P["lm_y"] = (R["lm"] >= min_rank).astype(float).where(R["lm"].notna() & ~bad)  # LM length model (exploratory)
+    D1 = list(D1_SEGS)  # D1 row of the bifurcation GLMM: a daughter of the D1 bifurcation, as bif_y for the LM
+    P["d1_y"] = (R[D1] >= min_rank).any(axis=1).astype(float).where(R[D1].notna().all(axis=1) & ~bad)
 
-    feats = [f"{k}_{s}" for s in SEGS for k in ("T", "L")] + ["angle", "asym", "D_LAD", "D_CX", "L_LM"]
+    feats = [f"{k}_{s}" for s in SEGS for k in ("T", "L")] + ["angle", "asym", "D_LAD", "D_CX", "L_LM",
+                                                               "angle_d1", "asym_d1", "D_D1", "D_LAD_d1"]
     F = F.reindex(columns=list(dict.fromkeys(["id", *feats, *F.columns])))  # all columns, also with no rows yet (run)
     F["id"] = F["id"].astype(str)
     P = P.join(F.set_index("id"), how="left")
@@ -2205,6 +2280,8 @@ def synthetic(seed=0, n=120):
                       "reason_angle": "ok", "reason_asym": "ok", **{f"reason_{a}": "ok" for a in ARTERIES}})
     F.loc[F["id"].isin(["13", "15", "17"]), ["asym", "reason_asym"]] = [np.nan, "a cut without a cross-section"]
     F.loc[F["id"] == "19", ["angle", "reason_angle"]] = [np.nan, "no LM label"]
+    F["angle_d1"], F["asym_d1"] = rng.normal(50, 15, n), rng.normal(-0.4, 0.2, n)  # D1 bifurcation
+    F.loc[F["id"] == "25", ["angle_d1", "asym_d1"]] = np.nan  # no D1 label: LM row only
     F.loc[F["id"] == "21", "T_dcx"] = np.nan
     return by_id(bl), by_id(fu), have, F
 

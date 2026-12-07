@@ -2084,7 +2084,8 @@ def main_registration():
 
 DOC_PROFILES = """The curves of the curvature profile model (Methods sec:method-fpca): the pLAD and mLAD grids of the analysed cohort,
 and the dLAD grid (2026-12-07, user: "I also want distal LAD"; since the same day also a profile model in s06, user:
-"make fpca also be on the dLAD").
+"make fpca also be on the dLAD"), and the pRCA, mRCA and dRCA grids, cut the same way from the RCA (2026-12-07, user:
+"add fpca on all RCA as well"; each has a profile model in s06; the RCA is not registered, as the LAD grids are not).
 
     python CGPS_data/thesis_final/s05_curvature_profile.py profiles [--rows DIR] [--ct-rows DIR] [--workers 8] [--out MD]
                                                           [--cohort plaque_free|plaque]
@@ -2115,15 +2116,19 @@ minimum length before any outcome is linked.
 PROFILE_SEGS = ("plad", "mlad", "dlad")  # in this order: part 0, 1, 2 of helpers.segment_grids
 
 
-def lad_grids(lad, ids):
-    """(grid rows id, seg, g0..g49; reason counts per segment) of the LAD profiles lad [(pos, kappa, pm, md, id)] for
-    the participants ids. Reasons: no LAD; under 10 mm or fewer than five profile points."""
+PROFILE_ARTERIES = ("LAD", "RCA")  # the arteries with profile grids; segments helpers.NAMES[artery], parts 0, 1, 2
+
+
+def lad_grids(lad, ids, artery="LAD"):
+    """(grid rows id, seg, g0..g49; reason counts per segment) of the profiles lad [(pos, kappa, pm, md, id)] of one
+    artery (default the LAD) for the participants ids. Reasons: no artery; under 10 mm or fewer than five profile
+    points."""
     with_lad = {p[4] for p in lad}
     rows, reasons = [], {}
-    for part, seg in enumerate(PROFILE_SEGS):
+    for part, seg in enumerate(helpers.NAMES[artery]):
         got, X = helpers.segment_grids(lad, part, 0.0)
         rows += [{"id": pid, "seg": seg, **{f"g{j}": v for j, v in enumerate(x)}} for pid, x in zip(got, X)]
-        reasons[seg] = {"curve": len(got), "no LAD": sum(pid not in with_lad for pid in ids),
+        reasons[seg] = {"curve": len(got), f"no {helpers.ARTERY_LABEL[artery]}": sum(pid not in with_lad for pid in ids),
                         f"under {helpers.MIN_LENGTH:.0f} mm or fewer than {helpers.MIN_POINTS} profile points":
                             len(with_lad & set(ids)) - len(got)}
     cols = ["id", "seg"] + [f"g{j}" for j in range(helpers.GRID_N)]
@@ -2133,14 +2138,14 @@ def lad_grids(lad, ids):
 LENGTH_BINS = (0.0, 5.0, 7.5, 10.0, 15.0, 20.0, np.inf)  # mm
 
 
-def curve_lengths(lad):
+def curve_lengths(lad, artery="LAD"):
     """{seg: (curve lengths, segment lengths)} in mm over the participants with a LAD. The curve length is the arc
     length from the segment's first to its last profile point (0 below two points), the length the 10 mm rule reads;
     the segment length is from the bifurcation (pLAD) or the pLAD/mLAD boundary (mLAD) to the next boundary, nan for
-    the dLAD (its end is where the tracing stops). The pLAD curve starts about CHORD mm after the bifurcation, as the
+    the distal segment (its end is where the tracing stops); the same for the RCA (artery). The pLAD curve starts about CHORD mm after the bifurcation, as the
     curvature needs a chord end CHORD mm behind each point."""
     out = {}
-    for part, seg in enumerate(PROFILE_SEGS):
+    for part, seg in enumerate(helpers.NAMES[artery]):
         curve, segment = [], []
         for pos, _, pm, md, _ in lad:
             lo, hi = ((-np.inf, pm), (pm, md), (md, np.inf))[part]
@@ -2170,7 +2175,8 @@ def profiles_report(reasons, n, lengths=None):
         L.append(f"Curve length: arc length from the segment's first to its last profile point, the length the "
                  f"{helpers.MIN_LENGTH:.0f} mm rule reads. The pLAD curve starts about {helpers.CHORD:.0f} mm after "
                  f"the bifurcation (the chord end behind each point). Segment length: bifurcation to pLAD/mLAD "
-                 f"boundary (pLAD), boundary to boundary (mLAD); none for the dLAD. Over the participants with a LAD.\n")
+                 f"boundary (pLAD), boundary to boundary (mLAD); none for the dLAD. The same for the RCA from its ostium. Over "
+                 f"the participants with the artery.\n")
     for seg, r in reasons.items():
         L += [f"## {helpers.SEG_LABEL[seg]}\n"] + helpers.md_table(["", "participants"],
                                                                    [(k, helpers.count(v)) for k, v in r.items()])
@@ -2195,6 +2201,9 @@ def check_profiles():
     assert np.allclose(lengths["plad"][0], [24.5, 2.5, 24.5, 24.5]), "pLAD from 5 mm to the last point before pm"
     assert np.allclose(lengths["plad"][1], [30, 8, 30, 30]) and np.isnan(lengths["dlad"][1]).all()
     assert np.allclose(lengths["mlad"][0], [39.5, 61.5, 3.5, 39.5])
+    Gr, rr = lad_grids([(pos, kappa, pm, md, pid) for pos, kappa, pm, md, pid in lad], ["0", "1", "2", "3", "4"], "RCA")
+    assert set(Gr["seg"]) == {"prca", "mrca", "drca"} and rr["prca"]["no RCA"] == 1, rr
+    assert set(curve_lengths(lad, "RCA")) == {"prca", "mrca", "drca"}
     print(profiles_report(r, 5, lengths))
     print("profiles: all checks passed")
 
@@ -2218,10 +2227,14 @@ def main_profiles():
     rows = Path(args.rows or Path(OUT_DIR) / f"profile_grids{suffix}")
     ids = sorted(analysed(Path(args.ct_rows or Path(OUT_DIR) / f"cohort_tables{suffix}"), args.cohort).index, key=int)
     prof, meta = helpers.collect(ids, args.workers)
-    G, reasons = lad_grids(helpers.by_artery(prof, meta)["LAD"], ids)
+    arts = helpers.by_artery(prof, meta)
+    parts = [lad_grids(arts[a], ids, a) for a in PROFILE_ARTERIES]
+    G = pd.concat([g for g, _ in parts], ignore_index=True)
+    reasons = {seg: r for _, rs in parts for seg, r in rs.items()}
+    lengths = {seg: v for a in PROFILE_ARTERIES for seg, v in curve_lengths(arts[a], a).items()}
     rows.mkdir(parents=True, exist_ok=True)
     G.to_csv(rows / "profile_grids.csv", index=False)
-    text = profiles_report(reasons, len(ids), curve_lengths(helpers.by_artery(prof, meta)["LAD"]))
+    text = profiles_report(reasons, len(ids), lengths)
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
 
