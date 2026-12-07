@@ -26,7 +26,8 @@ The output files keep their names (`cohort_tables.md`, `medis_compare.md`, `asso
 written to `results/` by default (the `.md` reports and the figures copied down from the server; no script reads them).
 `progression_who_pooled.py` was retired, superseded by `s06_association_prediction.py models`.
 
-Server runs, e.g.:
+Server runs: `bash CGPS_data/thesis_final/run_all.sh` (add `--models` for s06) runs the steps below in order,
+stopping at the first error. One at a time, e.g.:
 
     python CGPS_data/thesis_final/s04_statistical_model.py cohort --workers 8 --rows DIR
     python CGPS_data/thesis_final/s01_extraction.py label_counts --ct-rows DIR
