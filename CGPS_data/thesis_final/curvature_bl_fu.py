@@ -27,6 +27,9 @@ Then "make also a curvature model only looking at the lad" (parts "A LAD" and "B
 ("delete the lad"; in git history, 92ff7ee).
 Then "add the quintile plot for part A and B": the share of segment rows with the outcome in each fifth of
 curvature (per SD within segment), to see whether the straightest or the most curved segments stand out.
+Then (2026-12-08, user: "no obstructive is the only outcome, sometimes mild and minimal is also counted as plaque
+free") the any-plaque version (minimal or worse as the outcome) was removed (in git history, 6f41a35): every version
+has moderate or worse as y = 1, and minimal or mild plaque counts as 0 where it enters.
 Then (2026-12-08, user: "yes add both and push it", after asking how an age-stratified check would show whether the
 direction of curvature flips through selection: participants who are still plaque-free at an older age despite a
 curved artery are the resistant ones) the age x curvature model in parts A and B and the baseline curvature-by-age
@@ -87,7 +90,7 @@ lumen and can move the centerline skeletonised from it, so a curvature differenc
 measurement. Part A selects on the outcome (scans with only non-obstructive plaque are left out), which inflates s.
 No part is causal.
 
-Writes curvature_bl_fu.md, curvature_bl_fu_any.md, curvature_bl_fu_obstructive_vs_not.md and their forest
+Writes curvature_bl_fu.md, curvature_bl_fu_obstructive_vs_not.md and their forest, quintile and age
 plots in results/: aggregates only, counts 1-4 shown as <5. Feature rows (individual data) stay in --rows on the
 server.
 """
@@ -116,8 +119,6 @@ KINDS = {  # min_rank: the grade that makes y = 1; group_rank: the scans that en
            # segment graded group_rank or worse)
     "obstructive": dict(min_rank=MODERATE, group_rank=MODERATE, word="obstructive",
                         control="plaque-free", plaque="obstructive plaque", grade="moderate or worse", suffix=""),
-    "any": dict(min_rank=1, group_rank=1, word="any plaque", control="plaque-free",
-                plaque="any plaque", grade="minimal or worse", suffix="_any"),
     "split": dict(min_rank=MODERATE, group_rank=1, word="obstructive",
                   control="not obstructive (plaque-free, minimal or mild)", plaque="obstructive plaque vs not",
                   grade="moderate or worse, vs none, minimal or mild", suffix="_obstructive_vs_not")}
@@ -132,8 +133,8 @@ def use(kind):
 
 
 def outcome_name():
-    """The outcome as the plots name it: obstructive plaque (moderate or worse) or any plaque."""
-    return "obstructive plaque" if KIND["min_rank"] == MODERATE else "any plaque"
+    """The outcome as the plots name it: obstructive plaque (moderate or worse)."""
+    return "obstructive plaque"
 
 
 def parts_title(key):
@@ -440,8 +441,7 @@ def plot_forest(outs, folder):
 
 def outcome_text(key):
     g = KIND["grade"]
-    b = ("incident obstructive coronary plaque" if KIND["min_rank"] == MODERATE
-         else "any plaque at follow-up, so any progression from plaque-free")
+    b = "incident obstructive coronary plaque"
     return {"A": f"segment graded {g} in the baseline scan", "B": f"segment graded {g} at follow-up ({b})"}[key]
 
 
@@ -527,9 +527,7 @@ def report(parts, script=None):
              if KIND["group_rank"] == KIND["min_rank"] else
              "Part A takes every scan that is plaque-free or has plaque in the nine segments (scans with plaque only "
              "outside them are left out); segments with minimal or mild plaque count as 0. ")
-          + ("Part B's LR test is the prespecified curvature test of the thesis. " if KIND["min_rank"] == MODERATE
-                else "Not prespecified: the thesis outcome is moderate or worse (any plaque was dropped 2026-12-04). ")
-          + "No part is causal.\n"]
+          + "Part B's LR test is the prespecified curvature test of the thesis. No part is causal.\n"]
     for key, (flow, out) in parts.items():
         L += part_text(key, flow, out)
     return "\n".join(L)
@@ -622,15 +620,16 @@ def check_models():
         assert Q["rate"].iloc[-1] > Q["rate"].iloc[0], "planted OR > 1: the most curved fifth has more events"
     assert "### Outcome by fifth of curvature" in text
     print("report, forest and quintile plots built")
-    use("any")
+    use("split")
     try:
         text = report({k: (flow, o) for k, o in outs.items()})
-        assert "minimal or worse" in text and "any plaque vs plaque-free" in text and "obstructive vs" not in text
+        assert "obstructive plaque vs not obstructive" in text and "minimal or worse" not in text
         with tempfile.TemporaryDirectory() as d:
-            assert all(f.name.startswith("curvature_bl_fu_forest_any") for f in plot_forest(outs, d))
+            assert all(f.name.startswith("curvature_bl_fu_forest_obstructive_vs_not") for f in plot_forest(outs, d))
     finally:
         use("obstructive")
-    print("any-plaque version: labels and file names")
+    assert set(KINDS) == {"obstructive", "split"} and all(k["min_rank"] == MODERATE for k in KINDS.values())
+    print("obstructive vs not version: labels and file names; every version has moderate or worse as the outcome")
 
 
 def check_age():
@@ -666,24 +665,6 @@ def check_age():
     print(f"baseline gap: change per 10 years {b:+.3f} SD (95% CI {lo:+.3f} to {hi:+.3f}; planted +0.300)")
 
 
-def check_any_rows():
-    """With KINDS "any", a scan with only mild plaque enters as a case and its mild segment is 1."""
-    bl, _, have, F = helpers.synthetic(n=120)
-    bl, sick = _with_grades(bl)
-    use("any")
-    try:
-        _, _, C = scan_rows(bl, have, F)
-        _, _, C3 = followup_rows(*helpers.synthetic(n=120))
-    finally:
-        use("obstructive")
-    assert set(sick[10:]) <= set(C["id"]), "scans with only mild plaque are cases in the any-plaque version"
-    assert C.loc[C["id"].isin(sick[:3]) & (C["seg"] == "mlad"), "y"].eq(1).all()
-    _, _, C3o = followup_rows(*helpers.synthetic(n=120))
-    assert C3["y"].sum() > C3o["y"].sum(), "minimal and mild FU segments count only in the any-plaque version"
-    print(f"any-plaque rows: A {C['id'].nunique()} scans, B events {int(C3['y'].sum())} (obstructive "
-          f"{int(C3o['y'].sum())})")
-
-
 def check_split_rows():
     """With KINDS "split", every scan enters with all its segments: moderate or worse 1, none, minimal or mild 0."""
     bl, _, have, F = helpers.synthetic(n=120)
@@ -713,7 +694,6 @@ def check_split_rows():
 def check():
     check_age()
     check_rows()
-    check_any_rows()
     check_split_rows()
     check_models()
     print("all checks passed")
@@ -743,7 +723,7 @@ def main():
     bl, fu = helpers.cohort_sheets()
 
     have_bl = helpers.tracer_ids()
-    _, D = helpers.groups(bl, have_bl, 1, "any plaque")  # any plaque covers the scans of every version
+    _, D = helpers.groups(bl, have_bl, 1, "plaque")  # scans with any plaque cover the scans of both versions
     if args.from_rows:
         FA = pd.read_csv(rows / "baseline_features.csv", dtype={"id": str})
     else:
