@@ -16,8 +16,12 @@ curvature ... divide up in obstructive vs non obstructive plaque": a third versi
 _obstructive_vs_nonobstructive), still at segment level, on the segments with plaque only: y = 1 moderate or worse,
 0 minimal or mild; segments without plaque (and so every plaque-free scan) are left out. In A the plaqued
 segments of the BL scan; in B the segments of the plaque-free cohort that had plaque at FU (helpers.ranks on the FU
-sheet). Then "remove baseline and follow ups scans and follow ups scans plaque vs free from all": parts A2 (FU scans)
+sheet). Then "also take plaque free, so it is obstructive vs not (all scans enter of the baseline)": the third
+version became obstructive vs not (suffix _obstructive_vs_not): every BL scan with plaque in the nine segments or
+plaque-free enters with all its segments, y = 1 moderate or worse, 0 none, minimal or mild; its part B is the main
+curvature model, as in the obstructive version. Then "remove baseline and follow ups scans and follow ups scans plaque vs free from all": parts A2 (FU scans)
 and AB (BL and FU pooled) removed from every version, with the FU curvature they needed (in git history, 03c6a1f).
+Then "add the Mundlak split to part A": part A also fits the Mundlak split of s06 (between and within person).
 Exploratory, not prespecified; run after the corrected outcome arrived. Not part of the thesis
 models.
 
@@ -27,6 +31,10 @@ Gauss-Hermite quadrature (--nodes).
     base      9 segment intercepts + the six risk factors (four continuous ones centred and per SD)
               [+ log follow-up (part B)]
     extended  + curvature T (centred and divided by its SD within each segment)        LR test q = 1, OR per SD
+    Mundlak   (part A only) base + the person's mean of the standardised curvatures over their segments in the
+              model and each segment's deviation from it (s06 "mundlak"); two ORs per SD, between and within
+              person, no test. Only scans with obstructive plaque have segments with and without the outcome, so
+              the within-person OR rests on them.
 
   Part A, baseline scans (cross-sectional)
     scans         plaque-free at BL (ct_cag_sis == 0 and ct_cag_sss == 0) or at least one of the nine segments graded
@@ -51,7 +59,7 @@ lumen and can move the centerline skeletonised from it, so a curvature differenc
 measurement. Part A selects on the outcome (scans with only non-obstructive plaque are left out), which inflates s.
 No part is causal.
 
-Writes curvature_bl_fu.md, curvature_bl_fu_any.md, curvature_bl_fu_obstructive_vs_nonobstructive.md and their forest
+Writes curvature_bl_fu.md, curvature_bl_fu_any.md, curvature_bl_fu_obstructive_vs_not.md and their forest
 plots in results/: aggregates only, counts 1-4 shown as <5. Feature rows (individual data) stay in --rows on the
 server.
 """
@@ -76,15 +84,15 @@ from helpers import MIN_CELL, MODERATE, SEGS, count
 SEG_ORDER = {s: i for i, s in enumerate(SEGS)}
 
 
-KINDS = {  # min_rank: the grade that makes y = 1; group_rank: the scans that enter (helpers.groups); plaque_only:
-           # only the segments with plaque (grade minimal or worse) enter
-    "obstructive": dict(min_rank=MODERATE, group_rank=MODERATE, plaque_only=False, word="obstructive",
+KINDS = {  # min_rank: the grade that makes y = 1; group_rank: the scans that enter (helpers.groups: plaque-free or a
+           # segment graded group_rank or worse)
+    "obstructive": dict(min_rank=MODERATE, group_rank=MODERATE, word="obstructive",
                         control="plaque-free", plaque="obstructive plaque", grade="moderate or worse", suffix=""),
-    "any": dict(min_rank=1, group_rank=1, plaque_only=False, word="any plaque", control="plaque-free",
+    "any": dict(min_rank=1, group_rank=1, word="any plaque", control="plaque-free",
                 plaque="any plaque", grade="minimal or worse", suffix="_any"),
-    "split": dict(min_rank=MODERATE, group_rank=1, plaque_only=True, word="obstructive",
-                  control="non-obstructive plaque", plaque="obstructive vs non-obstructive plaque",
-                  grade="moderate or worse, vs minimal or mild", suffix="_obstructive_vs_nonobstructive")}
+    "split": dict(min_rank=MODERATE, group_rank=1, word="obstructive",
+                  control="not obstructive (plaque-free, minimal or mild)", plaque="obstructive plaque vs not",
+                  grade="moderate or worse, vs none, minimal or mild", suffix="_obstructive_vs_not")}
 
 
 KIND = dict(KINDS["obstructive"])  # the version being run (use)
@@ -97,9 +105,6 @@ def use(kind):
 
 def parts_title(key):
     w, c = KIND["word"], KIND["control"]
-    if KIND["plaque_only"]:
-        return {"A": f"A. Baseline scans, segments with plaque: {w} vs {c}",
-                "B": f"B. Plaque-free at baseline, segments with plaque at follow-up: {w} vs {c}"}[key]
     return {"A": f"A. Baseline scans: {w} vs {c}", "B": f"B. Plaque-free at baseline: {w} at follow-up"}[key]
 
 
@@ -119,11 +124,11 @@ def sorted_rows(C):
 
 def scan_rows(sheet, have, F):
     """(flow, person table P, segment rows C) of the BL scans: plaque-free or with a segment graded
-    KIND["group_rank"] or worse in that scan; y = segment graded KIND["min_rank"] or worse. With KIND["plaque_only"]
-    only the segments with plaque enter (plaque-free scans drop out).
+    KIND["group_rank"] or worse in that scan; y = segment graded KIND["min_rank"] or worse.
     sheet indexed by id (helpers.by_id), have the ids with BL tracer files, F the feature rows (T_<seg>).
     P holds the six BL risk factors and years = NaN (no follow-up term)."""
-    flow, D = helpers.groups(sheet, have, KIND["group_rank"], "plaque" if KIND["plaque_only"] else KIND["word"])
+    flow, D = helpers.groups(sheet, have, KIND["group_rank"],
+                             "plaque" if KIND["group_rank"] < KIND["min_rank"] else KIND["word"])
     R = helpers.ranks(sheet.loc[D.index], SEGS)
     P = D[list(helpers.RISK)].assign(years=np.nan)
     F = F.assign(id=F["id"].astype(str)).drop_duplicates("id").set_index("id")
@@ -136,19 +141,10 @@ def scan_rows(sheet, have, F):
                                   "y": y.to_numpy(float), "rank": R[s].to_numpy(float)}))
     C = pd.concat(rows, ignore_index=True)
     flow["segment rows (scans x nine segments)"] = len(C)
-    if KIND["plaque_only"]:
-        C = plaque_only(C, flow)
     flow["segment rows left out: ungraded in the BL read"] = int(C["y"].isna().sum())
     flow["segment rows left out: no curvature"] = int((C["y"].notna() & C["T"].isna()).sum())
     C = C[C["y"].notna() & C["T"].notna()]
     return flow, P, sorted_rows(C.drop(columns="rank"))
-
-
-def plaque_only(C, flow):
-    """The rows of C whose segment has plaque (rank minimal or worse); the others counted in flow."""
-    keep = C["rank"] >= 1
-    flow["segment rows left out: no plaque in the segment (or ungraded)"] = int((~keep).sum())
-    return C[keep]
 
 
 def followup_rows(bl, fu, have, F):
@@ -156,9 +152,6 @@ def followup_rows(bl, fu, have, F):
     flow, P, S = helpers.cohort(bl, fu, have, F, "plaque_free", min_rank=KIND["min_rank"])
     C, _, left = s06.analysis_rows(P, S)
     flow["follow-up of zero or less (left out)"] = left["curvature"]
-    if KIND["plaque_only"]:  # the FU grade of each row's segment
-        R = helpers.ranks(fu.reindex(C["id"].unique()), SEGS)
-        C = plaque_only(C.assign(rank=[R.at[i, s] for i, s in zip(C["id"], C["seg"])]), flow)
     return flow, P, sorted_rows(C[["id", "seg", "T", "y"]])
 
 
@@ -173,8 +166,8 @@ def design(C, P, model, ref=None, followup=True):
     return X, names
 
 
-def analyse(C, P, followup, nodes=30):
-    """Base and extended fit and LR test (q = 1) of one part."""
+def analyse(C, P, followup, nodes=30, mundlak=False):
+    """Base and extended fit and LR test (q = 1) of one part; with mundlak also the Mundlak split."""
     y, ids = C["y"].to_numpy(float), C["id"].to_numpy()
     out = {"n": (int(C["id"].nunique()), len(C), int(y.sum()), int(C.groupby("id")["y"].max().sum())),
            "by seg": {s: (int((C["seg"] == s).sum()), int(C.loc[C["seg"] == s, "y"].sum())) for s in SEGS}}
@@ -186,6 +179,9 @@ def analyse(C, P, followup, nodes=30):
         fits[m] = s06.fit_glmm(X, y, ids, nodes) | {"names": names, "X": X}
     out["fits"] = fits
     out["test"] = (*helpers.lr_test(fits["base"], fits["extended"], 1), 1)
+    if mundlak:
+        X, names = design(C, P, "mundlak", followup=followup)
+        out["mundlak"] = s06.fit_glmm(X, y, ids, nodes) | {"names": names, "X": X}
     return out
 
 
@@ -250,8 +246,7 @@ def plot_forest(outs, folder):
 
 def outcome_text(key):
     g = KIND["grade"]
-    b = ("among the segments that developed plaque" if KIND["plaque_only"]
-         else "incident obstructive coronary plaque" if KIND["min_rank"] == MODERATE
+    b = ("incident obstructive coronary plaque" if KIND["min_rank"] == MODERATE
          else "any plaque at follow-up, so any progression from plaque-free")
     return {"A": f"segment graded {g} in the baseline scan", "B": f"segment graded {g} at follow-up ({b})"}[key]
 
@@ -269,6 +264,11 @@ def part_text(key, flow, out):
     L += ["### Association\n", s06.test_line("LR test, curvature (base vs extended)", out["test"]), ""]
     L += s06.coef_table(out["fits"]) + [""]
     L += ["Odds ratios conditional on the person random intercept.\n"]
+    if "mundlak" in out:
+        L += ["### Mundlak split of curvature\n"] + s06.coef_table({"Mundlak": out["mundlak"]}) + [""]
+        L += ["Between person: the person's mean of the standardised curvatures over their segments; within person: "
+              "each segment's deviation from that mean. Estimates only, no test. Only the scans with plaque have "
+              "segments with and without the outcome, so the within-person OR rests on them.\n"]
     return L
 
 
@@ -289,13 +289,13 @@ def report(parts, script=None):
     L += [f"Forest plot of the ORs of the extended models: curvature_bl_fu_forest{KIND['suffix']}.pdf (and .png).\n"]
     L += ["Caveats: part A compares the groups after the disease is present; plaque narrows the lumen and "
           "can move the centerline skeletonised from it, so a difference there can be the plaque's effect on the "
-          + ("measurement. Only segments with plaque enter, so the comparison is between grades of plaque, not with "
-             "plaque-free segments; obstructive plaque narrows the lumen more, which acts on the centerline directly. "
-             "Not prespecified. " if KIND["plaque_only"] else
-             f"measurement. They also leave out scans with plaque below {KIND['grade']}, which inflates the "
-             "random-intercept SD. "
-             + ("Part B's LR test is the prespecified curvature test of the thesis. " if KIND["min_rank"] == MODERATE
-                else "Not prespecified: the thesis outcome is moderate or worse (any plaque was dropped 2026-12-04). "))
+          + "measurement. "
+          + (f"Part A leaves out scans with plaque below {KIND['grade']}, which inflates the random-intercept SD. "
+             if KIND["group_rank"] == KIND["min_rank"] else
+             "Part A takes every scan that is plaque-free or has plaque in the nine segments (scans with plaque only "
+             "outside them are left out); segments with minimal or mild plaque count as 0. ")
+          + ("Part B's LR test is the prespecified curvature test of the thesis. " if KIND["min_rank"] == MODERATE
+                else "Not prespecified: the thesis outcome is moderate or worse (any plaque was dropped 2026-12-04). ")
           + "No part is causal.\n"]
     for key, (flow, out) in parts.items():
         L += part_text(key, flow, out)
@@ -358,7 +358,7 @@ def check_models():
     outs = {}
     for key, followup in (("A", False), ("B", True)):
         P, C = _simulated(rng, followup=followup)
-        outs[key] = out = analyse(C, P, followup, nodes=20)
+        outs[key] = out = analyse(C, P, followup, nodes=20, mundlak=key == "A")
         f = out["fits"]["extended"]
         k = f["names"].index(CURV)
         assert ("log follow-up" in f["names"]) == followup
@@ -366,9 +366,16 @@ def check_models():
         assert out["test"][1] < 0.001, out["test"]
         print(f"{key}: curvature OR {curvature_or(out)} (true {np.exp(0.5):.2f}), LR p {out['test'][1]:.2g}, "
               f"s {f['sigma']:.2f} (true 1.00)")
+    m = outs["A"]["mundlak"]
+    assert "mundlak" not in outs["B"] and "log follow-up" not in m["names"]
+    Xe = outs["A"]["fits"]["extended"]["X"]
+    assert np.allclose(m["X"][:, -2] + m["X"][:, -1], Xe[:, -1]), "mean + deviation = curvature"
+    kw = m["names"].index("curvature, deviation from person mean (per SD)")
+    assert abs(m["beta"][kw] - 0.5) < 4 * m["se"][kw], (m["beta"][kw], m["se"][kw])  # curvature planted within person
     flow = {"participants": 1200}
     text = report({k: (flow, o) for k, o in outs.items()})
     assert "## Summary" in text and all(parts_title(k) in text for k in PARTS)
+    assert text.count("### Mundlak split") == 1 and "deviation from person mean" in text
     with tempfile.TemporaryDirectory() as d:
         files = plot_forest(outs, d)
         assert all(f.exists() and f.stat().st_size > 0 for f in files)
@@ -403,27 +410,29 @@ def check_any_rows():
 
 
 def check_split_rows():
-    """With KINDS "split", only segments with plaque enter: moderate or worse 1, minimal or mild 0."""
+    """With KINDS "split", every scan enters with all its segments: moderate or worse 1, none, minimal or mild 0."""
     bl, _, have, F = helpers.synthetic(n=120)
     bl, sick = _with_grades(bl)
+    _, _, Co = scan_rows(bl, have, F)
+    _, _, C3o = followup_rows(*helpers.synthetic(n=120))
     use("split")
     try:
         flow, _, C = scan_rows(bl, have, F)
         _, _, C3 = followup_rows(*helpers.synthetic(n=120))
+        text = report({})
     finally:
         use("obstructive")
     clean = bl.index[bl["ct_cag_sis"].astype(float) == 0]
-    assert not C["id"].isin(clean).any(), "plaque-free scans have no segment with plaque"
-    assert C.loc[C["seg"] == "plad", "y"].eq(1).all() and C.loc[C["seg"] == "mlad", "y"].eq(0).all()
-    assert set(C["seg"]) == {"plad", "mlad"}, "only the plaqued segments enter"
-    assert set(sick[10:12]) <= set(C["id"]), "scans with only mild plaque enter with y = 0"
-    assert flow["segment rows left out: no plaque in the segment (or ungraded)"] > 0
-    fu = helpers.synthetic(n=120)[1]
-    R = helpers.ranks(fu.reindex(C3["id"].unique()), SEGS)
-    assert all(R.at[i, s] >= 1 for i, s in zip(C3["id"], C3["seg"])), "B keeps only segments with plaque at FU"
-    assert C3["y"].eq(1).any() and C3["y"].eq(0).any()
-    print(f"obstructive vs non-obstructive rows: A {len(C)} segments ({int(C['y'].sum())} obstructive), "
-          f"B {len(C3)} segments ({int(C3['y'].sum())} obstructive)")
+    assert set(clean) & set(C["id"]) == set(clean) & set(Co["id"]) != set(), "plaque-free scans enter"
+    assert set(sick[10:]) <= set(C["id"]), "scans with only mild plaque enter"
+    assert C.loc[C["id"].isin(sick[10:]), "y"].eq(0).all(), "mild plaque is not obstructive"
+    assert C.loc[C["id"].isin(sick[:10]) & (C["seg"] == "plad"), "y"].eq(1).all()
+    assert C.loc[C["id"].isin(sick[:3]) & (C["seg"] == "mlad"), "y"].eq(0).all()
+    assert (C.groupby("id").size() > 2).all() and C["y"].sum() == Co["y"].sum(), "every segment enters"
+    assert C3.equals(C3o), "part B is the main curvature model, as in the obstructive version"
+    assert "obstructive plaque vs not" in text and "minimal or mild" in text
+    print(f"obstructive vs not rows: A {C['id'].nunique()} scans (obstructive version {Co['id'].nunique()}), "
+          f"{len(C)} segments ({int(C['y'].sum())} obstructive)")
 
 
 def check():
@@ -471,7 +480,7 @@ def main():
         use(kind)
         flowA, PA, CA = scan_rows(bl, have_bl, FA)
         flowB, PB, CB = followup_rows(bl, fu, have, FB)
-        parts = {"A": (flowA, analyse(CA, PA, False, args.nodes)),
+        parts = {"A": (flowA, analyse(CA, PA, False, args.nodes, mundlak=True)),
                  "B": (flowB, analyse(CB, PB, True, args.nodes))}
         text = report(parts, __file__)
         out = Path(args.out)
