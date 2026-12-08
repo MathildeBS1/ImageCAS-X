@@ -27,6 +27,10 @@ Then "make also a curvature model only looking at the lad" (parts "A LAD" and "B
 ("delete the lad"; in git history, 92ff7ee).
 Then "add the quintile plot for part A and B": the share of segment rows with the outcome in each fifth of
 curvature (per SD within segment), to see whether the straightest or the most curved segments stand out.
+Then (2026-12-08, user: "yes add both and push it", after asking how an age-stratified check would show whether the
+direction of curvature flips through selection: participants who are still plaque-free at an older age despite a
+curved artery are the resistant ones) the age x curvature model in parts A and B and the baseline curvature-by-age
+check (both below).
 Exploratory, not prespecified; run after the corrected outcome arrived. Not part of the thesis
 models.
 
@@ -54,6 +58,21 @@ Gauss-Hermite quadrature (--nodes).
                   (helpers.cohort, s06.analysis_rows): plaque-free at BL, gradable FU scan, outcome moderate or worse
                   in the segment at FU, covariates the six BL risk factors and log follow-up. Its LR test is the
                   prespecified curvature test of the thesis, repeated here so all parts sit in one report.
+
+Age x curvature (both parts): the extended model + age (per SD) x curvature (per SD), one coefficient, LR test
+against the extended model (q = 1); the curvature OR per SD at the 10th, 50th and 90th percentiles of age of the part's
+participants, exp(b_curv + b_int z_age), Wald 95% CI from the covariance of the two coefficients (inverse of the
+Hessian of the marginal log-likelihood, as s06.wald_se). If selection makes the direction differ, the curvature OR in
+part B should move away from the direction of part A as age rises; an OR that is the same at every age speaks against
+selection. Age also stands for vessel ageing, so a change with age is not proof of selection. Few events: read the
+interaction as an estimate with its interval.
+
+Curvature by age at baseline (part A only; curvature_bl_fu_age.pdf and .png, and a table): per participant the mean
+of their standardised curvatures (within segment, as in the model) over their segments, the group the outcome
+(any segment) and age in fifths. Per fifth and group n and the mean with its t 95% CI (not shown below MIN_CELL).
+Least squares, mean curvature ~ group + age (per SD) + group x age: the change of the gap (group with the outcome
+minus without) per 10 years of age, with its 95% CI. Selection predicts that the gap widens with age in the
+direction curvature promotes plaque. Baseline only; no follow-up outcome is read.
 
 Quintiles (curvature_bl_fu_quintiles.pdf and .png, and a table per part): the segment rows of each part split into
 fifths of curvature standardised within segment (as in the model), the share with the outcome in each fifth with a
@@ -180,8 +199,51 @@ def design(C, P, model, ref=None, followup=True):
     return X, names
 
 
+AGE = "age (per SD)"
+
+
+INTER = "age x curvature"
+
+
+AGE_PCT = (10, 50, 90)
+
+
+def wald_cov(fit, h=1e-5):
+    """Covariance of the fixed effects of an s06 GLMM fit: inverse of the central-difference Hessian of the analytic
+    gradient of the marginal negative log-likelihood (as s06.wald_se, which keeps only the diagonal)."""
+    th, k = fit["theta"], len(fit["theta"])
+    H = np.zeros((k, k))
+    for i in range(k):
+        e = np.zeros(k)
+        e[i] = h
+        H[:, i] = (s06._nll(th + e, *fit["args"])[1] - s06._nll(th - e, *fit["args"])[1]) / (2 * h)
+    return np.linalg.pinv((H + H.T) / 2)[:-1, :-1]
+
+
+def age_model(C, P, ext, followup, nodes):
+    """The extended model + age x curvature: the fit, its LR test against the extended model (q = 1) and the curvature
+    OR per SD at the AGE_PCT percentiles of age of the part's participants (age, OR, 95% CI)."""
+    X, names = ext["X"], ext["names"]
+    ia, ic = names.index(AGE), names.index(CURV)
+    X2 = np.column_stack([X, X[:, ia] * X[:, ic]])
+    y, ids = C["y"].to_numpy(float), C["id"].to_numpy()
+    f = s06.fit_glmm(X2, y, ids, nodes, theta0=np.r_[ext["beta"], 0.0, ext["theta"][-1]]) | {"names": names + [INTER],
+                                                                                          "X": X2}
+    V = wald_cov(f)
+    ages = P.loc[C["id"].unique(), "age"].astype(float)
+    at = []
+    for q in AGE_PCT:
+        a = float(np.percentile(ages, q))
+        z = (a - ages.mean()) / ages.std()
+        b = f["beta"][ic] + f["beta"][-1] * z
+        se = np.sqrt(max(V[ic, ic] + z * z * V[-1, -1] + 2 * z * V[ic, -1], 0.0))
+        at.append((q, a, b, se))
+    return {"fit": f, "test": (*helpers.lr_test(ext, f, 1), 1), "at": at}
+
+
 def analyse(C, P, followup, nodes=30, mundlak=False):
-    """Base and extended fit and LR test (q = 1) of one part; with mundlak also the Mundlak split."""
+    """Base and extended fit and LR test (q = 1) of one part, the age x curvature model; with mundlak also the Mundlak
+    split."""
     y, ids = C["y"].to_numpy(float), C["id"].to_numpy()
     out = {"n": (int(C["id"].nunique()), len(C), int(y.sum()), int(C.groupby("id")["y"].max().sum())),
            "by seg": {s: (int((C["seg"] == s).sum()), int(C.loc[C["seg"] == s, "y"].sum())) for s in SEGS}}
@@ -194,10 +256,77 @@ def analyse(C, P, followup, nodes=30, mundlak=False):
         fits[m] = s06.fit_glmm(X, y, ids, nodes) | {"names": names, "X": X}
     out["fits"] = fits
     out["test"] = (*helpers.lr_test(fits["base"], fits["extended"], 1), 1)
+    out["age"] = age_model(C, P, fits["extended"], followup, nodes)
     if mundlak:
         X, names = design(C, P, "mundlak", followup=followup)
         out["mundlak"] = s06.fit_glmm(X, y, ids, nodes) | {"names": names, "X": X}
     return out
+
+
+def age_gap(C, P):
+    """Curvature by age at baseline (part A): per participant the mean standardised curvature over their segments,
+    their group (the outcome in any segment) and age. Returns the table per fifth of age and group and the least-squares
+    change of the gap per 10 years with its 95% CI."""
+    from scipy.stats import t as tdist
+    g = C.groupby("seg")["T"]
+    z = (C["T"] - g.transform("mean")) / g.transform("std")
+    D = pd.DataFrame({"z": z, "y": C["y"], "id": C["id"]}).groupby("id").agg(z=("z", "mean"), g=("y", "max"))
+    D["age"] = P.loc[D.index, "age"].astype(float)
+    D = D.dropna()
+    D["fifth"] = pd.qcut(D["age"], 5, labels=False, duplicates="drop") + 1
+    rows = []
+    for (f, grp), d in D.groupby(["fifth", "g"]):
+        n = len(d)
+        if n >= MIN_CELL:
+            m, sd = d["z"].mean(), d["z"].std()
+            h = tdist.ppf(0.975, n - 1) * sd / np.sqrt(n) if n > 1 else np.nan
+        else:
+            m = h = np.nan
+        rows.append(dict(fifth=int(f), g=int(grp), age_lo=D.loc[D["fifth"] == f, "age"].min(),
+                         age_hi=D.loc[D["fifth"] == f, "age"].max(), age_mid=D.loc[D["fifth"] == f, "age"].median(),
+                         n=n, mean=m, lo=m - h, hi=m + h))
+    T = pd.DataFrame(rows)
+    out = {"table": T, "n": (int((D["g"] == 0).sum()), int((D["g"] == 1).sum()))}
+    if min(out["n"]) >= MIN_CELL:
+        az = (D["age"] - D["age"].mean()) / D["age"].std()
+        X = np.column_stack([np.ones(len(D)), D["g"], az, D["g"] * az])
+        beta, *_ = np.linalg.lstsq(X, D["z"].to_numpy(), rcond=None)
+        res = D["z"].to_numpy() - X @ beta
+        s2 = res @ res / (len(D) - X.shape[1])
+        V = s2 * np.linalg.pinv(X.T @ X)
+        per10 = 10 / D["age"].std()
+        b, se = beta[3] * per10, np.sqrt(V[3, 3]) * per10
+        q = tdist.ppf(0.975, len(D) - X.shape[1])
+        out["trend"] = (b, b - q * se, b + q * se, beta[1], np.sqrt(V[1, 1]))
+    return out
+
+
+def plot_age(gap, folder):
+    """Mean standardised curvature per fifth of age, the two groups of part A, t 95% CI. Returns the pdf and png."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    T = gap["table"]
+    fig, ax = plt.subplots(figsize=(4.6, 3.2), constrained_layout=True)
+    for g, col, lab in ((0, helpers.SERIES[1], KIND["control"]), (1, helpers.SERIES[0], outcome_name())):
+        d = T[(T["g"] == g) & T["mean"].notna()]
+        off = (g - 0.5) * 0.12
+        ax.errorbar(d["fifth"] + off, d["mean"], yerr=[d["mean"] - d["lo"], d["hi"] - d["mean"]], fmt="o-", ms=4,
+                    lw=1.1, capsize=0, color=col, label=f"{lab} (n {count(gap['n'][g])})")
+    ax.axhline(0, color=helpers.INK2, lw=0.8)
+    ticks = T.drop_duplicates("fifth").sort_values("fifth")
+    ax.set_xticks(list(ticks["fifth"]))
+    ax.set_xticklabels([f"{lo:.0f}-{hi:.0f}" for lo, hi in zip(ticks["age_lo"], ticks["age_hi"])], fontsize=8)
+    ax.tick_params(axis="y", labelsize=8)
+    ax.set_xlabel("Age at baseline (fifths, years)", fontsize=8.5, color=helpers.INK2)
+    ax.set_ylabel("Mean curvature (SD within segment)", fontsize=8.5, color=helpers.INK2)
+    ax.set_title("Baseline scans: curvature by age", fontsize=8.5, color=helpers.INK, loc="left")
+    ax.legend(fontsize=7, frameon=False)
+    helpers.style(ax)
+    files = [Path(folder) / f"curvature_bl_fu_age{KIND['suffix']}.{ext}" for ext in ("pdf", "png")]
+    for f in files:
+        fig.savefig(f, dpi=200)
+    plt.close(fig)
+    return files
 
 
 def wilson(k, n, z=1.96):
@@ -336,6 +465,31 @@ def part_text(key, flow, out):
     L += ["### Association\n", s06.test_line("LR test, curvature (base vs extended)", out["test"]), ""]
     L += s06.coef_table(out["fits"]) + [""]
     L += ["Odds ratios conditional on the person random intercept.\n"]
+    a = out["age"]
+    L += ["### Age x curvature\n", s06.test_line("LR test, age x curvature (extended vs + interaction)", a["test"]), "",
+          f"Interaction OR (per SD of age, per SD of curvature): "
+          f"{helpers.or_ci(a['fit']['beta'][-1], a['fit']['se'][-1])}.\n"]
+    L += helpers.md_table(["age percentile", "age (years)", "curvature OR per SD (95% CI)"],
+                          [(q, f"{age:.0f}", helpers.or_ci(b, se)) for q, age, b, se in a["at"]])
+    L += ["If selection drives a difference in direction between the parts, the part B OR moves away from the part A "
+          "direction as age rises; the same OR at every age speaks against it. Age also stands for vessel ageing.\n"]
+    if "gap" in out:
+        G = out["gap"]
+        L += ["### Curvature by age at baseline\n",
+              "Per participant the mean of their standardised curvatures (within segment) over their segments; "
+              f"groups by the outcome in any segment. Means not shown below {MIN_CELL}.\n"]
+        T = G["table"]
+        L += helpers.md_table(["age fifth", "years", "group", "n", "mean curvature, SD (95% CI)"],
+                              [(int(r.fifth), f"{r.age_lo:.0f}-{r.age_hi:.0f}",
+                                outcome_name() if r.g else KIND["control"], count(r.n),
+                                "-" if not np.isfinite(r.mean) else f"{r.mean:+.2f} ({r.lo:+.2f} to {r.hi:+.2f})")
+                               for r in T.itertuples()])
+        if "trend" in G:
+            b, lo, hi, gap0, _ = G["trend"]
+            L += [f"Gap at the mean age ({outcome_name()} minus {KIND['control']}): {gap0:+.3f} SD. Change of the gap "
+                  f"per 10 years of age: {b:+.3f} SD (95% CI {lo:+.3f} to {hi:+.3f}); least squares, mean curvature ~ "
+                  "group + age + group x age. Selection predicts a gap that widens with age in the direction "
+                  "curvature promotes plaque.\n"]
     if "mundlak" in out:
         L += ["### Mundlak split of curvature\n"] + s06.coef_table({"Mundlak": out["mundlak"]}) + [""]
         L += ["Between person: the person's mean of the standardised curvatures over their segments; within person: "
@@ -359,7 +513,13 @@ def report(parts, script=None):
     L += helpers.md_table(["part", "participants", "segment events", "curvature OR per SD (95% CI)", "LR p (q = 1)"],
                           summ)
     L += [f"Forest plot of the ORs of the extended models: curvature_bl_fu_forest{KIND['suffix']}.pdf (and .png). "
-          f"Outcome by fifth of curvature: curvature_bl_fu_quintiles{KIND['suffix']}.pdf (and .png).\n"]
+          f"Outcome by fifth of curvature: curvature_bl_fu_quintiles{KIND['suffix']}.pdf (and .png). Curvature "
+          f"by age at baseline: curvature_bl_fu_age{KIND['suffix']}.pdf (and .png).\n"]
+    rows = [(parts_title(k), *[f"{a:.0f} y: {helpers.or_ci(b, se)}" for _, a, b, se in o["age"]["at"]],
+             f"{o['age']['test'][1]:.3g}") for k, (_, o) in parts.items() if "age" in o]
+    if rows:
+        L += ["Curvature OR per SD at the 10th, 50th and 90th percentile of age (age x curvature model):\n"]
+        L += helpers.md_table(["part", "young", "middle", "old", "LR p, interaction (q = 1)"], rows)
     L += ["Caveats: part A compares the groups after the disease is present; plaque narrows the lumen and "
           "can move the centerline skeletonised from it, so a difference there can be the plaque's effect on the "
           + "measurement. "
@@ -377,8 +537,9 @@ def report(parts, script=None):
 
 # ---------------------------------------------------------------- checks (no data)
 
-def _simulated(rng, m=1200, effect=0.5, sigma=1.0, followup=True):
-    """(P, C) with a planted curvature log-OR `effect` per SD and a person random intercept."""
+def _simulated(rng, m=1200, effect=0.5, sigma=1.0, followup=True, inter=0.0):
+    """(P, C) with a planted curvature log-OR `effect` per SD (changing by `inter` per SD of age) and a person random
+    intercept."""
     ids = [f"{i:05d}" for i in range(m)]
     P = pd.DataFrame({"age": rng.normal(58, 9, m), "sbp": rng.normal(134, 18, m), "tc": rng.normal(5.5, 1, m),
                       "hdl": rng.normal(1.6, 0.5, m), "male": rng.integers(0, 2, m).astype(float),
@@ -388,8 +549,9 @@ def _simulated(rng, m=1200, effect=0.5, sigma=1.0, followup=True):
     C = pd.DataFrame([(i, s) for i in ids for s in SEGS], columns=["id", "seg"])
     C["T"] = rng.normal(0.06, 0.02, len(C))
     z = (C["T"] - 0.06) / 0.02
-    eta = -2.5 + effect * z + 0.3 * (C["seg"] == "plad") + np.repeat(b, len(SEGS)) \
-        + 0.04 * (C["id"].map(P["age"]) - 58)
+    age = C["id"].map(P["age"])
+    eta = -2.5 + (effect + inter * (age - 58) / 9) * z + 0.3 * (C["seg"] == "plad") + np.repeat(b, len(SEGS)) \
+        + 0.04 * (age - 58)
     C["y"] = (rng.random(len(C)) < expit(eta)).astype(float)
     return P, sorted_rows(C)
 
@@ -471,6 +633,39 @@ def check_models():
     print("any-plaque version: labels and file names")
 
 
+def check_age():
+    """A planted age x curvature effect is recovered, and the baseline gap check finds a planted widening gap."""
+    rng = np.random.default_rng(5)
+    P, C = _simulated(rng, m=2000, followup=True, inter=-0.4)
+    out = analyse(C, P, True, nodes=20)
+    f = out["age"]["fit"]
+    assert f["names"][-1] == INTER and abs(f["beta"][-1] + 0.4) < 4 * f["se"][-1], (f["beta"][-1], f["se"][-1])
+    ors = [b for _, _, b, _ in out["age"]["at"]]
+    assert ors[0] > ors[1] > ors[2], "planted: the curvature OR falls with age"
+    print(f"age x curvature: interaction {f['beta'][-1]:+.2f} (true -0.40 per SD of age), curvature OR at "
+          + ", ".join(f"{a:.0f} y {np.exp(b):.2f}" for _, a, b, _ in out["age"]["at"])
+          + f", LR p {out['age']['test'][1]:.2g}")
+
+    m = 3000  # baseline: cases' curvature rises with age faster than controls'
+    ids = [f"{i:05d}" for i in range(m)]
+    age = rng.uniform(45, 80, m)
+    g = (rng.random(m) < 0.3).astype(float)
+    shift = g * 0.03 * (age - 62)  # gap of 0.3 SD per 10 years
+    P = pd.DataFrame({"age": age}, index=ids)
+    C = pd.DataFrame([(i, s) for i in ids for s in SEGS], columns=["id", "seg"])
+    C["T"] = 0.06 + 0.02 * (rng.normal(size=len(C)) + np.repeat(shift, len(SEGS)))
+    C["y"] = np.repeat(g, len(SEGS)) * (C["seg"] == "plad")
+    gap = age_gap(C, P)
+    b, lo, hi, *_ = gap["trend"]
+    assert lo < 0.3 < hi and lo > 0, (b, lo, hi)
+    assert set(gap["table"]["fifth"]) == {1, 2, 3, 4, 5}
+    with tempfile.TemporaryDirectory() as d:
+        assert all(f.stat().st_size > 0 for f in plot_age(gap, d))
+    text = report({"A": ({"n": m}, out | {"gap": gap}), "B": ({"n": m}, out)})
+    assert "### Age x curvature" in text and "### Curvature by age at baseline" in text and "per 10 years" in text
+    print(f"baseline gap: change per 10 years {b:+.3f} SD (95% CI {lo:+.3f} to {hi:+.3f}; planted +0.300)")
+
+
 def check_any_rows():
     """With KINDS "any", a scan with only mild plaque enters as a case and its mild segment is 1."""
     bl, _, have, F = helpers.synthetic(n=120)
@@ -516,6 +711,7 @@ def check_split_rows():
 
 
 def check():
+    check_age()
     check_rows()
     check_any_rows()
     check_split_rows()
@@ -562,13 +758,15 @@ def main():
         flowB, PB, CB = followup_rows(bl, fu, have, FB)
         parts = {"A": (flowA, analyse(CA, PA, False, args.nodes, mundlak=True)),
                  "B": (flowB, analyse(CB, PB, True, args.nodes, mundlak=True))}
+        parts["A"][1]["gap"] = age_gap(CA, PA)
         text = report(parts, __file__)
         out = Path(args.out)
         out = out.with_name(out.stem + KIND["suffix"] + out.suffix)
         out.write_text(text, encoding="utf-8")
         print(text)
         files = plot_forest({k: o for k, (_, o) in parts.items()}, out.parent) \
-            + plot_quintiles({k: o for k, (_, o) in parts.items()}, out.parent)
+            + plot_quintiles({k: o for k, (_, o) in parts.items()}, out.parent) \
+            + plot_age(parts["A"][1]["gap"], out.parent)
         print(f"written to {out}; figures: {', '.join(str(f) for f in files)}; feature rows in {rows}")
 
 
