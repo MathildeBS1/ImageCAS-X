@@ -70,6 +70,10 @@ part B should move away from the direction of part A as age rises; an OR that is
 selection. Age also stands for vessel ageing, so a change with age is not proof of selection. Few events: read the
 interaction as an estimate with its interval.
 
+Curvature OR across age (curvature_bl_fu_age_or.pdf and .png; 2026-12-08, user: "yes add it and push"): the
+curvature OR per SD of the age x curvature model from the 5th to the 95th percentile of age, with its Wald 95% band,
+parts A and B in one figure on a log axis. Lines that part as age rises fit selection; parallel lines speak against it.
+
 Curvature by age at baseline (part A only; curvature_bl_fu_age.pdf and .png, and a table): per participant the mean
 of their standardised curvatures (within segment, as in the model) over their segments, the group the outcome
 (any segment) and age in fifths. Per fifth and group n and the mean with its t 95% CI (not shown below MIN_CELL).
@@ -239,7 +243,57 @@ def age_model(C, P, ext, followup, nodes):
         b = f["beta"][ic] + f["beta"][-1] * z
         se = np.sqrt(max(V[ic, ic] + z * z * V[-1, -1] + 2 * z * V[ic, -1], 0.0))
         at.append((q, a, b, se))
-    return {"fit": f, "test": (*helpers.lr_test(ext, f, 1), 1), "at": at}
+    curve = dict(b=(f["beta"][ic], f["beta"][-1]), V=(V[ic, ic], V[-1, -1], V[ic, -1]),
+                 mean=float(ages.mean()), sd=float(ages.std()),
+                 lo=float(np.percentile(ages, 5)), hi=float(np.percentile(ages, 95)))
+    return {"fit": f, "test": (*helpers.lr_test(ext, f, 1), 1), "at": at, "curve": curve}
+
+
+def or_by_age(curve, ages):
+    """(OR, lower, upper) of curvature per SD at the given ages, from the age x curvature fit (Wald 95% CI)."""
+    z = (np.asarray(ages, float) - curve["mean"]) / curve["sd"]
+    (bc, bi), (vc, vi, cv) = curve["b"], curve["V"]
+    b = bc + bi * z
+    se = np.sqrt(np.clip(vc + z * z * vi + 2 * z * cv, 0, None))
+    return np.exp(b), np.exp(b - 1.96 * se), np.exp(b + 1.96 * se)
+
+
+def plot_age_or(outs, folder):
+    """Curvature OR per SD across age (5th to 95th percentile of each part's ages), one line with its 95% band per
+    part (outs: {part key: analyse output}), log OR axis. Returns the pdf and png paths."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import FixedLocator, NullLocator, StrMethodFormatter
+    outs = {k: o for k, o in outs.items() if "age" in o}
+    if not outs:
+        return []
+    fig, ax = plt.subplots(figsize=(4.8, 3.3), constrained_layout=True)
+    for k, o in outs.items():
+        c = o["age"]["curve"]
+        a = np.linspace(c["lo"], c["hi"], 60)
+        orr, lo, hi = or_by_age(c, a)
+        ax.fill_between(a, lo, hi, color=COLOURS[k], alpha=0.2, lw=0)
+        ax.plot(a, orr, color=COLOURS[k], lw=1.5, label=f"{parts_title(k)} (interaction p {o['age']['test'][1]:.2g})")
+    ax.axhline(1, color=helpers.INK2, lw=0.8)
+    ax.set_yscale("log")
+    lo_y, hi_y = ax.get_ylim()
+    ax.yaxis.set_major_locator(FixedLocator([v for v in (0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5) if lo_y <= v <= hi_y]))
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.yaxis.set_major_formatter(StrMethodFormatter("{x:g}"))
+    ax.tick_params(labelsize=8)
+    ax.set_xlabel("Age at baseline (years)", fontsize=8.5, color=helpers.INK2)
+    ax.set_ylabel("Curvature OR per SD (95% CI)", fontsize=8.5, color=helpers.INK2)
+    ax.set_title(f"Curvature and {outcome_name()} by age", fontsize=8.5, color=helpers.INK, loc="left")
+    try:
+        fig.legend(*ax.get_legend_handles_labels(), fontsize=6.5, frameon=False, loc="outside lower center")
+    except ValueError:  # matplotlib < 3.7
+        ax.legend(fontsize=6.5, frameon=False, loc="best")
+    helpers.style(ax)
+    files = [Path(folder) / f"curvature_bl_fu_age_or{KIND['suffix']}.{ext}" for ext in ("pdf", "png")]
+    for f in files:
+        fig.savefig(f, dpi=200)
+    plt.close(fig)
+    return files
 
 
 def analyse(C, P, followup, nodes=30, mundlak=False):
@@ -514,7 +568,8 @@ def report(parts, script=None):
                           summ)
     L += [f"Forest plot of the ORs of the extended models: curvature_bl_fu_forest{KIND['suffix']}.pdf (and .png). "
           f"Outcome by fifth of curvature: curvature_bl_fu_quintiles{KIND['suffix']}.pdf (and .png). Curvature "
-          f"by age at baseline: curvature_bl_fu_age{KIND['suffix']}.pdf (and .png).\n"]
+          f"by age at baseline: curvature_bl_fu_age{KIND['suffix']}.pdf (and .png). Curvature OR across age, both "
+          f"parts: curvature_bl_fu_age_or{KIND['suffix']}.pdf (and .png).\n"]
     rows = [(parts_title(k), *[f"{a:.0f} y: {helpers.or_ci(b, se)}" for _, a, b, se in o["age"]["at"]],
              f"{o['age']['test'][1]:.3g}") for k, (_, o) in parts.items() if "age" in o]
     if rows:
@@ -660,6 +715,11 @@ def check_age():
     assert set(gap["table"]["fifth"]) == {1, 2, 3, 4, 5}
     with tempfile.TemporaryDirectory() as d:
         assert all(f.stat().st_size > 0 for f in plot_age(gap, d))
+    lo_or = or_by_age(out["age"]["curve"], [a for _, a, _, _ in out["age"]["at"]])[0]
+    assert np.allclose(np.log(lo_or), [b for _, _, b, _ in out["age"]["at"]]), "the curve matches the table"
+    with tempfile.TemporaryDirectory() as d:
+        files = plot_age_or({"A": out, "B": out}, d)
+        assert len(files) == 2 and all(f.stat().st_size > 0 for f in files)
     text = report({"A": ({"n": m}, out | {"gap": gap}), "B": ({"n": m}, out)})
     assert "### Age x curvature" in text and "### Curvature by age at baseline" in text and "per 10 years" in text
     print(f"baseline gap: change per 10 years {b:+.3f} SD (95% CI {lo:+.3f} to {hi:+.3f}; planted +0.300)")
@@ -746,7 +806,8 @@ def main():
         print(text)
         files = plot_forest({k: o for k, (_, o) in parts.items()}, out.parent) \
             + plot_quintiles({k: o for k, (_, o) in parts.items()}, out.parent) \
-            + plot_age(parts["A"][1]["gap"], out.parent)
+            + plot_age(parts["A"][1]["gap"], out.parent) \
+            + plot_age_or({k: o for k, (_, o) in parts.items()}, out.parent)
         print(f"written to {out}; figures: {', '.join(str(f) for f in files)}; feature rows in {rows}")
 
 
