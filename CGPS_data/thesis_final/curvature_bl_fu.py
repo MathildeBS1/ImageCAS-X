@@ -22,6 +22,11 @@ plaque-free enters with all its segments, y = 1 moderate or worse, 0 none, minim
 curvature model, as in the obstructive version. Then "remove baseline and follow ups scans and follow ups scans plaque vs free from all": parts A2 (FU scans)
 and AB (BL and FU pooled) removed from every version, with the FU curvature they needed (in git history, 03c6a1f).
 Then "add the Mundlak split to part A": part A also fits the Mundlak split of s06 (between and within person).
+Then "add mundlak split to both a and b": part B fits it too.
+Then "make also a curvature model only looking at the lad": parts A and B are fitted a second time on the three
+LAD segments alone (pLAD, mLAD, dLAD), with everything else unchanged (parts "A LAD" and "B LAD").
+Then "add the quintile plot for part A and B": the share of segment rows with the outcome in each fifth of
+curvature (per SD within segment), to see whether the straightest or the most curved segments stand out.
 Exploratory, not prespecified; run after the corrected outcome arrived. Not part of the thesis
 models.
 
@@ -31,10 +36,10 @@ Gauss-Hermite quadrature (--nodes).
     base      9 segment intercepts + the six risk factors (four continuous ones centred and per SD)
               [+ log follow-up (part B)]
     extended  + curvature T (centred and divided by its SD within each segment)        LR test q = 1, OR per SD
-    Mundlak   (part A only) base + the person's mean of the standardised curvatures over their segments in the
-              model and each segment's deviation from it (s06 "mundlak"); two ORs per SD, between and within
-              person, no test. Only scans with obstructive plaque have segments with and without the outcome, so
-              the within-person OR rests on them.
+    Mundlak   base + the person's mean of the standardised curvatures over their segments in the model and each
+              segment's deviation from it (s06 "mundlak"); two ORs per SD, between and within person, no test.
+              Only participants with the outcome in some segment have segments with and without it, so the
+              within-person OR rests on them.
 
   Part A, baseline scans (cross-sectional)
     scans         plaque-free at BL (ct_cag_sis == 0 and ct_cag_sss == 0) or at least one of the nine segments graded
@@ -49,6 +54,14 @@ Gauss-Hermite quadrature (--nodes).
                   (helpers.cohort, s06.analysis_rows): plaque-free at BL, gradable FU scan, outcome moderate or worse
                   in the segment at FU, covariates the six BL risk factors and log follow-up. Its LR test is the
                   prespecified curvature test of the thesis, repeated here so all parts sit in one report.
+
+Quintiles (curvature_bl_fu_quintiles.pdf and .png, and a table per part): the segment rows of each part split into
+fifths of curvature standardised within segment (as in the model), the share with the outcome in each fifth with a
+Wilson 95% CI; unadjusted, and the CI treats the rows as independent (segments of one participant are not).
+
+LAD only (parts A LAD and B LAD): the same rows, model, Mundlak split and quintiles restricted to the pLAD, mLAD and
+dLAD rows (3 segment intercepts, so base 9 and extended 10 coefficients in A, 10 and 11 in B). Most events are in the
+LAD; the LCx and RCA segments have few or none.
 
 Forest plot (curvature_bl_fu_forest.pdf and .png beside the report; aggregates only): the ORs of the extended
 model with Wald 95% CI, curvature first and then the six risk factors (log follow-up only in the report), one
@@ -105,13 +118,19 @@ def use(kind):
 
 def parts_title(key):
     w, c = KIND["word"], KIND["control"]
-    return {"A": f"A. Baseline scans: {w} vs {c}", "B": f"B. Plaque-free at baseline: {w} at follow-up"}[key]
+    part, *lad = key.split()
+    return {"A": f"A. Baseline scans: {w} vs {c}", "B": f"B. Plaque-free at baseline: {w} at follow-up"}[part] \
+        + (", LAD only" if lad else "")
 
 
-PARTS = ("A", "B")
+PARTS = ("A", "B", "A LAD", "B LAD")
 
 
-COLOURS = {"A": helpers.SERIES[0], "B": helpers.SERIES[1]}
+LAD = ("plad", "mlad", "dlad")
+
+
+COLOURS = {"A": helpers.SERIES[0], "B": helpers.SERIES[1],  # LAD only: the same colour, darker
+           "A LAD": helpers.darken(helpers.SERIES[0], 0.45), "B LAD": helpers.darken(helpers.SERIES[1], 0.45)}
 
 
 # ---------------------------------------------------------------- rows (pure pandas, tested by --check)
@@ -147,6 +166,18 @@ def scan_rows(sheet, have, F):
     return flow, P, sorted_rows(C.drop(columns="rank"))
 
 
+def lad_rows(C):
+    """The rows of C in the three LAD segments."""
+    return C[C["seg"].isin(LAD)].reset_index(drop=True)
+
+
+def lad_flow(C):
+    """Participant flow of a LAD-only part: what is left of the part's rows."""
+    L = lad_rows(C)
+    return {"segment rows of the part": len(C), "segment rows in the LAD (pLAD, mLAD, dLAD)": len(L),
+            "participants with a LAD row": L["id"].nunique()}
+
+
 def followup_rows(bl, fu, have, F):
     """(flow, person table P, segment rows C) of part B: the main curvature model rows of s06."""
     flow, P, S = helpers.cohort(bl, fu, have, F, "plaque_free", min_rank=KIND["min_rank"])
@@ -170,7 +201,9 @@ def analyse(C, P, followup, nodes=30, mundlak=False):
     """Base and extended fit and LR test (q = 1) of one part; with mundlak also the Mundlak split."""
     y, ids = C["y"].to_numpy(float), C["id"].to_numpy()
     out = {"n": (int(C["id"].nunique()), len(C), int(y.sum()), int(C.groupby("id")["y"].max().sum())),
-           "by seg": {s: (int((C["seg"] == s).sum()), int(C.loc[C["seg"] == s, "y"].sum())) for s in SEGS}}
+           "by seg": {s: (int((C["seg"] == s).sum()), int(C.loc[C["seg"] == s, "y"].sum())) for s in SEGS
+                      if s in set(C["seg"])}}
+    out["quintiles"] = quintiles(C)
     if not s06.enough(y):
         return out
     fits = {}
@@ -183,6 +216,60 @@ def analyse(C, P, followup, nodes=30, mundlak=False):
         X, names = design(C, P, "mundlak", followup=followup)
         out["mundlak"] = s06.fit_glmm(X, y, ids, nodes) | {"names": names, "X": X}
     return out
+
+
+def wilson(k, n, z=1.96):
+    """Wilson 95% interval of the proportion k / n (arrays)."""
+    k, n = np.asarray(k, float), np.asarray(n, float)
+    p = k / n
+    centre = (p + z ** 2 / (2 * n)) / (1 + z ** 2 / n)
+    half = z * np.sqrt(p * (1 - p) / n + z ** 2 / (4 * n ** 2)) / (1 + z ** 2 / n)
+    return centre - half, centre + half
+
+
+def quintiles(C):
+    """Per fifth of curvature (standardised within segment, as in the model): z range, rows, rows with the outcome,
+    the share and its Wilson 95% CI. Fifth 1 is the straightest."""
+    g = C.groupby("seg")["T"]
+    z = (C["T"] - g.transform("mean")) / g.transform("std")
+    Q = pd.DataFrame({"q": pd.qcut(z, 5, labels=False) + 1, "z": z, "y": C["y"]}).groupby("q") \
+        .agg(lo_z=("z", "min"), hi_z=("z", "max"), n=("y", "size"), k=("y", "sum"))
+    Q["rate"] = Q["k"] / Q["n"]
+    Q["lo"], Q["hi"] = wilson(Q["k"], Q["n"])
+    return Q
+
+
+def plot_quintiles(outs, folder):
+    """Share of segment rows with the outcome per fifth of curvature, one panel per part (outs: {part key: analyse
+    output}), Wilson 95% CI, dashed line at the part's overall share. Returns the pdf and png paths."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    outs = {k: o for k, o in outs.items() if "quintiles" in o}
+    if not outs:
+        return []
+    ncol = min(2, len(outs))
+    nrow = -(-len(outs) // ncol)
+    fig, axes = plt.subplots(nrow, ncol, figsize=(3.3 * ncol, 3.0 * nrow), constrained_layout=True, squeeze=False)
+    for ax in axes.flat[len(outs):]:
+        ax.set_visible(False)
+    for ax, (k, o) in zip(axes.flat, outs.items()):
+        Q = o["quintiles"]
+        ax.errorbar(Q.index, 100 * Q["rate"], yerr=[100 * (Q["rate"] - Q["lo"]), 100 * (Q["hi"] - Q["rate"])],
+                    fmt="o", ms=4, lw=1.1, capsize=0, color=COLOURS[k])
+        ax.axhline(100 * Q["k"].sum() / Q["n"].sum(), color=helpers.INK2, lw=0.8, ls="--")
+        ax.set_xticks(list(Q.index))
+        ax.set_xticklabels(["1\nstraightest", "2", "3", "4", "5\nmost curved"][:len(Q)], fontsize=8)
+        ax.set_ylim(bottom=0)
+        ax.tick_params(axis="y", labelsize=8)
+        ax.set_xlabel("Fifth of curvature (within segment)", fontsize=8.5, color=helpers.INK2)
+        ax.set_ylabel(f"Segments {KIND['grade'].split(',')[0]} (%)", fontsize=8.5, color=helpers.INK2)
+        ax.set_title(parts_title(k), fontsize=8, color=helpers.INK, loc="left", wrap=True)
+        helpers.style(ax)
+    files = [Path(folder) / f"curvature_bl_fu_quintiles{KIND['suffix']}.{ext}" for ext in ("pdf", "png")]
+    for f in files:
+        fig.savefig(f, dpi=200)
+    plt.close(fig)
+    return files
 
 
 # ---------------------------------------------------------------- report
@@ -248,7 +335,8 @@ def outcome_text(key):
     g = KIND["grade"]
     b = ("incident obstructive coronary plaque" if KIND["min_rank"] == MODERATE
          else "any plaque at follow-up, so any progression from plaque-free")
-    return {"A": f"segment graded {g} in the baseline scan", "B": f"segment graded {g} at follow-up ({b})"}[key]
+    return {"A": f"segment graded {g} in the baseline scan",
+            "B": f"segment graded {g} at follow-up ({b})"}[key.split()[0]] + (" (LAD segments only)" if "LAD" in key else "")
 
 
 def part_text(key, flow, out):
@@ -259,6 +347,13 @@ def part_text(key, flow, out):
           f"{count(ev_p)} participants with the outcome in at least one segment.\n"]
     L += helpers.md_table(["segment", "rows", "with the outcome"],
                           [(helpers.SEG_LABEL[s], count(r), count(e)) for s, (r, e) in out["by seg"].items()])
+    Q = out["quintiles"]
+    L += ["### Outcome by fifth of curvature\n",
+          "Curvature standardised within segment, as in the model; fifth 1 is the straightest. Unadjusted; the CI "
+          "treats the segment rows as independent.\n"]
+    L += helpers.md_table(["fifth", "curvature (SD) from", "to", "rows", "with the outcome", "% (95% CI)"],
+                          [(q, f"{r.lo_z:.2f}", f"{r.hi_z:.2f}", count(r.n), count(r.k),
+                            f"{100 * r.rate:.2f} ({100 * r.lo:.2f} to {100 * r.hi:.2f})") for q, r in Q.iterrows()])
     if "fits" not in out:
         return L + [f"Not fitted: fewer than {MIN_CELL} rows with or without the outcome.\n"]
     L += ["### Association\n", s06.test_line("LR test, curvature (base vs extended)", out["test"]), ""]
@@ -267,8 +362,8 @@ def part_text(key, flow, out):
     if "mundlak" in out:
         L += ["### Mundlak split of curvature\n"] + s06.coef_table({"Mundlak": out["mundlak"]}) + [""]
         L += ["Between person: the person's mean of the standardised curvatures over their segments; within person: "
-              "each segment's deviation from that mean. Estimates only, no test. Only the scans with plaque have "
-              "segments with and without the outcome, so the within-person OR rests on them.\n"]
+              "each segment's deviation from that mean. Estimates only, no test. Only the participants with the "
+              "outcome in some segment have segments with and without it, so the within-person OR rests on them.\n"]
     return L
 
 
@@ -279,14 +374,16 @@ def report(parts, script=None):
          f"Aggregates only; counts 1-4 shown as <{MIN_CELL}. Logit link. Script sha256 {code}. Exploratory "
          "(2026-12-08), not prespecified.\n",
          "Segment-level logistic GLMM with a person random intercept over the nine LAD, LCx and RCA segments; base = "
-         "segment intercepts + the six risk factors (+ log follow-up in part B); extended adds curvature per SD within segment.\n", "## Summary\n"]
+         "segment intercepts + the six risk factors (+ log follow-up in part B); extended adds curvature per SD within segment. "
+         "The LAD-only parts fit the same models on the pLAD, mLAD and dLAD rows alone.\n", "## Summary\n"]
     summ = []
     for key, (_, out) in parts.items():
         cells = (parts_title(key), count(out["n"][0]), count(out["n"][2]))
         summ.append(cells + ((curvature_or(out), f"{out['test'][1]:.3g}") if "fits" in out else ("not fitted", "")))
     L += helpers.md_table(["part", "participants", "segment events", "curvature OR per SD (95% CI)", "LR p (q = 1)"],
                           summ)
-    L += [f"Forest plot of the ORs of the extended models: curvature_bl_fu_forest{KIND['suffix']}.pdf (and .png).\n"]
+    L += [f"Forest plot of the ORs of the extended models: curvature_bl_fu_forest{KIND['suffix']}.pdf (and .png). "
+          f"Outcome by fifth of curvature: curvature_bl_fu_quintiles{KIND['suffix']}.pdf (and .png).\n"]
     L += ["Caveats: part A compares the groups after the disease is present; plaque narrows the lumen and "
           "can move the centerline skeletonised from it, so a difference there can be the plaque's effect on the "
           + "measurement. "
@@ -355,10 +452,11 @@ def check_rows():
 
 def check_models():
     rng = np.random.default_rng(3)
-    outs = {}
+    outs, lads = {}, {}
     for key, followup in (("A", False), ("B", True)):
         P, C = _simulated(rng, followup=followup)
-        outs[key] = out = analyse(C, P, followup, nodes=20, mundlak=key == "A")
+        outs[key] = out = analyse(C, P, followup, nodes=20, mundlak=True)
+        lads[f"{key} LAD"] = analyse(lad_rows(C), P, followup, nodes=20, mundlak=True)
         f = out["fits"]["extended"]
         k = f["names"].index(CURV)
         assert ("log follow-up" in f["names"]) == followup
@@ -366,20 +464,35 @@ def check_models():
         assert out["test"][1] < 0.001, out["test"]
         print(f"{key}: curvature OR {curvature_or(out)} (true {np.exp(0.5):.2f}), LR p {out['test'][1]:.2g}, "
               f"s {f['sigma']:.2f} (true 1.00)")
-    m = outs["A"]["mundlak"]
-    assert "mundlak" not in outs["B"] and "log follow-up" not in m["names"]
-    Xe = outs["A"]["fits"]["extended"]["X"]
-    assert np.allclose(m["X"][:, -2] + m["X"][:, -1], Xe[:, -1]), "mean + deviation = curvature"
-    kw = m["names"].index("curvature, deviation from person mean (per SD)")
-    assert abs(m["beta"][kw] - 0.5) < 4 * m["se"][kw], (m["beta"][kw], m["se"][kw])  # curvature planted within person
+    for key, o in outs.items():
+        m = o["mundlak"]
+        assert ("log follow-up" in m["names"]) == (key == "B")
+        Xe = o["fits"]["extended"]["X"]
+        assert np.allclose(m["X"][:, -2] + m["X"][:, -1], Xe[:, -1]), "mean + deviation = curvature"
+        kw = m["names"].index("curvature, deviation from person mean (per SD)")
+        assert abs(m["beta"][kw] - 0.5) < 4 * m["se"][kw], (m["beta"][kw], m["se"][kw])  # planted within person
+    for key, o in lads.items():
+        f = o["fits"]["extended"]
+        assert set(o["by seg"]) == set(LAD) and sum(1 for n in f["names"] if n.startswith("intercept")) == 3
+        assert len(f["names"]) == (11 if key == "B LAD" else 10), f["names"]
+        assert o["n"][1] == 3 * o["n"][0] and o["quintiles"]["n"].sum() == o["n"][1]
+        print(f"{key}: curvature OR {curvature_or(o)}, {o['n'][1]} rows")
+    assert lad_flow(_simulated(rng)[1])["segment rows in the LAD (pLAD, mLAD, dLAD)"] == 3 * 1200
+    outs |= lads
     flow = {"participants": 1200}
     text = report({k: (flow, o) for k, o in outs.items()})
     assert "## Summary" in text and all(parts_title(k) in text for k in PARTS)
-    assert text.count("### Mundlak split") == 1 and "deviation from person mean" in text
+    assert text.count("### Mundlak split") == 4 and "LAD segments only" in text and "deviation from person mean" in text
     with tempfile.TemporaryDirectory() as d:
-        files = plot_forest(outs, d)
-        assert all(f.exists() and f.stat().st_size > 0 for f in files)
-    print("report and forest plot built")
+        files = plot_forest(outs, d) + plot_quintiles(outs, d)
+        assert len(files) == 4 and all(f.exists() and f.stat().st_size > 0 for f in files)
+    for k, o in outs.items():
+        Q = o["quintiles"]
+        assert list(Q.index) == [1, 2, 3, 4, 5] and Q["n"].sum() == o["n"][1] and Q["k"].sum() == o["n"][2]
+        assert (Q["lo"] <= Q["rate"]).all() and (Q["rate"] <= Q["hi"]).all()
+        assert Q["rate"].iloc[-1] > Q["rate"].iloc[0], "planted OR > 1: the most curved fifth has more events"
+    assert "### Outcome by fifth of curvature" in text
+    print("report, forest and quintile plots built")
     use("any")
     try:
         text = report({k: (flow, o) for k, o in outs.items()})
@@ -481,13 +594,16 @@ def main():
         flowA, PA, CA = scan_rows(bl, have_bl, FA)
         flowB, PB, CB = followup_rows(bl, fu, have, FB)
         parts = {"A": (flowA, analyse(CA, PA, False, args.nodes, mundlak=True)),
-                 "B": (flowB, analyse(CB, PB, True, args.nodes))}
+                 "B": (flowB, analyse(CB, PB, True, args.nodes, mundlak=True)),
+                 "A LAD": (lad_flow(CA), analyse(lad_rows(CA), PA, False, args.nodes, mundlak=True)),
+                 "B LAD": (lad_flow(CB), analyse(lad_rows(CB), PB, True, args.nodes, mundlak=True))}
         text = report(parts, __file__)
         out = Path(args.out)
         out = out.with_name(out.stem + KIND["suffix"] + out.suffix)
         out.write_text(text, encoding="utf-8")
         print(text)
-        files = plot_forest({k: o for k, (_, o) in parts.items()}, out.parent)
+        files = plot_forest({k: o for k, (_, o) in parts.items()}, out.parent) \
+            + plot_quintiles({k: o for k, (_, o) in parts.items()}, out.parent)
         print(f"written to {out}; figures: {', '.join(str(f) for f in files)}; feature rows in {rows}")
 
 
