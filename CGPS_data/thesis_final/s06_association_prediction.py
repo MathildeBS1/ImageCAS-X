@@ -152,6 +152,10 @@ be mild or worse"; not prespecified, run after the corrected outcome arrived):
                       (helpers.PREVENT; per SD); log follow-up stays. Complete cases on PREVENT and follow-up, so the
                       rows differ from the main run. PREVENT ASCVD rather than total CVD: it leaves out heart failure.
   --outcome mild      every outcome (bif_y, y_<seg>, lm_y) is mild or worse at FU instead of moderate or worse.
+  --outcome any       every outcome is minimal or worse at FU (2026-12-09, user: "try all curvature and beta for the
+                      curvature model with the any and mild or worse"). In the plaque-free cohort this is any plaque
+                      at follow-up; in the plaque cohort a segment with plaque at baseline already counts, so read its
+                      any-plaque results with care.
 Each variant writes its own report and figures (association_models_<variant>.md, profile_beta_<seg>_<variant>.pdf).
 
 Writes association_models.md in results/: aggregates only, counts 1-4 shown as <5 (cgps_stats).
@@ -173,7 +177,8 @@ LOG_SIGMA_BOUNDS = (-8.0, 3.0)
 ADJUST = "risk"  # --adjust: "risk" (the six risk factors) or "prevent" (logit PREVENT ASCVD 10 y)
 
 
-OUTCOMES = {"obstructive": (helpers.MODERATE, "moderate or worse"), "mild": (helpers.MILD, "mild or worse")}
+OUTCOMES = {"obstructive": (helpers.MODERATE, "moderate or worse"), "mild": (helpers.MILD, "mild or worse"),
+            "any": (1, "minimal or worse")}
 
 
 OUTCOME = "obstructive"  # --outcome
@@ -1305,11 +1310,12 @@ def main_models():
     ap.add_argument("--adjust", choices=("risk", "prevent"), default="risk",
                     help="the six risk factors (main) or logit PREVENT ASCVD 10 y in their place (exploratory)")
     ap.add_argument("--outcome", choices=tuple(OUTCOMES), default="obstructive",
-                    help="moderate or worse (main) or mild or worse (exploratory)")
+                    help="moderate or worse (main), mild or worse or minimal or worse (exploratory)")
     args = ap.parse_args()
     global ADJUST, OUTCOME
     ADJUST, OUTCOME = args.adjust, args.outcome
-    variant = "_".join(v for v in (("prevent" if ADJUST == "prevent" else ""), ("mild" if OUTCOME == "mild" else "")) if v)
+    variant = "_".join(v for v in (("prevent" if ADJUST == "prevent" else ""),
+                                   (OUTCOME if OUTCOME != "obstructive" else "")) if v)
     if variant and args.out == ap.get_default("out"):
         args.out = str(Path(args.out).with_name(f"association_models_{variant}.md"))
     if args.check:
