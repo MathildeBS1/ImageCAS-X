@@ -3867,8 +3867,9 @@ minimal in lighter purples (split on 2026-12-07, user), no plaque grey); the par
 the labels show 1-4 as <5. A fifth column (2026-12-09, user: "make the sankey plot for obstructive plaque be divided
 into the 9 segments") divides the obstructive node by where the plaque is: each participant goes to the one of the nine
 LAD, LCx and RCA segments that is moderate or worse, to "several of the nine" when more than one is, or to "outside
-the nine" (LM or a side branch only), so the bands add up to the node; percentages of the participants with
-obstructive plaque. The same counts are rows of outcome_counts.md.
+the nine" (LM or a side branch only), so the bands add up to the node. All nine segments are drawn, also with none.
+Labels give the exact counts, also 1-4, and no percentages (2026-12-09, user): the figure is then not covered by
+MIN_CELL, so check the data rules before it leaves the server. The same counts are rows of outcome_counts.md.
 
 Where the plaque is (2026-12-07, user): plaque_location.md beside --out, per baseline group and each of the 17
 segments the follow-up grade of the analysed participants (gradable follow-up scan, centerlines and lumen) as
@@ -3906,7 +3907,8 @@ def outcome_masks(bl, fu, linked):
     return m
 
 
-OB_WHERE = [(f"ob_{sg}", f"obstructive: {helpers.SEG_LABEL[sg]} only", helpers.SEG_LABEL[sg]) for sg in helpers.SEGS] \
+OB_WHERE = [(f"ob_{sg}", f"obstructive: {helpers.SEG_LABEL[sg]} only", f"{helpers.SEG_LABEL[sg]} only")
+            for sg in helpers.SEGS] \
     + [("ob_several", "obstructive: several of the nine segments", "Several of the nine"),
        ("ob_outside", "obstructive: only outside the nine segments", "Outside the nine")]
 
@@ -4009,7 +4011,7 @@ def sankey_nodes(rows, title):
              ("Minimal plaque", mn, "minimal"), ("No plaque", cl, "none")]]
     flows = [((0, 0), (1, 0), g), ((0, 0), (1, 1), n - g), ((1, 0), (2, 0), l), ((1, 0), (2, 1), g - l),
              ((2, 0), (3, 0), ob), ((2, 0), (3, 1), mi), ((2, 0), (3, 2), mn), ((2, 0), (3, 3), cl)]
-    where = [(short, a[lab][1]) for _, lab, short in OB_WHERE if lab in a]
+    where = [(short, a[lab][1]) for _, lab, short in OB_WHERE if lab in a and (a[lab][1] or short != "Outside the nine")]
     if where:  # the obstructive node divided by where the plaque is (2026-12-09, user)
         cols.append([(short, k, "obstructive") for short, k in where])
         flows += [((3, 0), (4, r), k) for r, (_, k) in enumerate(where)]
@@ -4020,7 +4022,9 @@ def draw_sankey(rows, title, path):
     """One Sankey diagram of a baseline group (outcome_flow rows) -> path.pdf and path.png, matplotlib only
     (2026-12-07, user: the plotly version gave only HTML on the server, kaleido found no Chrome; this keeps its
     look: thin nodes, curved translucent bands, outcome labels beside their nodes). Labels show the counts with
-    1-4 as <5; the outcomes also as a percentage of the participants with centerlines and lumen."""
+    1-4 as <5 until 2026-12-09; since then (user: "just write how many there are no below 5 and no percentages,
+    write all 9 segments") the exact counts and no percentages, and all nine segments, also those with none. The
+    figure then holds counts of 1-4: check the data rules (MIN_CELL) before it leaves the server."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
@@ -4029,7 +4033,7 @@ def draw_sankey(rows, title, path):
     fill = {"main": tint(MUTED, 0.55), "out": tint(MUTED, 0.85), "obstructive": darken(SERIES[2], 0.15),
             "mild": tint(SERIES[2], 0.4), "minimal": tint(SERIES[2], 0.7), "none": tint(MUTED, 0.3)}
     cols, flows = sankey_nodes(rows, title)
-    total, base, ob = cols[0][0][1], cols[2][0][1], cols[3][0][1]
+    total = cols[0][0][1]
     if total == 0:
         return
     xs = (0.0, 0.22, 0.44, 0.64, 0.86) if len(cols) == 5 else (0.0, 0.34, 0.67, 1.0)  # x of the columns
@@ -4042,7 +4046,7 @@ def draw_sankey(rows, title, path):
         spread = c >= 3  # labelled columns: labels at least min_sep apart (small nodes are thin)
         for r in sorted(range(len(col)), key=lambda r: col[r][2] != "out"):  # leaving nodes above the main path
             k = col[r][1]
-            if k == 0:
+            if k == 0 and c < 4:  # every one of the nine segments is drawn, also without participants
                 continue
             h = k * scale
             if spread and prev is not None:
@@ -4075,11 +4079,8 @@ def draw_sankey(rows, title, path):
         ax.fill_between(x, yt, yt + h, color=fill[cols[dst[0]][dst[1]][2]], alpha=0.4, lw=0)
     for (c, r), (top, h) in node.items():
         lab, k, kind = cols[c][r]
-        ax.add_patch(Rectangle((xs[c], top), w, h, fc=fill[kind], ec=darken(fill[kind], 0.2), lw=0.4))
-        n_txt = f"{count_of(k, base)} ({100 * k / base:.1f}%)" if c == 3 and base else \
-            f"{count_of(k, ob)} ({100 * k / ob:.0f}%)" if c == 4 and ob else str(count(k))
-        num_, _, rest = n_txt.partition(" ")
-        n_txt = (f"$n < {num_[1:]}$" if num_.startswith("<") else f"$n$ = {num_}") + (f" {rest}" if rest else "")
+        ax.add_patch(Rectangle((xs[c], top), w, max(h, 0.002), fc=fill[kind], ec=darken(fill[kind], 0.2), lw=0.4))
+        n_txt = f"$n$ = {k}"  # exact counts, no percentages (2026-12-09, user)
         ax.text(xs[c] + w + 0.008, top + h / 2, f"{lab}\n{n_txt}" if c < 4 else f"{lab}, {n_txt}",
                 ha="left", va="center", fontsize=8 if c < 4 else 7, color=INK if kind == "obstructive" else INK2,
                 linespacing=1.3, clip_on=False, zorder=3,
