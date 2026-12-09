@@ -15,7 +15,8 @@ Settings and outcomes (rows as curvature_questions.py, one row per participant a
     plaque-free -> FU   the plaque-free cohort (helpers.cohort, s06.analysis_rows), the segment graded at FU
     outcomes            any plaque (minimal or worse), mild or worse
 
-Model per segment of s06.PROFILE_SEGS (pLAD, mLAD, dLAD, pRCA, mRCA, dRCA), as the curvature profile model of s06
+Model per segment of the LAD, LCx and RCA (the LCx added 2026-12-09, user: "also do it in the lcx"; s06's profile
+models stay on the LAD and RCA), as the curvature profile model of s06
 (sec:method-fpca): logistic GLM, base = intercept + six risk factors [+ log follow-up] + the segment's average
 curvature T (per SD), extended = base + the K = helpers.K scores; joint LR test (q = K), OR per SD of each score with
 Wald 95% CI, beta(t) with its 95% band that holds at all t together (s06.profile_beta). One difference from s06: the
@@ -24,8 +25,9 @@ model scores its curves on those components (helpers.fpca_score). Scores of the 
 with the same signs, so their ORs and beta(t) can be compared; separate FPCAs could flip or reorder components.
 
 Grids: the BL CoronaryExplorer profile grids of every participant of either setting, made as s05 profiles does
-(helpers.collect, helpers.by_artery, s05.lad_grids) and saved in --rows (profile_grids.csv, individual data, server
-only); --from-rows reuses them. Inputs as curvature_questions.py (--bl-rows: curvature_bl_fu's baseline_features.csv;
+(helpers.collect, helpers.by_artery, s05.lad_grids, also for the LCx) and saved in --rows (profile_grids.csv,
+individual data, server only); --from-rows reuses them (grids saved before the LCx was added have no LCx rows: rerun
+without --from-rows). Inputs as curvature_questions.py (--bl-rows: curvature_bl_fu's baseline_features.csv;
 --ct-rows: the s04 rows of the plaque-free cohort).
 
 Writes profile_questions.md and, per outcome, profile_questions_forest_<outcome> (score ORs, both settings) and
@@ -48,7 +50,8 @@ import s06_association_prediction as s06
 
 SETTINGS = {"cross": "Cross-sectional: baseline scan", "free": "Plaque-free at baseline → follow-up"}
 OUTCOMES = {o: cq.OUTCOMES[o] for o in ("plaque", "mild")}
-SEGS = s06.PROFILE_SEGS
+ARTERIES = ("LAD", "CX", "RCA")  # the LCx added 2026-12-09 (user: "also do it in the lcx"); s06 keeps LAD and RCA
+SEGS = tuple(sg for a in ARTERIES for sg in helpers.NAMES[a])
 COLOUR = {"cross": 0, "free": 1}  # helpers.SERIES index, as parts A and B of curvature_bl_fu
 
 
@@ -59,7 +62,7 @@ def compute_grids(ids, workers):
     import s05_curvature_profile as s05
     prof, meta = helpers.collect(ids, workers)
     arts = helpers.by_artery(prof, meta)
-    return pd.concat([s05.lad_grids(arts[a], ids, a)[0] for a in s05.PROFILE_ARTERIES], ignore_index=True)
+    return pd.concat([s05.lad_grids(arts[a], ids, a)[0] for a in ARTERIES], ignore_index=True)
 
 
 def components(G, k=helpers.K):
@@ -171,12 +174,13 @@ def plot_forest(res, outcome, path):
 
 
 def plot_beta(res, outcome, path):
-    """beta(t) with its 95% band per segment (2 x 3 panels), one line per setting. path.pdf and path.png."""
+    """beta(t) with its 95% band per segment (one row of panels per artery), one line per setting."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
     from figure_colours import INK, INK2, SERIES
     t = np.linspace(0, 1, helpers.GRID_N)
-    fig, axes = plt.subplots(2, 3, figsize=(6.3, 3.8), sharex=True, constrained_layout=True)
+    fig, axes = plt.subplots(len(ARTERIES), 3, figsize=(6.3, 1.85 * len(ARTERIES) + 0.4), sharex=True,
+                             constrained_layout=True)
     for ax, seg in zip(axes.ravel(), SEGS):
         for s in SETTINGS:
             r = res[s][seg]
