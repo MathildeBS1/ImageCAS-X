@@ -84,6 +84,13 @@ figure, with its number of segment rows with the outcome, and not drawn below MI
 Quadratic check: the age x curvature model + age^2 x curvature (per SD), LR test against the straight line, q = 1; a
 small p says the curvature effect bends with age.
 
+Mundlak split across age (2026-12-09, user: "add the Mundlak split to the age plot"): the Mundlak model + age x
+person mean + age x deviation (two coefficients), LR test against the Mundlak model (q = 2), and per component the OR
+per SD across age with its Wald band and the thirds of age (one model with a slope per third for each component, six
+slopes). Drawn as two more panels of the OR-by-age figure, between and within person. Selection at the plaque-free
+baseline acts on the person, so it should move the between-person OR with age; a within-person OR that also falls
+with age is not explained by it.
+
 Curvature by age at baseline (part A only; curvature_bl_fu_age.pdf and .png, and a table): per participant the mean
 of their standardised curvatures (within segment, as in the model) over their segments, the group the outcome
 (any segment) and age in fifths. Per fifth and group n and the mean with its t 95% CI (not shown below MIN_CELL).
@@ -223,6 +230,13 @@ INTER = "age x curvature"
 AGE_PCT = (10, 50, 90)
 
 
+BETWEEN, WITHIN = "curvature, person mean (per SD)", "curvature, deviation from person mean (per SD)"
+
+
+PANELS = {"curvature": "Curvature", "between": "Between person (person mean)",
+          "within": "Within person (deviation from mean)"}
+
+
 def wald_cov(fit, h=1e-5):
     """Covariance of the fixed effects of an s06 GLMM fit: inverse of the central-difference Hessian of the analytic
     gradient of the marginal negative log-likelihood (as s06.wald_se, which keeps only the diagonal)."""
@@ -233,6 +247,15 @@ def wald_cov(fit, h=1e-5):
         e[i] = h
         H[:, i] = (s06._nll(th + e, *fit["args"])[1] - s06._nll(th - e, *fit["args"])[1]) / (2 * h)
     return np.linalg.pinv((H + H.T) / 2)[:-1, :-1]
+
+
+def age_curve(f, V, ic, ii, ages):
+    """The curvature OR by age of one component: its coefficient ic and its age interaction ii in the fit f (V the
+    covariance of the fixed effects), the mean, SD, 5th-95th percentile range and AGE_PCT percentiles of ages."""
+    return dict(b=(f["beta"][ic], f["beta"][ii]), V=(V[ic, ic], V[ii, ii], V[ic, ii]),
+                mean=float(ages.mean()), sd=float(ages.std()),
+                lo=float(np.percentile(ages, 5)), hi=float(np.percentile(ages, 95)),
+                pct=[(q, float(np.percentile(ages, q))) for q in AGE_PCT])
 
 
 def age_model(C, P, ext, followup, nodes):
@@ -253,20 +276,36 @@ def age_model(C, P, ext, followup, nodes):
         b = f["beta"][ic] + f["beta"][-1] * z
         se = np.sqrt(max(V[ic, ic] + z * z * V[-1, -1] + 2 * z * V[ic, -1], 0.0))
         at.append((q, a, b, se))
-    curve = dict(b=(f["beta"][ic], f["beta"][-1]), V=(V[ic, ic], V[-1, -1], V[ic, -1]),
-                 mean=float(ages.mean()), sd=float(ages.std()),
-                 lo=float(np.percentile(ages, 5)), hi=float(np.percentile(ages, 95)))
+    curve = age_curve(f, V, ic, len(f["beta"]) - 1, ages)
     X3 = np.column_stack([X2, X[:, ia] ** 2 * X[:, ic]])
     f3 = s06.fit_glmm(X3, y, ids, nodes, theta0=np.r_[f["beta"], 0.0, f["theta"][-1]], se=False)
     return {"fit": f, "test": (*helpers.lr_test(ext, f, 1), 1), "at": at, "curve": curve,
-            "quadratic": (*helpers.lr_test(f, f3, 1), 1), "thirds": age_thirds(C, P, ext, nodes)}
+            "quadratic": (*helpers.lr_test(f, f3, 1), 1), "thirds": age_thirds(C, P, ext, nodes)[CURV]}
 
 
-def age_thirds(C, P, ext, nodes):
-    """Curvature OR per SD in each third of age, from one model with three curvature slopes (curvature x [third]) in
-    place of the single curvature term. Returns a table per third: age range and median, participants, segment rows
-    with the outcome, participants with it, and the log OR with its SE (NaN when a third has fewer than MIN_CELL rows
-    with or without the outcome, or the model is not fitted)."""
+def mundlak_age(C, P, mund, nodes):
+    """The Mundlak model + age x person mean + age x deviation: the fit, its LR test against the Mundlak model (q = 2),
+    and per component ("between", "within") the OR-by-age curve and the thirds of age."""
+    X, names = mund["X"], mund["names"]
+    ia, ks = names.index(AGE), [names.index(n) for n in (BETWEEN, WITHIN)]
+    X2 = np.column_stack([X] + [X[:, ia] * X[:, k] for k in ks])
+    y, ids = C["y"].to_numpy(float), C["id"].to_numpy()
+    f = s06.fit_glmm(X2, y, ids, nodes, theta0=np.r_[mund["beta"], 0.0, 0.0, mund["theta"][-1]]) \
+        | {"names": names + [f"age x {BETWEEN}", f"age x {WITHIN}"], "X": X2}
+    V = wald_cov(f)
+    ages = P.loc[C["id"].unique(), "age"].astype(float)
+    n = len(f["beta"])
+    T = age_thirds(C, P, mund, nodes, cols=(BETWEEN, WITHIN))
+    return {"fit": f, "test": (*helpers.lr_test(mund, f, 2), 2),
+            "curves": {"between": age_curve(f, V, ks[0], n - 2, ages), "within": age_curve(f, V, ks[1], n - 1, ages)},
+            "thirds": {"between": T[BETWEEN], "within": T[WITHIN]}}
+
+
+def age_thirds(C, P, ext, nodes, cols=None):
+    """OR per SD of each curvature term in cols in each third of age, from one model with three slopes per term
+    (term x [third]) in place of its single slope. Returns {term: table per third}: age range and median,
+    participants, segment rows with the outcome, participants with it, and the log OR with its SE (NaN when a third
+    has fewer than MIN_CELL rows with or without the outcome, or the model is not fitted)."""
     ages = P.loc[C["id"].unique(), "age"].astype(float)
     third = pd.qcut(ages, 3, labels=False, duplicates="drop")
     tr = C["id"].map(third).to_numpy()
@@ -279,17 +318,21 @@ def age_thirds(C, P, ext, nodes):
                          events=int(y[m].sum()), rows=int(m.sum()),
                          people=int(C.loc[m].groupby("id")["y"].max().sum()), b=np.nan, se=np.nan))
     T = pd.DataFrame(rows)
+    cols = cols or (CURV,)
+    out = {c: T.copy() for c in cols}
     ok = (T["events"] >= MIN_CELL) & (T["rows"] - T["events"] >= MIN_CELL)
     if ok.sum() and len(T) == 3:
         X, names = ext["X"], ext["names"]
-        ic = names.index(CURV)
-        slopes = np.column_stack([X[:, ic] * (tr == k) for k in range(3)])
-        X3 = np.column_stack([np.delete(X, ic, axis=1), slopes])
-        b0 = np.delete(ext["beta"], ic)
-        f = s06.fit_glmm(X3, y, ids, nodes, theta0=np.r_[b0, [ext["beta"][ic]] * 3, ext["theta"][-1]])
-        T["b"] = np.where(ok, f["beta"][-3:], np.nan)
-        T["se"] = np.where(ok, f["se"][-3:], np.nan)
-    return T
+        ics = [names.index(c) for c in cols]
+        slopes = np.column_stack([X[:, ic] * (tr == k) for ic in ics for k in range(3)])
+        X3 = np.column_stack([np.delete(X, ics, axis=1), slopes])
+        b0 = np.delete(ext["beta"], ics)
+        f = s06.fit_glmm(X3, y, ids, nodes, theta0=np.r_[b0, np.repeat(ext["beta"][ics], 3), ext["theta"][-1]])
+        nb = len(f["beta"]) - 3 * len(cols)
+        for j, c in enumerate(cols):
+            out[c]["b"] = np.where(ok, f["beta"][nb + 3 * j:nb + 3 * j + 3], np.nan)
+            out[c]["se"] = np.where(ok, f["se"][nb + 3 * j:nb + 3 * j + 3], np.nan)
+    return out
 
 
 def or_by_age(curve, ages):
@@ -302,50 +345,66 @@ def or_by_age(curve, ages):
 
 
 def plot_age_or(outs, folder):
-    """Curvature OR per SD across age (5th to 95th percentile of each part's ages), one line with its 95% band per
-    part (outs: {part key: analyse output}), log OR axis. Returns the pdf and png paths."""
+    """OR per SD across age (5th to 95th percentile of each part's ages), one line with its 95% band and the thirds of
+    age per part (outs: {part key: analyse output}), log OR axis; one panel for curvature and, where the parts have the
+    Mundlak split by age, one each for the between- and within-person OR. Returns the pdf and png paths."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FixedLocator, NullLocator, StrMethodFormatter
     outs = {k: o for k, o in outs.items() if "age" in o}
     if not outs:
         return []
-    fig, ax = plt.subplots(figsize=(4.8, 3.3), constrained_layout=True)
+    panels = ["curvature"] + (["between", "within"] if any("mundlak_age" in o for o in outs.values()) else [])
+    fig, axes = plt.subplots(1, len(panels), figsize=(3.4 * len(panels) + 1.4, 3.3), sharey=True,
+                             constrained_layout=True, squeeze=False)
+    for ax, pan in zip(axes[0], panels):
+        for k, o in outs.items():
+            if pan == "curvature":
+                c, T = o["age"]["curve"], o["age"]["thirds"]
+            elif "mundlak_age" in o:
+                c, T = o["mundlak_age"]["curves"][pan], o["mundlak_age"]["thirds"][pan]
+            else:
+                continue
+            a = np.linspace(c["lo"], c["hi"], 60)
+            orr, lo, hi = or_by_age(c, a)
+            ax.fill_between(a, lo, hi, color=COLOURS[k], alpha=0.2, lw=0)
+            ax.plot(a, orr, color=COLOURS[k], lw=1.5)
+            d = T[T["b"].notna()]
+            off = 0.4 if k == "B" else -0.4
+            if len(d):
+                ax.errorbar(d["age_mid"] + off, np.exp(d["b"]),
+                            yerr=[np.exp(d["b"]) - np.exp(d["b"] - 1.96 * d["se"]),
+                                  np.exp(d["b"] + 1.96 * d["se"]) - np.exp(d["b"])],
+                            fmt="o", ms=4, lw=1.0, capsize=0, color=COLOURS[k], mec="white", mew=0.6, zorder=3)
+                for r in d.itertuples():
+                    ax.annotate(f"{count(r.events)}", (r.age_mid + off, np.exp(r.b + 1.96 * r.se)),
+                                textcoords="offset points", xytext=(0, 3), ha="center", fontsize=6, color=COLOURS[k])
+        ax.axhline(1, color=helpers.INK2, lw=0.8)
+        ax.set_yscale("log")
+        ax.tick_params(labelsize=8)
+        ax.set_xlabel("Age at baseline (years)", fontsize=8.5, color=helpers.INK2)
+        ax.set_title(PANELS[pan], fontsize=8, color=helpers.INK, loc="left")
+        helpers.style(ax)
+    ax0 = axes[0][0]
+    lo_y, hi_y = ax0.get_ylim()
+    ax0.yaxis.set_major_locator(FixedLocator([v for v in (0.1, 0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5, 10)
+                                              if lo_y <= v <= hi_y]))
+    ax0.yaxis.set_minor_locator(NullLocator())
+    ax0.yaxis.set_major_formatter(StrMethodFormatter("{x:g}"))
+    ax0.set_ylabel("OR per SD (95% CI)", fontsize=8.5, color=helpers.INK2)
+    axes[0][-1].text(0.99, 0.02, "points: thirds of age (segments with the outcome above)",
+                     transform=axes[0][-1].transAxes, ha="right", va="bottom", fontsize=6, color=helpers.INK2)
+    fig.suptitle(f"Curvature and {outcome_name()} by age", fontsize=8.5, color=helpers.INK, x=0.01, ha="left")
+    handles = []
     for k, o in outs.items():
-        c = o["age"]["curve"]
-        a = np.linspace(c["lo"], c["hi"], 60)
-        orr, lo, hi = or_by_age(c, a)
-        ax.fill_between(a, lo, hi, color=COLOURS[k], alpha=0.2, lw=0)
-        ax.plot(a, orr, color=COLOURS[k], lw=1.5, label=f"{parts_title(k)} (interaction p {o['age']['test'][1]:.2g}, "
-                                                        f"bend p {o['age']['quadratic'][1]:.2g})")
-        T = o["age"]["thirds"]
-        d = T[T["b"].notna()]
-        off = 0.4 if k == "B" else -0.4
-        if len(d):
-            ax.errorbar(d["age_mid"] + off, np.exp(d["b"]),
-                        yerr=[np.exp(d["b"]) - np.exp(d["b"] - 1.96 * d["se"]),
-                              np.exp(d["b"] + 1.96 * d["se"]) - np.exp(d["b"])],
-                        fmt="o", ms=4, lw=1.0, capsize=0, color=COLOURS[k], mec="white", mew=0.6, zorder=3)
-            for r in d.itertuples():
-                ax.annotate(f"{count(r.events)}", (r.age_mid + off, np.exp(r.b + 1.96 * r.se)), textcoords="offset points",
-                            xytext=(0, 3), ha="center", fontsize=6, color=COLOURS[k])
-    ax.axhline(1, color=helpers.INK2, lw=0.8)
-    ax.set_yscale("log")
-    lo_y, hi_y = ax.get_ylim()
-    ax.yaxis.set_major_locator(FixedLocator([v for v in (0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5) if lo_y <= v <= hi_y]))
-    ax.yaxis.set_minor_locator(NullLocator())
-    ax.yaxis.set_major_formatter(StrMethodFormatter("{x:g}"))
-    ax.tick_params(labelsize=8)
-    ax.set_xlabel("Age at baseline (years)", fontsize=8.5, color=helpers.INK2)
-    ax.set_ylabel("Curvature OR per SD (95% CI)", fontsize=8.5, color=helpers.INK2)
-    ax.text(0.99, 0.02, "points: thirds of age (segments with the outcome above)", transform=ax.transAxes,
-            ha="right", va="bottom", fontsize=6, color=helpers.INK2)
-    ax.set_title(f"Curvature and {outcome_name()} by age", fontsize=8.5, color=helpers.INK, loc="left")
+        lab = f"{parts_title(k)} (interaction p {o['age']['test'][1]:.2g}, bend p {o['age']['quadratic'][1]:.2g}"
+        if "mundlak_age" in o:
+            lab += f"; Mundlak age terms p {o['mundlak_age']['test'][1]:.2g}, q = 2"
+        handles.append(plt.Line2D([], [], color=COLOURS[k], lw=1.5, label=lab + ")"))
     try:
-        fig.legend(*ax.get_legend_handles_labels(), fontsize=6.5, frameon=False, loc="outside lower center")
+        fig.legend(handles=handles, fontsize=6.5, frameon=False, loc="outside lower center")
     except ValueError:  # matplotlib < 3.7
-        ax.legend(fontsize=6.5, frameon=False, loc="best")
-    helpers.style(ax)
+        ax0.legend(handles=handles, fontsize=6.5, frameon=False, loc="best")
     files = [Path(folder) / f"curvature_bl_fu_age_or{KIND['suffix']}.{ext}" for ext in ("pdf", "png")]
     for f in files:
         fig.savefig(f, dpi=200)
@@ -372,6 +431,7 @@ def analyse(C, P, followup, nodes=30, mundlak=False):
     if mundlak:
         X, names = design(C, P, "mundlak", followup=followup)
         out["mundlak"] = s06.fit_glmm(X, y, ids, nodes) | {"names": names, "X": X}
+        out["mundlak_age"] = mundlak_age(C, P, out["mundlak"], nodes)
     return out
 
 
@@ -617,6 +677,30 @@ def part_text(key, flow, out):
         L += ["Between person: the person's mean of the standardised curvatures over their segments; within person: "
               "each segment's deviation from that mean. Estimates only, no test. Only the participants with the "
               "outcome in some segment have segments with and without it, so the within-person OR rests on them.\n"]
+    if "mundlak_age" in out:
+        M = out["mundlak_age"]
+        L += ["### Mundlak split by age\n",
+              s06.test_line("LR test, age x person mean and age x deviation (Mundlak vs + both interactions)",
+                            M["test"]), "",
+              "Interaction ORs (per SD of age, per SD of the component): between person "
+              f"{helpers.or_ci(M['fit']['beta'][-2], M['fit']['se'][-2])}, within person "
+              f"{helpers.or_ci(M['fit']['beta'][-1], M['fit']['se'][-1])}.\n"]
+        rows = []
+        for pan in ("between", "within"):
+            c = M["curves"][pan]
+            orr, lo, hi = or_by_age(c, [a for _, a in c["pct"]])
+            rows += [(PANELS[pan], q, f"{a:.0f}", f"{o:.2f} ({l:.2f} to {h:.2f})")
+                     for (q, a), o, l, h in zip(c["pct"], orr, lo, hi)]
+        L += helpers.md_table(["component", "age percentile", "age (years)", "OR per SD (95% CI)"], rows)
+        Tb, Tw = M["thirds"]["between"], M["thirds"]["within"]
+        L += ["Thirds of age: one model with a slope per third for each component (six slopes).\n"]
+        L += helpers.md_table(["third", "age (years)", "segment rows with the outcome", "between person OR (95% CI)",
+                               "within person OR (95% CI)"],
+                              [(b.third, f"{b.age_lo:.0f}-{b.age_hi:.0f}", count(b.events),
+                                *(helpers.or_ci(r.b, r.se) if np.isfinite(r.b) else "too few events" for r in (b, w)))
+                               for b, w in zip(Tb.itertuples(), Tw.itertuples())])
+        L += ["Selection at the plaque-free baseline acts on the person and so on the between-person OR; a "
+              "within-person OR that falls with age is not explained by it.\n"]
     return L
 
 
@@ -736,7 +820,7 @@ def check_models():
     flow = {"participants": 1200}
     text = report({k: (flow, o) for k, o in outs.items()})
     assert "## Summary" in text and all(parts_title(k) in text for k in PARTS)
-    assert text.count("### Mundlak split") == 2 and "deviation from person mean" in text
+    assert text.count("### Mundlak split of curvature") == 2 and "deviation from person mean" in text
     with tempfile.TemporaryDirectory() as d:
         files = plot_forest(outs, d) + plot_quintiles(outs, d)
         assert len(files) == 4 and all(f.exists() and f.stat().st_size > 0 for f in files)
@@ -763,7 +847,7 @@ def check_age():
     """A planted age x curvature effect is recovered, and the baseline gap check finds a planted widening gap."""
     rng = np.random.default_rng(5)
     P, C = _simulated(rng, m=2000, followup=True, inter=-0.4)
-    out = analyse(C, P, True, nodes=20)
+    out = analyse(C, P, True, nodes=20, mundlak=True)
     f = out["age"]["fit"]
     assert f["names"][-1] == INTER and abs(f["beta"][-1] + 0.4) < 4 * f["se"][-1], (f["beta"][-1], f["se"][-1])
     ors = [b for _, _, b, _ in out["age"]["at"]]
@@ -772,6 +856,17 @@ def check_age():
     assert list(T["third"]) == [1, 2, 3] and T["n"].sum() == C["id"].nunique() and T["events"].sum() == C["y"].sum()
     assert T["b"].notna().all() and T["b"].iloc[0] > T["b"].iloc[1] > T["b"].iloc[2], T["b"]
     assert out["age"]["quadratic"][2] == 1 and np.isfinite(out["age"]["quadratic"][1])
+    M = out["mundlak_age"]
+    fw = M["fit"]
+    assert fw["names"][-1].endswith(WITHIN) and abs(fw["beta"][-1] + 0.4) < 4 * fw["se"][-1], (fw["beta"][-1],
+                                                                                              fw["se"][-1])
+    assert M["test"][2] == 2 and M["test"][1] < 0.001, M["test"]
+    for pan in ("between", "within"):
+        Tm = M["thirds"][pan]
+        assert Tm["b"].notna().all() and Tm["events"].sum() == C["y"].sum()
+    assert M["thirds"]["within"]["b"].iloc[0] > M["thirds"]["within"]["b"].iloc[2], M["thirds"]["within"]["b"]
+    print(f"Mundlak by age: within-person interaction {fw['beta'][-1]:+.2f} (true -0.40), between "
+          f"{fw['beta'][-2]:+.2f} (SE {fw['se'][-2]:.2f}), LR p {M['test'][1]:.2g} (q = 2)")
     print("age thirds: curvature OR " + ", ".join(f"{r.age_lo:.0f}-{r.age_hi:.0f} y {np.exp(r.b):.2f} ({r.events} events)"
                                                  for r in T.itertuples())
           + f"; bend LR p {out['age']['quadratic'][1]:.2g} (planted straight)")
@@ -801,7 +896,7 @@ def check_age():
         assert len(files) == 2 and all(f.stat().st_size > 0 for f in files)
     text = report({"A": ({"n": m}, out | {"gap": gap}), "B": ({"n": m}, out)})
     assert "### Age x curvature" in text and "### Curvature by age at baseline" in text and "per 10 years" in text
-    assert "Thirds of age" in text and "bend" in text
+    assert "Thirds of age" in text and "bend" in text and "### Mundlak split by age" in text
     print(f"baseline gap: change per 10 years {b:+.3f} SD (95% CI {lo:+.3f} to {hi:+.3f}; planted +0.300)")
 
 
