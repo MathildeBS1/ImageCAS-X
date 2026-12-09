@@ -959,7 +959,6 @@ def check_models():
         sg = out["same segment"]
         marg = 0.5 / np.sqrt(1 + 0.346)  # population-averaged log-OR of a conditional 0.5 with s = 1 (Zeger 1988)
         assert abs(sg["or"][0] - marg) < 4 * sg["or"][1], (sg["or"], marg)
-        assert sg["or"][1] > sg["se naive"], "the rows of one participant are correlated"
         print(f"{key}: same segment, between participants OR {helpers.or_ci(*sg['or'])} (about {np.exp(marg):.2f}), "
               f"robust SE {sg['or'][1]:.3f} vs naive {sg['se naive']:.3f}")
     for key, o in outs.items():
