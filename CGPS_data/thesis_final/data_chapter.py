@@ -3870,11 +3870,11 @@ nine segments only, several of them, or only outside them; each participant in o
 the figure it was a fifth column for a few hours on 2026-12-09, removed when the segment Sankey below took it over
 (user: "keeping it participant").
 
-Segment Sankey (2026-12-09, user: "make it a second sankey"): segment_sankey_plaque_free and
-segment_sankey_minimal_mild (.pdf, .png), one per cohort of helpers.cohort, in segments, not participants: the
-analysed participants x the nine segments, then graded at follow-up, with curvature, with the risk factors and a
-follow-up > 0 (the rows of the curvature model, s06.analysis_rows), their follow-up grade, and the obstructive
-segments per segment, all nine. Exact counts. Needs the s04 cohort rows of each cohort (--ct-rows, default
+Segment Sankey (2026-12-09, user: "make it a second sankey", then "should just be from n obstructive segments it
+goes into these 9"): segment_sankey_plaque_free and segment_sankey_minimal_mild (.pdf, .png), one per cohort of
+helpers.cohort, in segments: the obstructive segment rows of the curvature model (s06.analysis_rows) into the nine
+segments, all nine, exact counts. The full segment flow (analysed participants x nine segments, graded at follow-up,
+with curvature, model rows, follow-up grade) is a section of outcome_counts.md. Needs the s04 cohort rows of each cohort (--ct-rows, default
 cohort_tables; --ct-rows-plaque, default cohort_tables_plaque, as run_all.sh); a cohort without them, or without
 curvature model rows, is skipped with a message. Also a section of outcome_counts.md.
 
@@ -4043,21 +4043,12 @@ def segment_counts(bl, fu, have, F, which):
 
 
 def segment_nodes(n):
-    """Columns and flows of the segment Sankey from segment_counts n."""
-    cols = [[("Segment rows", n["rows"], "main")],  # the cohort is in the file name and the caption
-            [("Graded at follow-up", n["graded"], "main"), ("Not graded at follow-up", n["rows"] - n["graded"], "out")],
-            [("With curvature", n["curvature"], "main"), ("No curvature", n["graded"] - n["curvature"], "out")],
-            [("Curvature model", n["model"], "main"),
-             ("Risk factors missing", n["curvature"] - n["model"], "out")],
-            [("Obstructive plaque", n["obstructive"], "obstructive"), ("Mild plaque", n["mild"], "mild"),
-             ("Minimal plaque", n["minimal"], "minimal"), ("No plaque", n["none"], "none")],
+    """Columns and flows of the segment Sankey from segment_counts n: the obstructive segment rows of the curvature
+    model into the nine segments, all nine (2026-12-09, user: "should just be from n obstructive segments it goes
+    into these 9")."""
+    cols = [[("Obstructive segments", n["obstructive"], "obstructive")],
             [(helpers.SEG_LABEL[sg], k, "obstructive") for sg, k in n["by segment"].items()]]
-    flows = [((0, 0), (1, 0), n["graded"]), ((0, 0), (1, 1), n["rows"] - n["graded"]),
-             ((1, 0), (2, 0), n["curvature"]), ((1, 0), (2, 1), n["graded"] - n["curvature"]),
-             ((2, 0), (3, 0), n["model"]), ((2, 0), (3, 1), n["curvature"] - n["model"]),
-             ((3, 0), (4, 0), n["obstructive"]), ((3, 0), (4, 1), n["mild"]), ((3, 0), (4, 2), n["minimal"]),
-             ((3, 0), (4, 3), n["none"])] + [((4, 0), (5, r), k) for r, k in enumerate(n["by segment"].values())]
-    return cols, flows
+    return cols, [((0, 0), (1, r), k) for r, k in enumerate(n["by segment"].values())]
 
 
 def draw_sankey(rows, title, path):
@@ -4086,22 +4077,24 @@ def draw_flow(cols, flows, path):
     if total == 0:
         return
     nc = len(cols)
-    oc = next(c for c, col in enumerate(cols) if all(kind != "main" for _, _, kind in col))  # the outcome column
+    oc = max(1, next(c for c, col in enumerate(cols) if all(kind != "main" for _, _, kind in col)))  # outcome column
     xs = (*np.linspace(0, 0.62, oc + 1), 0.86) if nc > oc + 1 else tuple(np.linspace(0, 1.0, nc))  # x of the columns
     w, gap, min_sep = 0.012, 0.06, (0.085 if nc > oc + 1 else 0.14)  # node width; y units
-    scale = 1 / (total * (1 + 2 * gap))  # node height per participant; a column holds at most two gaps
+    scale = 1 / max(total * (1 + 2 * gap), *(sum(k for _, k, _ in col) + (len(col) - 1) * gap * total
+                                             for col in cols))  # node height per unit; the tallest column fits
     node = {}  # (col, row) -> [top, height]; y runs downwards from 0
     for c, col in enumerate(cols):
         top = node[(oc - 1, 0)][0] if c == oc else 0.0  # the outcomes beside the node they come from
         prev = None
         spread = c >= oc  # labelled columns: labels at least min_sep apart (small nodes are thin)
+        sep = min(min_sep, 0.97 / max(len(col) - 1, 1))
         for r in sorted(range(len(col)), key=lambda r: col[r][2] != "out"):  # leaving nodes above the main path
             k = col[r][1]
-            if k == 0 and c < nc - 1 or k == 0 and c == oc:  # the last column is drawn whole, also n = 0
+            if k == 0 and c < nc - 1:  # the last column is drawn whole, also n = 0
                 continue
             h = k * scale
             if spread and prev is not None:
-                top = max(top, prev + min_sep - h / 2)
+                top = max(top, prev + sep - h / 2)
             node[(c, r)] = [top, h]
             prev = top + h / 2
             top += h + gap * total * scale
@@ -4110,11 +4103,13 @@ def draw_flow(cols, flows, path):
         for key in [k for k in node if k[0] == cc and last > 1.0]:
             node[key][0] -= last - 1.0
 
-    fig, ax = plt.subplots(figsize=(6.3, 3.6 if nc > oc + 1 else 2.75))
+    fig, ax = plt.subplots(figsize=(4.2, 3.0) if nc == 2 else (6.3, 3.6 if nc > oc + 1 else 2.75))
     fig.subplots_adjust(left=0.01, right=0.80, top=0.97, bottom=0.03)
     ax.set_axis_off()
     ax.set_xlim(-0.005, 1.0 + w + 0.005)
-    ax.set_ylim(1.03, -0.03)
+    y_lo = min(0.0, min(t for t, _ in node.values()))  # the nodes set the height (label spacing can push them out)
+    y_hi = max(1.0, max(t + h for t, h in node.values()))
+    ax.set_ylim(y_hi + 0.03, y_lo - 0.03)
     out_used, in_used = {}, {}
     t = np.linspace(0, 1, 80)
     ease = t * t * (3 - 2 * t)  # smoothstep: flat at both nodes
@@ -4250,8 +4245,8 @@ def main_outcome_counts():
             continue
         have, F = helpers.load_rows(folder)
         seg[which] = n = segment_counts(bl, fu, have, F, which)
-        if n["model"] == 0:
-            print(f"segment Sankey of {which} skipped: no curvature model rows in {folder}")
+        if n["obstructive"] == 0:
+            print(f"segment Sankey of {which} skipped: no obstructive segment rows in the curvature model ({folder})")
             continue
         draw_flow(*segment_nodes(n), Path(args.figures) / SEGMENT_SANKEY_FILES[which])
     if seg:
