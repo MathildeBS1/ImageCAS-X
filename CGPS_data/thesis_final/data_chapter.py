@@ -3864,12 +3864,18 @@ outcome_sankey_minimal_mild (.pdf, .png), matplotlib only (2026-12-07: the plotl
 server, kaleido found no Chrome). The group, then the gradable follow-up scans, then those with centerlines
 and lumen, then their outcome (obstructive plaque dark purple as in every thesis figure, worst segment mild and
 minimal in lighter purples (split on 2026-12-07, user), no plaque grey); the participants who leave go to light grey nodes. Band widths are the exact counts;
-the labels show 1-4 as <5. A fifth column (2026-12-09, user: "make the sankey plot for obstructive plaque be divided
-into the 9 segments") divides the obstructive node by where the plaque is: each participant goes to the one of the nine
-LAD, LCx and RCA segments that is moderate or worse, to "several of the nine" when more than one is, or to "outside
-the nine" (LM or a side branch only), so the bands add up to the node. All nine segments are drawn, also with none.
-Labels give the exact counts, also 1-4, and no percentages (2026-12-09, user): the figure is then not covered by
-MIN_CELL, so check the data rules before it leaves the server. The same counts are rows of outcome_counts.md.
+the labels show 1-4 as <5. Labels give the exact counts, also 1-4, and no percentages (2026-12-09, user): the figure is then not
+covered by MIN_CELL, so check the data rules before it leaves the server. Where the obstructive plaque is (one of the
+nine segments only, several of them, or only outside them; each participant in one row) is in outcome_counts.md; in
+the figure it was a fifth column for a few hours on 2026-12-09, removed when the segment Sankey below took it over
+(user: "keeping it participant").
+
+Segment Sankey (2026-12-09, user: "make it a second sankey"): segment_sankey_plaque_free and
+segment_sankey_minimal_mild (.pdf, .png), one per cohort of helpers.cohort, in segments, not participants: the
+analysed participants x the nine segments, then graded at follow-up, with curvature, with the risk factors and a
+follow-up > 0 (the rows of the curvature model, s06.analysis_rows), their follow-up grade, and the obstructive
+segments per segment, all nine. Exact counts. Needs the s04 cohort rows (--ct-rows, cohort_features.csv); skipped
+without them. Also a section of outcome_counts.md.
 
 Where the plaque is (2026-12-07, user): plaque_location.md beside --out, per baseline group and each of the 17
 segments the follow-up grade of the analysed participants (gradable follow-up scan, centerlines and lumen) as
@@ -3997,9 +4003,7 @@ SANKEY_FILES = {"plaque-free at baseline": ("outcome_sankey_plaque_free", "Plaqu
 
 def sankey_nodes(rows, title):
     """Columns of (label, n, kind) and flows (from, to, n) of one baseline group: the group, then the gradable
-    follow-up scans, then those with centerlines and lumen, then their outcome, then where the obstructive plaque
-    is (one of the nine segments only, several of them, or only outside them; each participant in one node).
-    kind: main, out (leaves) or one of the four outcomes (worst follow-up segment)."""
+    follow-up scans, then those with centerlines and lumen, then their outcome. kind: main, out (leaves) or one of the four outcomes (worst follow-up segment)."""
     a = {lab: (x, y) for lab, x, y in rows}
     n, g, l = a["in the group"][0], a["gradable follow-up scan"][0], a["gradable follow-up scan"][1]
     ob, mi, mn, cl = (a[k][1] for k in ("developed obstructive plaque", "worst segment mild", "worst segment minimal",
@@ -4011,10 +4015,47 @@ def sankey_nodes(rows, title):
              ("Minimal plaque", mn, "minimal"), ("No plaque", cl, "none")]]
     flows = [((0, 0), (1, 0), g), ((0, 0), (1, 1), n - g), ((1, 0), (2, 0), l), ((1, 0), (2, 1), g - l),
              ((2, 0), (3, 0), ob), ((2, 0), (3, 1), mi), ((2, 0), (3, 2), mn), ((2, 0), (3, 3), cl)]
-    where = [(short, a[lab][1]) for _, lab, short in OB_WHERE if lab in a and (a[lab][1] or short != "Outside the nine")]
-    if where:  # the obstructive node divided by where the plaque is (2026-12-09, user)
-        cols.append([(short, k, "obstructive") for short, k in where])
-        flows += [((3, 0), (4, r), k) for r, (_, k) in enumerate(where)]
+    return cols, flows
+
+
+SEGMENT_SANKEY_FILES = {"plaque_free": "segment_sankey_plaque_free", "plaque": "segment_sankey_minimal_mild"}
+
+
+def segment_counts(bl, fu, have, F, which):
+    """The segment rows of the curvature model's cohort (helpers.cohort, which = plaque_free or plaque): the
+    analysed participants x the nine segments, then graded at follow-up, with curvature, with the risk factors and a
+    follow-up > 0 (the model rows, as s06.analysis_rows), their follow-up grade, and per segment the model rows
+    graded moderate or worse. Returns a dict of counts."""
+    _, P, S = helpers.cohort(bl, fu, have, F, which)
+    graded = S["y"].notna()
+    curv = graded & S["T"].notna()
+    rows, _ = helpers.models(P, S)
+    model = pd.Series(False, index=S.index)
+    model[rows.index[rows["id"].map(P["years"]) > 0]] = True
+    R = helpers.ranks(fu.reindex(S["id"].unique()), helpers.SEGS)
+    grade = pd.Series([R.at[i, sg] for i, sg in zip(S["id"], S["seg"])], index=S.index)[model]
+    ob = grade >= helpers.MODERATE
+    return {"participants": int(S["id"].nunique()), "rows": len(S), "graded": int(graded.sum()),
+            "curvature": int(curv.sum()), "model": int(model.sum()), "obstructive": int(ob.sum()),
+            "mild": int((grade == 2).sum()), "minimal": int((grade == 1).sum()), "none": int((grade == 0).sum()),
+            "by segment": {sg: int((ob & (S.loc[model, "seg"] == sg)).sum()) for sg in helpers.SEGS}}
+
+
+def segment_nodes(n):
+    """Columns and flows of the segment Sankey from segment_counts n."""
+    cols = [[("Segment rows", n["rows"], "main")],  # the cohort is in the file name and the caption
+            [("Graded at follow-up", n["graded"], "main"), ("Not graded at follow-up", n["rows"] - n["graded"], "out")],
+            [("With curvature", n["curvature"], "main"), ("No curvature", n["graded"] - n["curvature"], "out")],
+            [("Curvature model", n["model"], "main"),
+             ("Risk factors missing", n["curvature"] - n["model"], "out")],
+            [("Obstructive plaque", n["obstructive"], "obstructive"), ("Mild plaque", n["mild"], "mild"),
+             ("Minimal plaque", n["minimal"], "minimal"), ("No plaque", n["none"], "none")],
+            [(helpers.SEG_LABEL[sg], k, "obstructive") for sg, k in n["by segment"].items()]]
+    flows = [((0, 0), (1, 0), n["graded"]), ((0, 0), (1, 1), n["rows"] - n["graded"]),
+             ((1, 0), (2, 0), n["curvature"]), ((1, 0), (2, 1), n["graded"] - n["curvature"]),
+             ((2, 0), (3, 0), n["model"]), ((2, 0), (3, 1), n["curvature"] - n["model"]),
+             ((3, 0), (4, 0), n["obstructive"]), ((3, 0), (4, 1), n["mild"]), ((3, 0), (4, 2), n["minimal"]),
+             ((3, 0), (4, 3), n["none"])] + [((4, 0), (5, r), k) for r, k in enumerate(n["by segment"].values())]
     return cols, flows
 
 
@@ -4025,6 +4066,14 @@ def draw_sankey(rows, title, path):
     1-4 as <5 until 2026-12-09; since then (user: "just write how many there are no below 5 and no percentages,
     write all 9 segments") the exact counts and no percentages, and all nine segments, also those with none. The
     figure then holds counts of 1-4: check the data rules (MIN_CELL) before it leaves the server."""
+    draw_flow(*sankey_nodes(rows, title), path)
+
+
+def draw_flow(cols, flows, path):
+    """Draw columns of (label, n, kind) nodes joined by flows (from, to, n) -> path.pdf and .png. The columns of
+    kind main and out come first (leaving nodes above the main path); the first column without a main node is the
+    outcome, placed beside the main node it comes from; any later column (one node per segment) is spread over the
+    whole height. Every node of the last column is drawn, also with n = 0."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
@@ -4032,21 +4081,22 @@ def draw_sankey(rows, title, path):
     from figure_colours import INK, INK2, MUTED, SERIES
     fill = {"main": tint(MUTED, 0.55), "out": tint(MUTED, 0.85), "obstructive": darken(SERIES[2], 0.15),
             "mild": tint(SERIES[2], 0.4), "minimal": tint(SERIES[2], 0.7), "none": tint(MUTED, 0.3)}
-    cols, flows = sankey_nodes(rows, title)
     total = cols[0][0][1]
     if total == 0:
         return
-    xs = (0.0, 0.22, 0.44, 0.64, 0.86) if len(cols) == 5 else (0.0, 0.34, 0.67, 1.0)  # x of the columns
-    w, gap, min_sep = 0.012, 0.06, (0.085 if len(cols) == 5 else 0.14)  # node width; y units
+    nc = len(cols)
+    oc = next(c for c, col in enumerate(cols) if all(kind != "main" for _, _, kind in col))  # the outcome column
+    xs = (*np.linspace(0, 0.62, oc + 1), 0.86) if nc > oc + 1 else tuple(np.linspace(0, 1.0, nc))  # x of the columns
+    w, gap, min_sep = 0.012, 0.06, (0.085 if nc > oc + 1 else 0.14)  # node width; y units
     scale = 1 / (total * (1 + 2 * gap))  # node height per participant; a column holds at most two gaps
     node = {}  # (col, row) -> [top, height]; y runs downwards from 0
     for c, col in enumerate(cols):
-        top = node[(2, 0)][0] if c == 3 else 0.0  # the outcomes beside the node they come from
+        top = node[(oc - 1, 0)][0] if c == oc else 0.0  # the outcomes beside the node they come from
         prev = None
-        spread = c >= 3  # labelled columns: labels at least min_sep apart (small nodes are thin)
+        spread = c >= oc  # labelled columns: labels at least min_sep apart (small nodes are thin)
         for r in sorted(range(len(col)), key=lambda r: col[r][2] != "out"):  # leaving nodes above the main path
             k = col[r][1]
-            if k == 0 and c < 4:  # every one of the nine segments is drawn, also without participants
+            if k == 0 and c < nc - 1 or k == 0 and c == oc:  # the last column is drawn whole, also n = 0
                 continue
             h = k * scale
             if spread and prev is not None:
@@ -4054,12 +4104,12 @@ def draw_sankey(rows, title, path):
             node[(c, r)] = [top, h]
             prev = top + h / 2
             top += h + gap * total * scale
-    for cc in (3, 4):  # keep the outcomes inside the plot
+    for cc in range(oc, nc):  # keep the outcomes inside the plot
         last = max((v[0] + v[1] for (c, _), v in node.items() if c == cc), default=0)
         for key in [k for k in node if k[0] == cc and last > 1.0]:
             node[key][0] -= last - 1.0
 
-    fig, ax = plt.subplots(figsize=(6.3, 3.6 if len(cols) == 5 else 2.75))
+    fig, ax = plt.subplots(figsize=(6.3, 3.6 if nc > oc + 1 else 2.75))
     fig.subplots_adjust(left=0.01, right=0.80, top=0.97, bottom=0.03)
     ax.set_axis_off()
     ax.set_xlim(-0.005, 1.0 + w + 0.005)
@@ -4081,10 +4131,11 @@ def draw_sankey(rows, title, path):
         lab, k, kind = cols[c][r]
         ax.add_patch(Rectangle((xs[c], top), w, max(h, 0.002), fc=fill[kind], ec=darken(fill[kind], 0.2), lw=0.4))
         n_txt = f"$n$ = {k}"  # exact counts, no percentages (2026-12-09, user)
-        ax.text(xs[c] + w + 0.008, top + h / 2, f"{lab}\n{n_txt}" if c < 4 else f"{lab}, {n_txt}",
-                ha="left", va="center", fontsize=8 if c < 4 else 7, color=INK if kind == "obstructive" else INK2,
-                linespacing=1.3, clip_on=False, zorder=3,
-                bbox=dict(fc="white", ec="none", pad=0.5) if c == 3 else None)
+        last = c > oc and c == nc - 1
+        ax.text(xs[c] + w + 0.008, top + h / 2, f"{lab}, {n_txt}" if last else f"{lab}\n{n_txt}",
+                ha="left", va="center", fontsize=7 if last or nc > 5 else 8,
+                color=INK if kind == "obstructive" else INK2, linespacing=1.3, clip_on=False, zorder=3,
+                bbox=dict(fc="white", ec="none", pad=0.5) if c == oc and nc > oc + 1 else None)
     fig.savefig(f"{path}.pdf")
     fig.savefig(f"{path}.png", dpi=200)
     plt.close(fig)
@@ -4117,6 +4168,36 @@ def check_outcome_counts():
     return flow
 
 
+def segment_report(counts):
+    """outcome_counts.md section: the segment flow of each cohort (exact counts, as the segment Sankey)."""
+    L = ["## Segment rows of the curvature model\n"]
+    for which, n in counts.items():
+        L += [f"### {helpers.COHORTS[which]} ({n['participants']} analysed participants)\n"]
+        L += helpers.md_table(["step", "segment rows"],
+                              [("analysed participants x nine segments", n["rows"]), ("graded at follow-up", n["graded"]),
+                               ("with curvature", n["curvature"]), ("curvature model rows", n["model"]),
+                               ("obstructive plaque", n["obstructive"]), ("mild plaque", n["mild"]),
+                               ("minimal plaque", n["minimal"]), ("no plaque", n["none"])]
+                              + [(f"obstructive: {helpers.SEG_LABEL[sg]}", k) for sg, k in n["by segment"].items()])
+    return "\n".join(L)
+
+
+def check_segment_counts(figures=None):
+    """The segment flow on helpers.synthetic: the model rows are those of s06.analysis_rows."""
+    import s06_association_prediction as s06
+    bl, fu, have, F = helpers.synthetic()
+    n = segment_counts(bl, fu, have, F, "plaque_free")
+    _, P, S = helpers.cohort(bl, fu, have, F, "plaque_free")
+    C, _, _ = s06.analysis_rows(P, S)
+    assert n["model"] == len(C) and n["obstructive"] == int(C["y"].sum()), (n, len(C), C["y"].sum())
+    assert n["rows"] >= n["graded"] >= n["curvature"] >= n["model"]
+    assert n["model"] == n["obstructive"] + n["mild"] + n["minimal"] + n["none"]
+    assert sum(n["by segment"].values()) == n["obstructive"] and len(n["by segment"]) == 9
+    print(segment_report({"plaque_free": n}))
+    if figures:
+        draw_flow(*segment_nodes(n), Path(figures) / SEGMENT_SANKEY_FILES["plaque_free"])
+
+
 def main_outcome_counts():
     ap = argparse.ArgumentParser(description=DOC_OUTCOME_COUNTS, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bl", default=BL_PATH)
@@ -4126,9 +4207,12 @@ def main_outcome_counts():
                     help="folder for the two Sankey diagrams (outcome_sankey_*.pdf/.png)")
     ap.add_argument("--rows", default=str(Path(OUT_DIR) / "outcome_counts_rows"),
                     help="folder for plaque_by_segment.csv (one row per participant; stays on the server)")
+    ap.add_argument("--ct-rows", default=str(Path(OUT_DIR) / "cohort_tables"),
+                    help="folder of the s04 cohort rows (cohort_tables --rows), for the segment Sankey")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
     if args.check:
+        check_segment_counts(args.figures if "--figures" in sys.argv else None)
         flow = check_outcome_counts()
         if "--figures" in sys.argv:
             for group, (name, title) in SANKEY_FILES.items():
@@ -4155,6 +4239,15 @@ def main_outcome_counts():
     Path(args.figures).mkdir(parents=True, exist_ok=True)
     for group, (name, title) in SANKEY_FILES.items():
         draw_sankey(flow[group], title, Path(args.figures) / name)
+    if (Path(args.ct_rows) / "cohort_features.csv").exists():  # the segment Sankey needs the curvature rows of s04
+        have, F = helpers.load_rows(args.ct_rows)
+        seg = {which: segment_counts(bl, fu, have, F, which) for which in SEGMENT_SANKEY_FILES}
+        for which, name in SEGMENT_SANKEY_FILES.items():
+            draw_flow(*segment_nodes(seg[which]), Path(args.figures) / name)
+        text += "\n" + segment_report(seg)
+    else:
+        print(f"no {Path(args.ct_rows) / 'cohort_features.csv'}: run s04_statistical_model.py cohort --rows first; "
+              "segment Sankey skipped")
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
