@@ -3864,7 +3864,11 @@ outcome_sankey_minimal_mild (.pdf, .png), matplotlib only (2026-12-07: the plotl
 server, kaleido found no Chrome). The group, then the gradable follow-up scans, then those with centerlines
 and lumen, then their outcome (obstructive plaque dark purple as in every thesis figure, worst segment mild and
 minimal in lighter purples (split on 2026-12-07, user), no plaque grey); the participants who leave go to light grey nodes. Band widths are the exact counts;
-the labels show 1-4 as <5.
+the labels show 1-4 as <5. A fifth column (2026-12-09, user: "make the sankey plot for obstructive plaque be divided
+into the 9 segments") divides the obstructive node by where the plaque is: each participant goes to the one of the nine
+LAD, LCx and RCA segments that is moderate or worse, to "several of the nine" when more than one is, or to "outside
+the nine" (LM or a side branch only), so the bands add up to the node; percentages of the participants with
+obstructive plaque. The same counts are rows of outcome_counts.md.
 
 Where the plaque is (2026-12-07, user): plaque_location.md beside --out, per baseline group and each of the 17
 segments the follow-up grade of the analysed participants (gradable follow-up scan, centerlines and lumen) as
@@ -3893,7 +3897,18 @@ def outcome_masks(bl, fu, linked):
     m["mild"] = m["gradable"] & ~m["obstructive"] & (worst == 2)
     m["minimal"] = m["gradable"] & ~m["obstructive"] & (worst == 1)
     m["still_clean"] = m["gradable"] & (R.fillna(0) == 0).all(axis=1)
+    ob9 = R[list(helpers.SEGS)] >= helpers.MODERATE  # where the obstructive plaque is: one of the nine, several, none
+    n9 = ob9.sum(axis=1)
+    for sg in helpers.SEGS:
+        m[f"ob_{sg}"] = m["obstructive"] & (n9 == 1) & ob9[sg]
+    m["ob_several"] = m["obstructive"] & (n9 >= 2)
+    m["ob_outside"] = m["obstructive"] & (n9 == 0)
     return m
+
+
+OB_WHERE = [(f"ob_{sg}", f"obstructive: {helpers.SEG_LABEL[sg]} only", helpers.SEG_LABEL[sg]) for sg in helpers.SEGS] \
+    + [("ob_several", "obstructive: several of the nine segments", "Several of the nine"),
+       ("ob_outside", "obstructive: only outside the nine segments", "Outside the nine")]
 
 
 GROUPS = {"plaque-free at baseline": "clean", "baseline worst segment minimal or mild": "low"}
@@ -3906,6 +3921,7 @@ def outcome_flow(bl, fu, linked):
     def rows(g):
         out = [("in the group", g), ("gradable follow-up scan", g & m["gradable"]),
                ("developed obstructive plaque", g & m["obstructive"]),
+               *[(lab, g & m[key]) for key, lab, _ in OB_WHERE],
                ("worst segment mild", g & m["mild"]), ("worst segment minimal", g & m["minimal"]),
                ("no plaque at follow-up (every segment none)", g & m["still_clean"])]
         return [(lab, int(x.sum()), int((x & m["has"]).sum())) for lab, x in out]
@@ -3979,8 +3995,9 @@ SANKEY_FILES = {"plaque-free at baseline": ("outcome_sankey_plaque_free", "Plaqu
 
 def sankey_nodes(rows, title):
     """Columns of (label, n, kind) and flows (from, to, n) of one baseline group: the group, then the gradable
-    follow-up scans, then those with centerlines and lumen, then their outcome. kind: main, out (leaves) or
-    one of the four outcomes (worst follow-up segment)."""
+    follow-up scans, then those with centerlines and lumen, then their outcome, then where the obstructive plaque
+    is (one of the nine segments only, several of them, or only outside them; each participant in one node).
+    kind: main, out (leaves) or one of the four outcomes (worst follow-up segment)."""
     a = {lab: (x, y) for lab, x, y in rows}
     n, g, l = a["in the group"][0], a["gradable follow-up scan"][0], a["gradable follow-up scan"][1]
     ob, mi, mn, cl = (a[k][1] for k in ("developed obstructive plaque", "worst segment mild", "worst segment minimal",
@@ -3992,6 +4009,10 @@ def sankey_nodes(rows, title):
              ("Minimal plaque", mn, "minimal"), ("No plaque", cl, "none")]]
     flows = [((0, 0), (1, 0), g), ((0, 0), (1, 1), n - g), ((1, 0), (2, 0), l), ((1, 0), (2, 1), g - l),
              ((2, 0), (3, 0), ob), ((2, 0), (3, 1), mi), ((2, 0), (3, 2), mn), ((2, 0), (3, 3), cl)]
+    where = [(short, a[lab][1]) for _, lab, short in OB_WHERE if lab in a]
+    if where:  # the obstructive node divided by where the plaque is (2026-12-09, user)
+        cols.append([(short, k, "obstructive") for short, k in where])
+        flows += [((3, 0), (4, r), k) for r, (_, k) in enumerate(where)]
     return cols, flows
 
 
@@ -4008,30 +4029,33 @@ def draw_sankey(rows, title, path):
     fill = {"main": tint(MUTED, 0.55), "out": tint(MUTED, 0.85), "obstructive": darken(SERIES[2], 0.15),
             "mild": tint(SERIES[2], 0.4), "minimal": tint(SERIES[2], 0.7), "none": tint(MUTED, 0.3)}
     cols, flows = sankey_nodes(rows, title)
-    total, base = cols[0][0][1], cols[2][0][1]
+    total, base, ob = cols[0][0][1], cols[2][0][1], cols[3][0][1]
     if total == 0:
         return
-    xs, w, gap, min_sep = (0.0, 0.34, 0.67, 1.0), 0.012, 0.06, 0.14  # x of the columns; node width; y units
+    xs = (0.0, 0.22, 0.44, 0.64, 0.86) if len(cols) == 5 else (0.0, 0.34, 0.67, 1.0)  # x of the columns
+    w, gap, min_sep = 0.012, 0.06, (0.085 if len(cols) == 5 else 0.14)  # node width; y units
     scale = 1 / (total * (1 + 2 * gap))  # node height per participant; a column holds at most two gaps
     node = {}  # (col, row) -> [top, height]; y runs downwards from 0
     for c, col in enumerate(cols):
         top = node[(2, 0)][0] if c == 3 else 0.0  # the outcomes beside the node they come from
         prev = None
+        spread = c >= 3  # labelled columns: labels at least min_sep apart (small nodes are thin)
         for r in sorted(range(len(col)), key=lambda r: col[r][2] != "out"):  # leaving nodes above the main path
             k = col[r][1]
             if k == 0:
                 continue
             h = k * scale
-            if c == 3 and prev is not None:  # outcome labels at least min_sep apart (small nodes are thin)
+            if spread and prev is not None:
                 top = max(top, prev + min_sep - h / 2)
             node[(c, r)] = [top, h]
             prev = top + h / 2
             top += h + gap * total * scale
-    last = max((v[0] + v[1] for (c, _), v in node.items() if c == 3), default=0)
-    for key in [k for k in node if k[0] == 3 and last > 1.0]:  # keep the outcomes inside the plot
-        node[key][0] -= last - 1.0
+    for cc in (3, 4):  # keep the outcomes inside the plot
+        last = max((v[0] + v[1] for (c, _), v in node.items() if c == cc), default=0)
+        for key in [k for k in node if k[0] == cc and last > 1.0]:
+            node[key][0] -= last - 1.0
 
-    fig, ax = plt.subplots(figsize=(6.3, 2.75))
+    fig, ax = plt.subplots(figsize=(6.3, 3.6 if len(cols) == 5 else 2.75))
     fig.subplots_adjust(left=0.01, right=0.80, top=0.97, bottom=0.03)
     ax.set_axis_off()
     ax.set_xlim(-0.005, 1.0 + w + 0.005)
@@ -4052,9 +4076,14 @@ def draw_sankey(rows, title, path):
     for (c, r), (top, h) in node.items():
         lab, k, kind = cols[c][r]
         ax.add_patch(Rectangle((xs[c], top), w, h, fc=fill[kind], ec=darken(fill[kind], 0.2), lw=0.4))
-        n_txt = f"{count_of(k, base)} ({100 * k / base:.1f}%)" if c == 3 and base else str(count(k))
-        ax.text(xs[c] + w + 0.008, top + h / 2, f"{lab}\n$n$ = {n_txt}", ha="left", va="center", fontsize=8,
-                color=INK if kind == "obstructive" else INK2, linespacing=1.3, clip_on=False)
+        n_txt = f"{count_of(k, base)} ({100 * k / base:.1f}%)" if c == 3 and base else \
+            f"{count_of(k, ob)} ({100 * k / ob:.0f}%)" if c == 4 and ob else str(count(k))
+        num_, _, rest = n_txt.partition(" ")
+        n_txt = (f"$n < {num_[1:]}$" if num_.startswith("<") else f"$n$ = {num_}") + (f" {rest}" if rest else "")
+        ax.text(xs[c] + w + 0.008, top + h / 2, f"{lab}\n{n_txt}" if c < 4 else f"{lab}, {n_txt}",
+                ha="left", va="center", fontsize=8 if c < 4 else 7, color=INK if kind == "obstructive" else INK2,
+                linespacing=1.3, clip_on=False, zorder=3,
+                bbox=dict(fc="white", ec="none", pad=0.5) if c == 3 else None)
     fig.savefig(f"{path}.pdf")
     fig.savefig(f"{path}.png", dpi=200)
     plt.close(fig)
@@ -4075,6 +4104,8 @@ def check_outcome_counts():
     assert got["in the group"] == (40, 30) and got["gradable follow-up scan"] == (35, 25), got
     assert got["developed obstructive plaque"] == (10, 10) and got["no plaque at follow-up (every segment none)"] == (17, 10), got
     assert got["worst segment mild"] == (5, 5) and got["worst segment minimal"] == (3, 0), got
+    assert got["obstructive: Proximal LAD only"] == (10, 10), got
+    assert sum(got[lab][0] for _, lab, _ in OB_WHERE) == got["developed obstructive plaque"][0], got
     low = {lab: a for lab, a, _ in flow["baseline worst segment minimal or mild"]}
     assert low["in the group"] == 15 and low["developed obstructive plaque"] == 7, low
     print(outcome_report(flow, "BL.xlsx", "FU.xlsx"))
