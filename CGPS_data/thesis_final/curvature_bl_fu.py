@@ -74,6 +74,16 @@ Curvature OR across age (curvature_bl_fu_age_or.pdf and .png; 2026-12-08, user: 
 curvature OR per SD of the age x curvature model from the 5th to the 95th percentile of age, with its Wald 95% band,
 parts A and B in one figure on a log axis. Lines that part as age rises fit selection; parallel lines speak against it.
 
+Age thirds and the straight-line check (2026-12-09, user: "yes add them and push", after asking whether points
+would show if a straight line is the best fit and whether there would be too few observations). Participants split into
+thirds of age; per third the participants, the segment rows with the outcome and the participants with it. One model on
+all rows with three curvature slopes, curvature x [third] (the extended model with its single curvature term replaced;
+risk factors, age and segment intercepts shared, so each third adds one coefficient and no third is fitted on its own):
+the curvature OR per SD of each third with its Wald 95% CI, drawn as a point at the third's median age on the OR-by-age
+figure, with its number of segment rows with the outcome, and not drawn below MIN_CELL such rows (or without it).
+Quadratic check: the age x curvature model + age^2 x curvature (per SD), LR test against the straight line, q = 1; a
+small p says the curvature effect bends with age.
+
 Curvature by age at baseline (part A only; curvature_bl_fu_age.pdf and .png, and a table): per participant the mean
 of their standardised curvatures (within segment, as in the model) over their segments, the group the outcome
 (any segment) and age in fifths. Per fifth and group n and the mean with its t 95% CI (not shown below MIN_CELL).
@@ -246,7 +256,40 @@ def age_model(C, P, ext, followup, nodes):
     curve = dict(b=(f["beta"][ic], f["beta"][-1]), V=(V[ic, ic], V[-1, -1], V[ic, -1]),
                  mean=float(ages.mean()), sd=float(ages.std()),
                  lo=float(np.percentile(ages, 5)), hi=float(np.percentile(ages, 95)))
-    return {"fit": f, "test": (*helpers.lr_test(ext, f, 1), 1), "at": at, "curve": curve}
+    X3 = np.column_stack([X2, X[:, ia] ** 2 * X[:, ic]])
+    f3 = s06.fit_glmm(X3, y, ids, nodes, theta0=np.r_[f["beta"], 0.0, f["theta"][-1]], se=False)
+    return {"fit": f, "test": (*helpers.lr_test(ext, f, 1), 1), "at": at, "curve": curve,
+            "quadratic": (*helpers.lr_test(f, f3, 1), 1), "thirds": age_thirds(C, P, ext, nodes)}
+
+
+def age_thirds(C, P, ext, nodes):
+    """Curvature OR per SD in each third of age, from one model with three curvature slopes (curvature x [third]) in
+    place of the single curvature term. Returns a table per third: age range and median, participants, segment rows
+    with the outcome, participants with it, and the log OR with its SE (NaN when a third has fewer than MIN_CELL rows
+    with or without the outcome, or the model is not fitted)."""
+    ages = P.loc[C["id"].unique(), "age"].astype(float)
+    third = pd.qcut(ages, 3, labels=False, duplicates="drop")
+    tr = C["id"].map(third).to_numpy()
+    y, ids = C["y"].to_numpy(float), C["id"].to_numpy()
+    rows = []
+    for k in sorted(set(third)):
+        m = tr == k
+        a = ages[third == k]
+        rows.append(dict(third=int(k) + 1, age_lo=a.min(), age_hi=a.max(), age_mid=a.median(), n=int((third == k).sum()),
+                         events=int(y[m].sum()), rows=int(m.sum()),
+                         people=int(C.loc[m].groupby("id")["y"].max().sum()), b=np.nan, se=np.nan))
+    T = pd.DataFrame(rows)
+    ok = (T["events"] >= MIN_CELL) & (T["rows"] - T["events"] >= MIN_CELL)
+    if ok.sum() and len(T) == 3:
+        X, names = ext["X"], ext["names"]
+        ic = names.index(CURV)
+        slopes = np.column_stack([X[:, ic] * (tr == k) for k in range(3)])
+        X3 = np.column_stack([np.delete(X, ic, axis=1), slopes])
+        b0 = np.delete(ext["beta"], ic)
+        f = s06.fit_glmm(X3, y, ids, nodes, theta0=np.r_[b0, [ext["beta"][ic]] * 3, ext["theta"][-1]])
+        T["b"] = np.where(ok, f["beta"][-3:], np.nan)
+        T["se"] = np.where(ok, f["se"][-3:], np.nan)
+    return T
 
 
 def or_by_age(curve, ages):
@@ -273,7 +316,19 @@ def plot_age_or(outs, folder):
         a = np.linspace(c["lo"], c["hi"], 60)
         orr, lo, hi = or_by_age(c, a)
         ax.fill_between(a, lo, hi, color=COLOURS[k], alpha=0.2, lw=0)
-        ax.plot(a, orr, color=COLOURS[k], lw=1.5, label=f"{parts_title(k)} (interaction p {o['age']['test'][1]:.2g})")
+        ax.plot(a, orr, color=COLOURS[k], lw=1.5, label=f"{parts_title(k)} (interaction p {o['age']['test'][1]:.2g}, "
+                                                        f"bend p {o['age']['quadratic'][1]:.2g})")
+        T = o["age"]["thirds"]
+        d = T[T["b"].notna()]
+        off = 0.4 if k == "B" else -0.4
+        if len(d):
+            ax.errorbar(d["age_mid"] + off, np.exp(d["b"]),
+                        yerr=[np.exp(d["b"]) - np.exp(d["b"] - 1.96 * d["se"]),
+                              np.exp(d["b"] + 1.96 * d["se"]) - np.exp(d["b"])],
+                        fmt="o", ms=4, lw=1.0, capsize=0, color=COLOURS[k], mec="white", mew=0.6, zorder=3)
+            for r in d.itertuples():
+                ax.annotate(f"{count(r.events)}", (r.age_mid + off, np.exp(r.b + 1.96 * r.se)), textcoords="offset points",
+                            xytext=(0, 3), ha="center", fontsize=6, color=COLOURS[k])
     ax.axhline(1, color=helpers.INK2, lw=0.8)
     ax.set_yscale("log")
     lo_y, hi_y = ax.get_ylim()
@@ -283,6 +338,8 @@ def plot_age_or(outs, folder):
     ax.tick_params(labelsize=8)
     ax.set_xlabel("Age at baseline (years)", fontsize=8.5, color=helpers.INK2)
     ax.set_ylabel("Curvature OR per SD (95% CI)", fontsize=8.5, color=helpers.INK2)
+    ax.text(0.99, 0.02, "points: thirds of age (segments with the outcome above)", transform=ax.transAxes,
+            ha="right", va="bottom", fontsize=6, color=helpers.INK2)
     ax.set_title(f"Curvature and {outcome_name()} by age", fontsize=8.5, color=helpers.INK, loc="left")
     try:
         fig.legend(*ax.get_legend_handles_labels(), fontsize=6.5, frameon=False, loc="outside lower center")
@@ -525,8 +582,19 @@ def part_text(key, flow, out):
           f"{helpers.or_ci(a['fit']['beta'][-1], a['fit']['se'][-1])}.\n"]
     L += helpers.md_table(["age percentile", "age (years)", "curvature OR per SD (95% CI)"],
                           [(q, f"{age:.0f}", helpers.or_ci(b, se)) for q, age, b, se in a["at"]])
+    L += [s06.test_line("LR test, bend: + age^2 x curvature (straight line vs bend)", a["quadratic"]), ""]
+    T = a["thirds"]
+    L += ["Thirds of age: curvature OR per SD from one model with a curvature slope per third (risk factors and segment "
+          f"intercepts shared); not estimated below {MIN_CELL} segment rows with or without the outcome.\n"]
+    L += helpers.md_table(["third", "age (years)", "participants", "segment rows with the outcome",
+                           "participants with the outcome", "curvature OR per SD (95% CI)"],
+                          [(r.third, f"{r.age_lo:.0f}-{r.age_hi:.0f}", count(r.n), count(r.events), count(r.people),
+                            helpers.or_ci(r.b, r.se) if np.isfinite(r.b) else "too few events")
+                           for r in T.itertuples()])
     L += ["If selection drives a difference in direction between the parts, the part B OR moves away from the part A "
-          "direction as age rises; the same OR at every age speaks against it. Age also stands for vessel ageing.\n"]
+          "direction as age rises; the same OR at every age speaks against it. Age also stands for vessel ageing. "
+          "Read the line only where the thirds have events: a young third with few events means the line there is "
+          "carried by the older ages.\n"]
     if "gap" in out:
         G = out["gap"]
         L += ["### Curvature by age at baseline\n",
@@ -571,10 +639,14 @@ def report(parts, script=None):
           f"by age at baseline: curvature_bl_fu_age{KIND['suffix']}.pdf (and .png). Curvature OR across age, both "
           f"parts: curvature_bl_fu_age_or{KIND['suffix']}.pdf (and .png).\n"]
     rows = [(parts_title(k), *[f"{a:.0f} y: {helpers.or_ci(b, se)}" for _, a, b, se in o["age"]["at"]],
-             f"{o['age']['test'][1]:.3g}") for k, (_, o) in parts.items() if "age" in o]
+             f"{o['age']['test'][1]:.3g}", f"{o['age']['quadratic'][1]:.3g}",
+             " / ".join(str(count(e)) for e in o["age"]["thirds"]["events"]))
+            for k, (_, o) in parts.items() if "age" in o]
     if rows:
-        L += ["Curvature OR per SD at the 10th, 50th and 90th percentile of age (age x curvature model):\n"]
-        L += helpers.md_table(["part", "young", "middle", "old", "LR p, interaction (q = 1)"], rows)
+        L += ["Curvature OR per SD at the 10th, 50th and 90th percentile of age (age x curvature model), the LR tests of "
+              "the slope and of a bend, and the segment rows with the outcome in the young / middle / old third:\n"]
+        L += helpers.md_table(["part", "young", "middle", "old", "LR p, interaction (q = 1)", "LR p, bend (q = 1)",
+                               "events by third"], rows)
     L += ["Caveats: part A compares the groups after the disease is present; plaque narrows the lumen and "
           "can move the centerline skeletonised from it, so a difference there can be the plaque's effect on the "
           + "measurement. "
@@ -696,6 +768,13 @@ def check_age():
     assert f["names"][-1] == INTER and abs(f["beta"][-1] + 0.4) < 4 * f["se"][-1], (f["beta"][-1], f["se"][-1])
     ors = [b for _, _, b, _ in out["age"]["at"]]
     assert ors[0] > ors[1] > ors[2], "planted: the curvature OR falls with age"
+    T = out["age"]["thirds"]
+    assert list(T["third"]) == [1, 2, 3] and T["n"].sum() == C["id"].nunique() and T["events"].sum() == C["y"].sum()
+    assert T["b"].notna().all() and T["b"].iloc[0] > T["b"].iloc[1] > T["b"].iloc[2], T["b"]
+    assert out["age"]["quadratic"][2] == 1 and np.isfinite(out["age"]["quadratic"][1])
+    print("age thirds: curvature OR " + ", ".join(f"{r.age_lo:.0f}-{r.age_hi:.0f} y {np.exp(r.b):.2f} ({r.events} events)"
+                                                 for r in T.itertuples())
+          + f"; bend LR p {out['age']['quadratic'][1]:.2g} (planted straight)")
     print(f"age x curvature: interaction {f['beta'][-1]:+.2f} (true -0.40 per SD of age), curvature OR at "
           + ", ".join(f"{a:.0f} y {np.exp(b):.2f}" for _, a, b, _ in out["age"]["at"])
           + f", LR p {out['age']['test'][1]:.2g}")
@@ -722,6 +801,7 @@ def check_age():
         assert len(files) == 2 and all(f.stat().st_size > 0 for f in files)
     text = report({"A": ({"n": m}, out | {"gap": gap}), "B": ({"n": m}, out)})
     assert "### Age x curvature" in text and "### Curvature by age at baseline" in text and "per 10 years" in text
+    assert "Thirds of age" in text and "bend" in text
     print(f"baseline gap: change per 10 years {b:+.3f} SD (95% CI {lo:+.3f} to {hi:+.3f}; planted +0.300)")
 
 
