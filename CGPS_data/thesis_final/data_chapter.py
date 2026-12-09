@@ -3874,8 +3874,9 @@ Segment Sankey (2026-12-09, user: "make it a second sankey"): segment_sankey_pla
 segment_sankey_minimal_mild (.pdf, .png), one per cohort of helpers.cohort, in segments, not participants: the
 analysed participants x the nine segments, then graded at follow-up, with curvature, with the risk factors and a
 follow-up > 0 (the rows of the curvature model, s06.analysis_rows), their follow-up grade, and the obstructive
-segments per segment, all nine. Exact counts. Needs the s04 cohort rows (--ct-rows, cohort_features.csv); skipped
-without them. Also a section of outcome_counts.md.
+segments per segment, all nine. Exact counts. Needs the s04 cohort rows of each cohort (--ct-rows, default
+cohort_tables; --ct-rows-plaque, default cohort_tables_plaque, as run_all.sh); a cohort without them, or without
+curvature model rows, is skipped with a message. Also a section of outcome_counts.md.
 
 Where the plaque is (2026-12-07, user): plaque_location.md beside --out, per baseline group and each of the 17
 segments the follow-up grade of the analysed participants (gradable follow-up scan, centerlines and lumen) as
@@ -4208,7 +4209,9 @@ def main_outcome_counts():
     ap.add_argument("--rows", default=str(Path(OUT_DIR) / "outcome_counts_rows"),
                     help="folder for plaque_by_segment.csv (one row per participant; stays on the server)")
     ap.add_argument("--ct-rows", default=str(Path(OUT_DIR) / "cohort_tables"),
-                    help="folder of the s04 cohort rows (cohort_tables --rows), for the segment Sankey")
+                    help="folder of the s04 cohort rows (cohort --rows), for the plaque-free segment Sankey")
+    ap.add_argument("--ct-rows-plaque", default=str(Path(OUT_DIR) / "cohort_tables_plaque"),
+                    help="folder of the s04 cohort --cohort plaque rows, for the minimal/mild segment Sankey")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
     if args.check:
@@ -4239,15 +4242,20 @@ def main_outcome_counts():
     Path(args.figures).mkdir(parents=True, exist_ok=True)
     for group, (name, title) in SANKEY_FILES.items():
         draw_sankey(flow[group], title, Path(args.figures) / name)
-    if (Path(args.ct_rows) / "cohort_features.csv").exists():  # the segment Sankey needs the curvature rows of s04
-        have, F = helpers.load_rows(args.ct_rows)
-        seg = {which: segment_counts(bl, fu, have, F, which) for which in SEGMENT_SANKEY_FILES}
-        for which, name in SEGMENT_SANKEY_FILES.items():
-            draw_flow(*segment_nodes(seg[which]), Path(args.figures) / name)
+    seg = {}  # the segment Sankey needs the curvature rows of s04, each cohort its own folder
+    for which, folder in (("plaque_free", args.ct_rows), ("plaque", args.ct_rows_plaque)):
+        if not (Path(folder) / "cohort_features.csv").exists():
+            print(f"no {Path(folder) / 'cohort_features.csv'}: run s04_statistical_model.py cohort --cohort {which} "
+                  f"--rows {folder} first; segment Sankey of {which} skipped")
+            continue
+        have, F = helpers.load_rows(folder)
+        seg[which] = n = segment_counts(bl, fu, have, F, which)
+        if n["model"] == 0:
+            print(f"segment Sankey of {which} skipped: no curvature model rows in {folder}")
+            continue
+        draw_flow(*segment_nodes(n), Path(args.figures) / SEGMENT_SANKEY_FILES[which])
+    if seg:
         text += "\n" + segment_report(seg)
-    else:
-        print(f"no {Path(args.ct_rows) / 'cohort_features.csv'}: run s04_statistical_model.py cohort --rows first; "
-              "segment Sankey skipped")
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
