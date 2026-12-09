@@ -91,6 +91,26 @@ slopes). Drawn as two more panels of the OR-by-age figure, between and within pe
 baseline acts on the person, so it should move the between-person OR with age; a within-person OR that also falls
 with age is not explained by it.
 
+Leave one out (2026-12-09, user: "add the leave-one-out and ungradable-by-curvature checks"): the Mundlak model refitted
+once without each participant with the outcome (the others barely move it), standardisation and risk-factor scales
+kept from all rows; the smallest, median and largest between- and within-person OR, and in how many refits the 95% CI
+of the within-person OR excludes 1. Only participants with the outcome carry the within-person OR, so few of them can
+drive it.
+
+Same segment, between participants (2026-12-09, user, after asking for a comparison of a segment only with the same
+segment of other participants, never with another segment): the extended model as a logistic GLM without the person
+random intercept (helpers.fit_glm), segment intercepts kept, so the curvature slope compares rows of the same segment
+only, across participants. Standard errors robust to the clustering by participant (sandwich with G / (G - 1)), Wald
+95% CI and p; no LR test, since the rows of one participant are not independent. The OR is population-averaged and so
+closer to 1 than the conditional OR of the GLMM. Both parts, in the summary table and per part.
+
+Ungradable by curvature (same request): could the outcome be missing more often where curvature is high? Per segment
+row with curvature among the part's participants (risk factors complete): ungraded in the read the outcome comes from
+(the BL read in part A, the FU read in part B). Per fifth of curvature (within segment) the share ungraded with its
+Wilson 95% CI, and a logistic GLMM, ungraded ~ segment intercepts + curvature per SD, person random intercept (OR per SD,
+no risk factors). Part B also per participant: FU scan too poor or missing (the cohort's fu_quality step) by fifth of
+the person mean curvature, among the plaque-free participants with tracer curvature, and a logistic GLM on it.
+
 Curvature by age at baseline (part A only; curvature_bl_fu_age.pdf and .png, and a table): per participant the mean
 of their standardised curvatures (within segment, as in the model) over their segments, the group the outcome
 (any segment) and age in fifths. Per fifth and group n and the mean with its t 95% CI (not shown below MIN_CELL).
@@ -127,6 +147,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.special import expit
+from scipy.stats import norm
 
 import helpers
 import s06_association_prediction as s06
@@ -178,7 +199,7 @@ def sorted_rows(C):
 
 
 def scan_rows(sheet, have, F):
-    """(flow, person table P, segment rows C) of the BL scans: plaque-free or with a segment graded
+    """(flow, person table P, segment rows C, ungradable rows) of the BL scans: plaque-free or with a segment graded
     KIND["group_rank"] or worse in that scan; y = segment graded KIND["min_rank"] or worse.
     sheet indexed by id (helpers.by_id), have the ids with BL tracer files, F the feature rows (T_<seg>).
     P holds the six BL risk factors and years = NaN (no follow-up term)."""
@@ -195,19 +216,35 @@ def scan_rows(sheet, have, F):
         rows.append(pd.DataFrame({"id": D.index.astype(str), "seg": s, "T": T.to_numpy(float),
                                   "y": y.to_numpy(float), "rank": R[s].to_numpy(float)}))
     C = pd.concat(rows, ignore_index=True)
+    ok = C["id"].map(P[list(helpers.RISK)].notna().all(axis=1)).astype(bool)
+    U = sorted_rows(C[C["T"].notna() & ok].assign(ungraded=lambda d: d["y"].isna().astype(float))[
+        ["id", "seg", "T", "ungraded"]])
     flow["segment rows (scans x nine segments)"] = len(C)
     flow["segment rows left out: ungraded in the BL read"] = int(C["y"].isna().sum())
     flow["segment rows left out: no curvature"] = int((C["y"].notna() & C["T"].isna()).sum())
     C = C[C["y"].notna() & C["T"].notna()]
-    return flow, P, sorted_rows(C.drop(columns="rank"))
+    return flow, P, sorted_rows(C.drop(columns="rank")), {"segments": U}
 
 
 def followup_rows(bl, fu, have, F):
-    """(flow, person table P, segment rows C) of part B: the main curvature model rows of s06."""
+    """(flow, person table P, segment rows C, ungradable rows) of part B: the main curvature model rows of s06. The
+    ungradable rows: the analysed segment rows with curvature and complete risk factors, ungraded at FU or not, and
+    per participant with tracer curvature whether the FU scan was too poor or missing."""
     flow, P, S = helpers.cohort(bl, fu, have, F, "plaque_free", min_rank=KIND["min_rank"])
     C, _, left = s06.analysis_rows(P, S)
     flow["follow-up of zero or less (left out)"] = left["curvature"]
-    return flow, P, sorted_rows(C[["id", "seg", "T", "y"]])
+    U = S[S["T"].notna() & S["risk_ok"].astype(bool) & S["id"].map(P["years"] > 0).astype(bool)]
+    U = sorted_rows(U.assign(ungraded=U["y"].isna().astype(float))[["id", "seg", "T", "ungraded"]])
+    Q = P[P.index.isin(list(have)) & P["status"].isin(["analysed", "fu_quality"])]
+    L = pd.DataFrame([(i, sg, Q.at[i, f"T_{sg}"]) for i in Q.index for sg in SEGS if f"T_{sg}" in Q],
+                     columns=["id", "seg", "T"]).dropna()
+    persons = pd.DataFrame({"T": [], "ungraded": []})
+    if len(L):
+        g = L.groupby("seg")["T"]
+        L["z"] = (L["T"] - g.transform("mean")) / g.transform("std")
+        m = L.groupby("id")["z"].mean()
+        persons = pd.DataFrame({"T": m, "ungraded": (Q.loc[m.index, "status"] == "fu_quality").astype(float)})
+    return flow, P, sorted_rows(C[["id", "seg", "T", "y"]]), {"segments": U, "persons": persons}
 
 
 # ---------------------------------------------------------------- models
@@ -412,9 +449,9 @@ def plot_age_or(outs, folder):
     return files
 
 
-def analyse(C, P, followup, nodes=30, mundlak=False):
+def analyse(C, P, followup, nodes=30, mundlak=False, loo=False):
     """Base and extended fit and LR test (q = 1) of one part, the age x curvature model; with mundlak also the Mundlak
-    split."""
+    split, its age interactions and (with loo) its leave-one-out refits."""
     y, ids = C["y"].to_numpy(float), C["id"].to_numpy()
     out = {"n": (int(C["id"].nunique()), len(C), int(y.sum()), int(C.groupby("id")["y"].max().sum())),
            "by seg": {s: (int((C["seg"] == s).sum()), int(C.loc[C["seg"] == s, "y"].sum())) for s in SEGS}}
@@ -428,10 +465,73 @@ def analyse(C, P, followup, nodes=30, mundlak=False):
     out["fits"] = fits
     out["test"] = (*helpers.lr_test(fits["base"], fits["extended"], 1), 1)
     out["age"] = age_model(C, P, fits["extended"], followup, nodes)
+    out["same segment"] = same_segment(C, P, followup)
     if mundlak:
         X, names = design(C, P, "mundlak", followup=followup)
         out["mundlak"] = s06.fit_glmm(X, y, ids, nodes) | {"names": names, "X": X}
         out["mundlak_age"] = mundlak_age(C, P, out["mundlak"], nodes)
+        if loo:
+            out["loo"] = leave_one_out(C, P, followup, nodes)
+    return out
+
+
+def same_segment(C, P, followup):
+    """The extended model as a logistic GLM without the person random intercept: with segment intercepts and no
+    person term, the curvature slope compares each segment only with the same segment of other participants.
+    Standard errors robust to the clustering by participant (sandwich, G / (G - 1)); Wald p. Returns
+    {"or": (b, se), "p": p, "se naive": se} or None with too few events."""
+    y = C["y"].to_numpy(float)
+    if not s06.enough(y):
+        return None
+    X, names = design(C, P, "extended", followup=followup)
+    f = helpers.fit_glm(X, y)
+    score = X * (y - expit(X @ f["beta"]))[:, None]
+    S = pd.DataFrame(score).groupby(C["id"].to_numpy()).sum().to_numpy()
+    g = len(S)
+    V = f["cov"] @ (S.T @ S) @ f["cov"] * g / (g - 1)
+    k = names.index(CURV)
+    b, se = f["beta"][k], float(np.sqrt(V[k, k]))
+    return {"or": (b, se), "p": float(2 * norm.sf(abs(b) / se)), "se naive": f["se"][k]}
+
+
+def leave_one_out(C, P, followup, nodes):
+    """The Mundlak model refitted without each participant with the outcome (scales from all rows). Returns the
+    number of refits and per component ("between", "within") the log ORs and SEs of the refits."""
+    y = C["y"].to_numpy(float)
+    cases = C.loc[y == 1, "id"].unique()
+    out = {"between": [], "within": []}
+    for i in cases:
+        D = C[C["id"] != i]
+        X, names = design(D, P, "mundlak", ref=C, followup=followup)
+        f = s06.fit_glmm(X, D["y"].to_numpy(float), D["id"].to_numpy(), nodes)
+        for key, n in (("between", BETWEEN), ("within", WITHIN)):
+            k = names.index(n)
+            out[key].append((f["beta"][k], f["se"][k]))
+    return {"n": len(cases)} | {k: np.array(v).reshape(-1, 2) for k, v in out.items()}
+
+
+def ungradable(U, nodes, person=False):
+    """Ungraded by curvature: per fifth of curvature (within segment; for person=True the person mean, already
+    standardised) the rows, the ungraded ones and the share with its Wilson CI; and the OR per SD of curvature for
+    being ungraded (segment rows: GLMM with segment intercepts and a person random intercept; persons: GLM)."""
+    if person:
+        z = U["T"].astype(float)
+    else:
+        g = U.groupby("seg")["T"]
+        z = (U["T"] - g.transform("mean")) / g.transform("std")
+    Q = quintiles(pd.DataFrame({"seg": "all", "T": z, "y": U["ungraded"]})) if person else \
+        quintiles(U.assign(y=U["ungraded"]))
+    out = {"fifths": Q, "n": (len(U), int(U["ungraded"].sum()))}
+    y = U["ungraded"].to_numpy(float)
+    if len(U) and s06.enough(y):
+        zs = (z / z.std()).to_numpy(float)
+        if person:
+            f = helpers.fit_glm(np.column_stack([np.ones(len(U)), zs]), y)
+        else:
+            segs = [sg for sg in SEGS if sg in set(U["seg"])]
+            X = np.column_stack([(U["seg"] == sg).to_numpy(float) for sg in segs] + [zs])
+            f = s06.fit_glmm(X, y, U["id"].to_numpy(), nodes)
+        out["or"] = (f["beta"][-1], f["se"][-1])
     return out
 
 
@@ -636,6 +736,16 @@ def part_text(key, flow, out):
     L += ["### Association\n", s06.test_line("LR test, curvature (base vs extended)", out["test"]), ""]
     L += s06.coef_table(out["fits"]) + [""]
     L += ["Odds ratios conditional on the person random intercept.\n"]
+    sg = out.get("same segment")
+    if sg:
+        L += ["### Same segment, between participants\n",
+              f"Curvature OR per SD {helpers.or_ci(*sg['or'])}, Wald p = {sg['p']:.3g} (SE {sg['or'][1]:.3f} robust to "
+              f"the clustering by participant, {sg['se naive']:.3f} naive).\n",
+              "The extended model as a logistic GLM without the person random intercept: with segment intercepts and "
+              "no person term, each segment is compared only with the same segment of other participants, never with "
+              "another segment of the same participant. The OR is population-averaged, so it lies closer to 1 than "
+              "the conditional OR above even when the two describe the same association. It still mixes a curved "
+              "tree and a curved segment; only the within-person OR of the Mundlak split separates them.\n"]
     a = out["age"]
     L += ["### Age x curvature\n", s06.test_line("LR test, age x curvature (extended vs + interaction)", a["test"]), "",
           f"Interaction OR (per SD of age, per SD of curvature): "
@@ -701,6 +811,37 @@ def part_text(key, flow, out):
                                for b, w in zip(Tb.itertuples(), Tw.itertuples())])
         L += ["Selection at the plaque-free baseline acts on the person and so on the between-person OR; a "
               "within-person OR that falls with age is not explained by it.\n"]
+    if "loo" in out:
+        o = out["loo"]
+        L += ["### Leave one out\n",
+              f"The Mundlak model refitted {o['n']} times, each time without one participant with the outcome "
+              "(scales from all rows).\n"]
+        rows = []
+        for key in ("between", "within"):
+            b, se = o[key][:, 0], o[key][:, 1]
+            full = out["mundlak"]["names"].index(BETWEEN if key == "between" else WITHIN)
+            rows.append((PANELS[key], helpers.or_ci(out["mundlak"]["beta"][full], out["mundlak"]["se"][full]),
+                         *(f"{np.exp(v):.2f}" for v in (b.min(), np.median(b), b.max())),
+                         f"{int(((b + 1.96 * se) < 0).sum())} below, {int(((b - 1.96 * se) > 0).sum())} above"))
+        L += helpers.md_table(["component", "all participants OR (95% CI)", "smallest", "median", "largest",
+                               "refits with the 95% CI excluding 1"], rows)
+    for key, label in (("segments", "segment rows"), ("persons", "participants (FU scan too poor or missing)")):
+        if key not in out.get("ungradable", {}):
+            continue
+        g = out["ungradable"][key]
+        Q = g["fifths"]
+        L += [f"### Ungradable by curvature: {label}\n",
+              f"{count(g['n'][0])} {'segment rows' if key == 'segments' else 'participants'}, {count(g['n'][1])} "
+              "ungraded. Fifth 1 is the straightest"
+              + (" (person mean of the within-segment standardised curvatures)" if key == "persons" else
+                 " (within segment)") + "; Wilson 95% CI.\n"]
+        L += helpers.md_table(["fifth", "rows", "ungraded", "% (95% CI)"],
+                              [(q, count(r.n), count(r.k), f"{100 * r.rate:.1f} ({100 * r.lo:.1f} to {100 * r.hi:.1f})")
+                               for q, r in Q.iterrows()])
+        if "or" in g:
+            L += [("Logistic GLMM, ungraded ~ segment intercepts + curvature, person random intercept"
+                   if key == "segments" else "Logistic GLM, ungraded ~ person mean curvature")
+                  + f": OR per SD {helpers.or_ci(*g['or'])}.\n"]
     return L
 
 
@@ -715,9 +856,11 @@ def report(parts, script=None):
     summ = []
     for key, (_, out) in parts.items():
         cells = (parts_title(key), count(out["n"][0]), count(out["n"][2]))
-        summ.append(cells + ((curvature_or(out), f"{out['test'][1]:.3g}") if "fits" in out else ("not fitted", "")))
-    L += helpers.md_table(["part", "participants", "segment events", "curvature OR per SD (95% CI)", "LR p (q = 1)"],
-                          summ)
+        sg = out.get("same segment")
+        summ.append(cells + ((curvature_or(out), f"{out['test'][1]:.3g}") if "fits" in out else ("not fitted", ""))
+                    + ((helpers.or_ci(*sg["or"]), f"{sg['p']:.3g}") if sg else ("", "")))
+    L += helpers.md_table(["part", "participants", "segment events", "curvature OR per SD (95% CI)", "LR p (q = 1)",
+                           "same segment, between participants: OR (95% CI)", "Wald p"], summ)
     L += [f"Forest plot of the ORs of the extended models: curvature_bl_fu_forest{KIND['suffix']}.pdf (and .png). "
           f"Outcome by fifth of curvature: curvature_bl_fu_quintiles{KIND['suffix']}.pdf (and .png). Curvature "
           f"by age at baseline: curvature_bl_fu_age{KIND['suffix']}.pdf (and .png). Curvature OR across age, both "
@@ -781,8 +924,9 @@ def _with_grades(sheet):
 def check_rows():
     bl, _, have, F = helpers.synthetic(n=120)
     bl, sick = _with_grades(bl)
-    flow, P, C = scan_rows(bl, have, F)
+    flow, P, C, U = scan_rows(bl, have, F)
     assert set(C["id"]) <= set(P.index) and P["years"].isna().all()
+    assert U["segments"]["ungraded"].sum() == 1 and len(U["segments"]) >= len(C)
     assert not set(sick[10:]) & set(C["id"]), "scans with only non-obstructive plaque must be left out"
     assert C.loc[C["id"].isin(sick[:10]) & (C["seg"] == "plad"), "y"].eq(1).all()
     assert C.loc[C["id"].isin(sick[:3]) & (C["seg"] == "mlad"), "y"].eq(0).all()
@@ -792,7 +936,9 @@ def check_rows():
     assert C["T"].notna().all() and flow["segment rows left out: ungraded in the BL read"] == 1
     assert s06.starts_of(C["id"].to_numpy()).size == C["id"].nunique(), "rows must be grouped by participant"
 
-    _, P3, C3 = followup_rows(*helpers.synthetic(n=120))
+    _, P3, C3, U3 = followup_rows(*helpers.synthetic(n=120))
+    assert U3["segments"]["ungraded"].sum() >= 1 and set(U3["segments"]["id"]) >= set(C3["id"])
+    assert U3["persons"]["ungraded"].sum() >= 1, "synthetic ids 1-4 have an unevaluable FU scan"
     assert C3["y"].notna().all() and C3["T"].notna().all() and P3.loc[C3["id"].unique(), "years"].gt(0).all()
     print(f"rows: A {C['id'].nunique()} participants, {len(C)} rows; B {C3['id'].nunique()} participants")
 
@@ -810,6 +956,12 @@ def check_models():
         assert out["test"][1] < 0.001, out["test"]
         print(f"{key}: curvature OR {curvature_or(out)} (true {np.exp(0.5):.2f}), LR p {out['test'][1]:.2g}, "
               f"s {f['sigma']:.2f} (true 1.00)")
+        sg = out["same segment"]
+        marg = 0.5 / np.sqrt(1 + 0.346)  # population-averaged log-OR of a conditional 0.5 with s = 1 (Zeger 1988)
+        assert abs(sg["or"][0] - marg) < 4 * sg["or"][1], (sg["or"], marg)
+        assert sg["or"][1] > sg["se naive"], "the rows of one participant are correlated"
+        print(f"{key}: same segment, between participants OR {helpers.or_ci(*sg['or'])} (about {np.exp(marg):.2f}), "
+              f"robust SE {sg['or'][1]:.3f} vs naive {sg['se naive']:.3f}")
     for key, o in outs.items():
         m = o["mundlak"]
         assert ("log follow-up" in m["names"]) == (key == "B")
@@ -817,9 +969,34 @@ def check_models():
         assert np.allclose(m["X"][:, -2] + m["X"][:, -1], Xe[:, -1]), "mean + deviation = curvature"
         kw = m["names"].index("curvature, deviation from person mean (per SD)")
         assert abs(m["beta"][kw] - 0.5) < 4 * m["se"][kw], (m["beta"][kw], m["se"][kw])  # planted within person
+    rng2 = np.random.default_rng(11)
+    P, C = _simulated(rng2, m=300, followup=True)
+    C = C[(C["y"] == 0) | C["id"].isin(C.loc[C["y"] == 1, "id"].unique()[:12])]  # 12 participants with the outcome
+    small = analyse(C, P, True, nodes=10, mundlak=True, loo=True)
+    lo, kw = small["loo"], small["mundlak"]["names"].index(WITHIN)
+    assert lo["n"] == len(lo["within"]) == 12
+    assert lo["within"][:, 0].min() <= small["mundlak"]["beta"][kw] <= lo["within"][:, 0].max()
+    outs["B"]["loo"] = lo
+    P, C = _simulated(rng2, m=800)
+    g = C.groupby("seg")["T"]
+    z = (C["T"] - g.transform("mean")) / g.transform("std")
+    U = C.assign(ungraded=(rng2.random(len(C)) < expit(-3 + 0.7 * z)).astype(float))
+    ug = ungradable(U, nodes=20)
+    assert abs(ug["or"][0] - 0.7) < 4 * ug["or"][1], ug["or"]
+    assert ug["fifths"]["rate"].iloc[-1] > ug["fifths"]["rate"].iloc[0]
+    pm = pd.DataFrame({"T": rng2.normal(size=2000)})
+    pm["ungraded"] = (rng2.random(2000) < expit(-2 + 0.5 * pm["T"])).astype(float)
+    up = ungradable(pm, nodes=20, person=True)
+    assert abs(up["or"][0] - 0.5) < 4 * up["or"][1], up["or"]
+    outs["B"]["ungradable"] = {"segments": ug, "persons": up}
+    print(f"leave one out: {lo['n']} refits, within-person OR {np.exp(lo['within'][:, 0].min()):.2f} to "
+          f"{np.exp(lo['within'][:, 0].max()):.2f}; ungradable OR per SD {np.exp(ug['or'][0]):.2f} (true "
+          f"{np.exp(0.7):.2f}), persons {np.exp(up['or'][0]):.2f} (true {np.exp(0.5):.2f})")
     flow = {"participants": 1200}
     text = report({k: (flow, o) for k, o in outs.items()})
+    assert "### Leave one out" in text and text.count("### Ungradable by curvature") == 2
     assert "## Summary" in text and all(parts_title(k) in text for k in PARTS)
+    assert text.count("### Same segment, between participants") == 2
     assert text.count("### Mundlak split of curvature") == 2 and "deviation from person mean" in text
     with tempfile.TemporaryDirectory() as d:
         files = plot_forest(outs, d) + plot_quintiles(outs, d)
@@ -904,12 +1081,12 @@ def check_split_rows():
     """With KINDS "split", every scan enters with all its segments: moderate or worse 1, none, minimal or mild 0."""
     bl, _, have, F = helpers.synthetic(n=120)
     bl, sick = _with_grades(bl)
-    _, _, Co = scan_rows(bl, have, F)
-    _, _, C3o = followup_rows(*helpers.synthetic(n=120))
+    _, _, Co, _ = scan_rows(bl, have, F)
+    _, _, C3o, _ = followup_rows(*helpers.synthetic(n=120))
     use("split")
     try:
-        flow, _, C = scan_rows(bl, have, F)
-        _, _, C3 = followup_rows(*helpers.synthetic(n=120))
+        flow, _, C, _ = scan_rows(bl, have, F)
+        _, _, C3, _ = followup_rows(*helpers.synthetic(n=120))
         text = report({})
     finally:
         use("obstructive")
@@ -969,10 +1146,13 @@ def main():
     have, FB = helpers.load_rows(ct_rows)
     for kind in KINDS:
         use(kind)
-        flowA, PA, CA = scan_rows(bl, have_bl, FA)
-        flowB, PB, CB = followup_rows(bl, fu, have, FB)
-        parts = {"A": (flowA, analyse(CA, PA, False, args.nodes, mundlak=True)),
-                 "B": (flowB, analyse(CB, PB, True, args.nodes, mundlak=True))}
+        flowA, PA, CA, UA = scan_rows(bl, have_bl, FA)
+        flowB, PB, CB, UB = followup_rows(bl, fu, have, FB)
+        parts = {"A": (flowA, analyse(CA, PA, False, args.nodes, mundlak=True, loo=True)),
+                 "B": (flowB, analyse(CB, PB, True, args.nodes, mundlak=True, loo=True))}
+        parts["A"][1]["ungradable"] = {"segments": ungradable(UA["segments"], args.nodes)}
+        parts["B"][1]["ungradable"] = {"segments": ungradable(UB["segments"], args.nodes),
+                                       "persons": ungradable(UB["persons"], args.nodes, person=True)}
         parts["A"][1]["gap"] = age_gap(CA, PA)
         text = report(parts, __file__)
         out = Path(args.out)
