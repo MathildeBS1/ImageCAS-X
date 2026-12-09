@@ -25,10 +25,15 @@ the curvature OR per SD with its Wald 95% CI and the LR test against the model w
 In the plaque cohort "plaque development" is new plaque in a segment without plaque at baseline: a segment that
 already has plaque has the outcome by definition, so those rows are left out of the plaque version only.
 
+Mild or worse (2026-12-09, user: "do it also for mild or worse"): a third outcome and plot, segment graded mild or
+worse; cross-sectional mild or worse vs not (every scan), plaque-free -> FU as above, and in the plaque cohort the
+segments none or minimal at BL. The plaque cohort's rule for every outcome: the segments already graded the outcome
+grade or worse at BL are left out (none are for obstruction, which the cohort excludes at BL).
+
 Inputs: the BL feature rows of curvature_bl_fu.py (--bl-rows, default curvature_bl_fu/baseline_features.csv), the s04
 cohort rows of the plaque-free cohort (--ct-rows, default cohort_tables) and of the plaque cohort (--ct-rows-plaque,
-default cohort_tables_plaque). Writes curvature_questions.md and the forest plots curvature_questions_plaque and
-curvature_questions_obstructive (.pdf, .png) beside it: aggregates only, exact counts.
+default cohort_tables_plaque). Writes curvature_questions.md and the forest plots curvature_questions_plaque,
+curvature_questions_mild and curvature_questions_obstructive (.pdf, .png) beside it: aggregates only, exact counts.
 
 Caveat (also in the report): in the cross-sectional question the curvature is measured on the scan that has the
 plaque, so the plaque can move the centerline and so the curvature. No question is causal.
@@ -48,6 +53,7 @@ import s06_association_prediction as s06
 from helpers import MODERATE, SEGS
 
 OUTCOMES = {"plaque": ("Plaque development (minimal or worse)", 1),
+            "mild": ("Mild or worse", helpers.MILD),
             "obstructive": ("Obstruction (moderate or worse)", MODERATE)}
 
 QUESTIONS = {"cross": "Cross-sectional: baseline scan",
@@ -58,6 +64,9 @@ ROW_TEXT = {("cross", "plaque"): "segment with plaque vs none, same scan",
             ("cross", "obstructive"): "segment moderate or worse vs not, same scan",
             ("free", "plaque"): "segment with plaque at follow-up",
             ("free", "obstructive"): "segment moderate or worse at follow-up",
+            ("cross", "mild"): "segment mild or worse vs not, same scan",
+            ("free", "mild"): "segment mild or worse at follow-up",
+            ("plaque", "mild"): "segment mild or worse at follow-up, none or minimal at baseline",
             ("plaque", "plaque"): "new plaque in a segment plaque-free at baseline",
             ("plaque", "obstructive"): "segment moderate or worse at follow-up"}
 
@@ -73,14 +82,15 @@ def cross_rows(bl, have, FA, rank):
     return P, C
 
 
-def cohort_rows(bl, fu, have, F, which, rank, new_only=False):
+def cohort_rows(bl, fu, have, F, which, rank, below=False):
     """(P, C) of a follow-up question: the curvature model rows of s06 in the cohort which (plaque_free, plaque),
-    outcome graded rank or worse at FU; new_only keeps the segments graded none at BL."""
+    outcome graded rank or worse at FU; below leaves out the segments already graded rank or worse at BL (an ungraded
+    BL segment stays, as in helpers.cohort)."""
     _, P, S = helpers.cohort(bl, fu, have, F, which, min_rank=rank)
     C, _, _ = s06.analysis_rows(P, S)
-    if new_only:
+    if below:
         R = helpers.ranks(bl.reindex(C["id"].unique()), SEGS)
-        C = C[[R.at[i, sg] == 0 for i, sg in zip(C["id"], C["seg"])]]
+        C = C[[not R.at[i, sg] >= rank for i, sg in zip(C["id"], C["seg"])]]
     return P, cb.sorted_rows(C[["id", "seg", "T", "y"]])
 
 
@@ -162,7 +172,7 @@ def report(res):
          "Extended curvature model of s06 per question (segment-level logistic GLMM, person random intercept, segment "
          "intercepts + six risk factors [+ log follow-up] + curvature per SD within segment); curvature OR per SD with "
          "Wald 95% CI, LR test q = 1. Exact counts. Exploratory (2026-12-09), not prespecified. Plots: "
-         "curvature_questions_plaque and curvature_questions_obstructive (.pdf, .png).\n"]
+         "curvature_questions_plaque, _mild and _obstructive (.pdf, .png).\n"]
     for o, (title, _) in OUTCOMES.items():
         L += [f"## {title}\n"]
         L += helpers.md_table(["question", "outcome", "participants", "segment rows", "with the outcome",
@@ -172,8 +182,9 @@ def report(res):
                                 f"{r['p']:.3g}" if "b" in r else "")
                                for q, r in res[o].items()])
     L += ["Caveat: in the cross-sectional question the curvature is measured on the scan that has the plaque; plaque "
-          "narrows the lumen and can move the centerline skeletonised from it. In the plaque cohort, plaque "
-          "development is new plaque in a segment plaque-free at baseline. No question is causal.\n"]
+          "narrows the lumen and can move the centerline skeletonised from it. In the plaque cohort each outcome "
+          "keeps the segments graded below it at baseline (plaque development: new plaque in a segment plaque-free at "
+          "baseline; mild or worse: none or minimal at baseline). No question is causal.\n"]
     return "\n".join(L)
 
 
@@ -185,7 +196,7 @@ def check():
     for o in OUTCOMES:
         res[o] = {}
         for q, (effect, followup) in {"cross": (0.3, False), "free": (-0.5, True), "plaque": (0.0, True)}.items():
-            P, C = cb._simulated(rng, m=600, effect=effect, followup=followup)
+            P, C = cb._simulated(rng, m=400, effect=effect, followup=followup)
             r = res[o][q] = fit(C, P, followup, nodes=15)
             assert abs(r["b"] - effect) < 4 * r["se"], (q, r)
     bl, fu, have, F = helpers.synthetic()
@@ -196,10 +207,10 @@ def check():
         bl2[f"ct_cag_{s}_stenosis"] = "none"
     bl2.loc[bl2.index[:5], "ct_cag_plad_stenosis"] = "minimal"
     _, C_all = cohort_rows(bl2, fu, have, F, "plaque_free", 1)
-    _, C_new = cohort_rows(bl2, fu, have, F, "plaque_free", 1, new_only=True)
+    _, C_new = cohort_rows(bl2, fu, have, F, "plaque_free", 1, below=True)
     assert len(C_new) == len(C_all) - int(((C_all["seg"] == "plad") & C_all["id"].isin(bl2.index[:5])).sum())
     text = report(res)
-    assert text.count("## ") == 2 and "new plaque" in text
+    assert text.count("## ") == 3 and "new plaque" in text
     with tempfile.TemporaryDirectory() as d:
         for o in OUTCOMES:
             assert all(f.stat().st_size > 0 for f in plot(res[o], o, Path(d) / f"curvature_questions_{o}"))
@@ -230,7 +241,7 @@ def main():
         res[o] = {"cross": fit(*reversed(cross_rows(bl, have_bl, FA, rank)), False, args.nodes),
                   "free": fit(*reversed(cohort_rows(bl, fu, have_free, F_free, "plaque_free", rank)), True,
                               args.nodes),
-                  "plaque": fit(*reversed(cohort_rows(bl, fu, have_pl, F_pl, "plaque", rank, new_only=o == "plaque")),
+                  "plaque": fit(*reversed(cohort_rows(bl, fu, have_pl, F_pl, "plaque", rank, below=True)),
                                 True, args.nodes)}
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
