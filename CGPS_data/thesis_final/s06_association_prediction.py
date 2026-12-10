@@ -524,15 +524,18 @@ T_LABEL = "Position $t$, proximal (0) to distal (1)"  # which end is which (2026
 
 def draw_beta(rows, stem):
     """beta(t) with its simultaneous 95% band, one panel per segment side by side, shared y (2026-12-10, user: one
-    beta(t) figure, the modes to the appendix). rows: {segment label: {"beta", "band"}}."""
+    beta(t) figure, the modes to the appendix). rows: {segment label: {"beta", "band"}}. Each segment in its colour of
+    the extremes figure (s05, SERIES by part: proximal yellow, mid pink, distal purple; 2026-12-10, user), the line
+    deepened so a thin line shows on white."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
     fig, axes = plt.subplots(1, len(rows), figsize=(helpers.FIG_W, 2.3), sharey=True, constrained_layout=True,
                              squeeze=False)
     for ax, (lab, r) in zip(axes[0], rows.items()):
         t = np.linspace(0, 1, len(r["beta"]))
-        ax.fill_between(t, *r["band"], color=helpers.tint(helpers.ONE, 0.75), lw=0)
-        ax.plot(t, r["beta"], color=helpers.ONE, lw=1.2)
+        c = helpers.SERIES[next((i for i, p in enumerate(helpers.PARTS) if lab.lower().startswith(p.lower())), 0)]
+        ax.fill_between(t, *r["band"], color=helpers.tint(c, 0.6), lw=0)
+        ax.plot(t, r["beta"], color=helpers.darken(c, 0.12), lw=1.2)
         ax.axhline(0, color=helpers.INK2, lw=0.7)
         ax.text(0.03, 0.97, lab, transform=ax.transAxes, ha="left", va="top", fontsize=8.5, color=helpers.INK)
         ax.set_xlabel(T_LABEL, fontsize=8.5, color=helpers.INK2)
