@@ -52,6 +52,10 @@ step "s05 extremes: component 1 near +2 and -2 SD, pLAD and mLAD, 3 options x ev
 python $S/s05_curvature_profile.py extremes --rows $R/cohort_tables --profiles $R/profile_grids \
     --segment plad mlad --component 1 --options 3 --views all --out $D/profile_extremes
 
+step "s05 extremes --chosen: the chosen high and low view of component 1, pLAD and mLAD (fig:results-fpca-extremes)"
+python $S/s05_curvature_profile.py extremes --rows $R/cohort_tables --profiles $R/profile_grids \
+    --chosen --out $D/profile_extremes
+
 step "s03 medis: CoronaryExplorer against Medis, Bland-Altman plots (tab:results-medis, fig:results-medis-ba)"
 python $S/s03_reliability.py medis --rows $R/medis_compare --out $D/medis_compare.md
 
@@ -102,6 +106,6 @@ echo "Rows (server only): $R/"
 echo "Thesis figures to copy after the data rules are checked:"
 echo "  $D/association_forest.pdf, profile_beta.pdf, profile_components.pdf, severity.pdf, cross_sectional.pdf, cross_sectional_severity.pdf -> results/figures/models/"
 echo "  $D/segment_grades_plaque_free.pdf -> results/figures/cohort/"
-echo "  $D/profile_extremes/: the chosen pLAD and mLAD figure, renamed profile_extremes_LAD_{proximal,mid}_pc1.png -> results/figures/fpca/"
+echo "  $D/chosen_extreme/profile_extremes_LAD_{proximal,mid}_pc1.png -> results/figures/fpca/"
 echo "  $D/bland_altman.pdf, examples_*.png, hypertension_curvature_*.pdf, dominance_scatter_clean.pdf"
 echo "    -> results/figures/reliability/"

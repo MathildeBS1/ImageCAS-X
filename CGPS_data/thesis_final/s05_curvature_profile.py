@@ -2271,6 +2271,8 @@ Participants: per segment and component the score closest to +--sd and the one c
 option r with the r-th closest to +SD and to -SD (choose_options), files _opt<r>; the thesis figure is then the
 chosen option (choose by how clear the view is, not by how well the curve matches the mode: that is the check). The ids and
 scores are printed to the terminal only; the figure and file names hold no id.
+--chosen (2026-12-10, user): only component 1 of the pLAD and mLAD, the high and low participant each from the
+(option, view) chosen in CHOSEN, in chosen_extreme beside --out (chosen_figures), as the thesis figures.
 --views (2026-12-10, user: "different shots of the same, so I can choose what view best to see that segment in"): one
 figure per camera view in VIEWS (or all), files _<view> after _opt<r>; the participants and curves are the same in
 every view. The default lao40 is the view of Figure 1.1; the thesis caption names the view chosen.
@@ -2629,6 +2631,37 @@ def extremes_figures(X, ids, seg, comps, geo_of, folder, sd=2.0, options=1, read
     return files
 
 
+CHOSEN = {  # 2026-12-10 (user): per segment and side of component 1, the (option, view) chosen from the --options 3
+    # --views all run, by how clear the view is
+    "plad": {"low": (2, "ap_cranial30"), "high": (1, "plane")},
+    "mlad": {"low": (2, "plane"), "high": (1, "ap_cranial30")},
+}
+
+
+def chosen_figures(X, ids, seg, geo_of, folder, sd=2.0, chosen=None):
+    """The thesis figure of component 1 of one segment from the chosen (option, view) of each side (CHOSEN): the two
+    shots (<seg part>_high.png, _low.png) and profile_extremes_LAD_<part>_pc1 (.pdf, .png), as extremes_figures draws
+    it, in folder. The high and low participant may come from different options and views."""
+    chosen = chosen or CHOSEN[seg]
+    part, name = PARTS_EXTREMES[SEG_EXTREMES[seg]], SEG_EXTREMES[seg]
+    mu, V, lam, fve, Z = helpers.fpca(X, helpers.K)
+    n = max(o for o, _ in chosen.values())
+    pairs = choose_options(Z[:, 0], sd, n)
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    rows, shots = {}, []
+    for side, k in (("high", 0), ("low", 1)):
+        opt, view = chosen[side]
+        r = pairs[opt - 1][k]
+        rows[side] = r
+        print(f"{seg}, component 1, {side}: option {opt}, view {view}, id {ids[r]} ({Z[r, 0]:+.2f})")
+        shots.append(render_mpl(geo_of(ids[r]), Path(folder) / f"profile_extremes_LAD_{name}_pc1_{side}.png",
+                                frame="segment", zoom=part, view=view))
+    hi, lo = rows["high"], rows["low"]
+    labels = [f"Component 1 score ${Z[r, 0]:+.1f}$ SD" for r in (hi, lo)]
+    return shots + figure(shots, [X[hi], X[lo]], [Z[hi, 0], Z[lo, 0]], (mu, V, lam), 0, labels, part, "LAD", folder,
+                          f"profile_extremes_LAD_{name}_pc1", avg=float(X.mean()))
+
+
 def check_extremes():
     assert choose(np.array([0.1, 2.1, -1.9, 3.5, -4.0])) == (1, 2)
     assert choose(np.array([0.1, 2.1, -1.9, 3.5, -4.0]), "extreme") == (3, 4)
@@ -2678,6 +2711,9 @@ def check_extremes():
     assert len(files) == len(SEG_EXTREMES) * 2 * helpers.K and all(f.stat().st_size > 0 for f in files)
     assert {f.stem for f in files} >= {"profile_extremes_LAD_proximal_pc1", "profile_extremes_LAD_mid_pc3",
                                        "profile_extremes_LAD_distal_pc3"}
+    picked = chosen_figures(X, list(g["id"]), seg, lambda pid: made[pid][0], out / "chosen_extreme",
+                            chosen={"low": (2, "ap_cranial30"), "high": (1, "plane")})
+    assert {f.name for f in picked} >= {"profile_extremes_LAD_distal_pc1_high.png", "profile_extremes_LAD_distal_pc1.png"}
     print(f"extremes: all checks passed ({out})")
 
 
@@ -2694,6 +2730,8 @@ def main_extremes():
     ap.add_argument("--views", nargs="+", default=["lao40"], choices=("all",) + tuple(VIEWS),
                     help="camera views, one figure each (files _<view>); all: every view")
     ap.add_argument("--out", default=None, help="folder of the figures (default <OUT_DIR>/profile_extremes)")
+    ap.add_argument("--chosen", action="store_true", help="only the thesis figures of component 1 from the (option, "
+                    "view) of CHOSEN, in chosen_extreme beside --out")
     args = ap.parse_args()
     if args.check:
         check_extremes()
@@ -2714,6 +2752,13 @@ def main_extremes():
             cache[pid] = geometry(pid, "LAD")
         return cache[pid]
 
+    if args.chosen:
+        files = []
+        for seg in CHOSEN:
+            R, X = profile_rows(curv, G, seg)
+            files += chosen_figures(X, list(R["id"]), seg, geo_of, folder.parent / "chosen_extreme", args.sd)
+        print("written:", ", ".join(str(f) for f in files))
+        return
     comps = range(helpers.K) if args.component == "all" else (int(args.component) - 1,)
     files, readings = [], []
     for seg in (SEG_EXTREMES if "all" in args.segment else args.segment):
