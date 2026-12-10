@@ -1005,8 +1005,10 @@ def draw_forest(rows, heads, stem):
     """ORs per SD with Wald 95% CI, one line per term under a bold model heading, with the participants or segments
     and how many developed plaque under it; beside the plot the OR (95% CI) of each row and the LR p of each model.
     A second series is drawn beside the first in TWO (its numbers too, in its colour), with a legend; each series
-    then has its own count line and LR p. A model in heads with no rows (the profile models) is listed under the
-    axis, one line with its counts and LR p (2026-12-10, user: the empty rows looked "weirdly empty"). Log OR axis, at least OR_RANGE. A term may be a tuple (feature, row label): the feature
+    then has its own count line and LR p. A model in heads with no rows (the profile models) is a block like the
+    others, heading and counts only, with a grey pointer to its score ORs in the OR column (2026-12-10, user: the
+    list under the axis looked "off and divided"; it replaced the empty rows that looked "weirdly empty"). Log OR
+    axis, at least OR_RANGE. A term may be a tuple (feature, row label): the feature
     is then a sub-heading over its rows. heads: {model: {series: (note, LR p)}} (or {model: (note, LR p)} for one
     series). 2026-12-10 (user): one clean style, purple for one series, numbers beside the plot so the figure replaces
     tab:results-association; no title (the caption carries it). Later that day (user: "fix all of them"): every series
@@ -1022,8 +1024,11 @@ def draw_forest(rows, heads, stem):
     off = {w: (i - (len(series) - 1) / 2) * gap for i, w in enumerate(series)}
     lines, y = [], 0.0  # (y, text, kind, series): kind head, note, empty, sub, term, subterm
     ypos, pval = {}, []
-    extra = [m for m in heads if m not in {r[0] for r in rows}]  # heading only (profile models): under the axis
-    for model in dict.fromkeys(r[0] for r in rows):
+    pointers = []  # (y, text): the OR column of a model without rows (profile models)
+    for model in dict.fromkeys([r[0] for r in rows] + list(heads)):
+        bare = not any(r[0] == model for r in rows)
+        if bare and many:
+            pointers.append((y, "Score odds ratios: beside their components"))
         lines.append((y, model, "head", None))
         if not many and model in heads and series[0] in heads[model]:
             pval.append((y, heads[model][series[0]][1], series[0]))
@@ -1034,6 +1039,8 @@ def draw_forest(rows, heads, stem):
                 lines.append((y, f"{w}: {note}" if many else note, "note", w))
                 if many:
                     pval.append((y, p, w))
+                elif bare:
+                    pointers.append((y, "Score odds ratios: beside their components"))
                 y += 0.85
         sub = None
         terms = list(dict.fromkeys(r[1] for r in rows if r[0] == model))
@@ -1049,7 +1056,7 @@ def draw_forest(rows, heads, stem):
             ypos[(model, term)] = y
             y += 1 + (step - 1) / 2
         y += 0.35
-    below = (0.6 if many else 0.42) + (0.22 + 0.2 * sum(len(heads[m]) for m in extra) if extra else 0)  # inches
+    below = 0.6 if many else 0.42  # inches
     height = 0.19 * y + 0.33 + below
     fig, ax = plt.subplots(figsize=(helpers.FIG_W, height))
     fig.subplots_adjust(left=0.31, right=0.64, top=1 - 0.2 / height, bottom=below / height)
@@ -1080,23 +1087,12 @@ def draw_forest(rows, heads, stem):
             ax.text(0.67, ypos[(m, t)] + off[w], f"{np.exp(b):.2f} ({np.exp(b - 1.96 * se):.2f} to "
                     f"{np.exp(b + 1.96 * se):.2f})", transform=tr, ha="left", va="center",
                     fontsize=7.5 if many else 8, color=colour[w] if many else helpers.INK)
+    for yy, text in pointers:
+        ax.text(0.67, yy, text, transform=tr, ha="left", va="center", fontsize=7.5, color=helpers.INK2,
+                style="italic")
     for yy, p, w in pval:
         ax.text(0.985, yy, p_text(p), transform=tr, ha="right", va="center", fontsize=7.5 if many else 8,
                 color=colour[w] if many else helpers.INK)
-    if extra:  # one line per model and series under the axis: name, counts, LR p; no plot space for rows it lacks
-        yy = below - (0.6 if many else 0.42) - 0.12
-        fig.add_artist(plt.Line2D([0.02, 0.985], [yy / height] * 2, transform=fig.transFigure, color=helpers.INK2,
-                                  lw=0.4))
-        fig.text(0.67, (yy - 0.03) / height, "Score odds ratios: beside their components", ha="left", va="top",
-                 fontsize=7, color=helpers.INK2, style="italic")
-        for m in extra:
-            for w, (note, p) in heads[m].items():
-                yy -= 0.2
-                c = colour.get(w, helpers.INK) if many else helpers.INK
-                fig.text(0.02, yy / height, m, ha="left", va="center", fontsize=8, fontweight="bold", color=helpers.INK)
-                fig.text(0.31, yy / height, f"{w}: {note}" if many else note, ha="left", va="center", fontsize=7.5,
-                         color=c if many else helpers.INK2)
-                fig.text(0.985, yy / height, p_text(p), ha="right", va="center", fontsize=7.5 if many else 8, color=c)
     if many:
         fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=len(series), fontsize=7.5,
                    frameon=False, bbox_to_anchor=(0.475, 0.0))
