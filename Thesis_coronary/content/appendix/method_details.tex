@@ -1,3 +1,23 @@
+% 2026-12-10 (user: bifurcation interaction model removed from the thesis): its model-check sentence and \todonote cut.
+% 2026-12-10 (user: any plaque the only outcome): "obstructive plaque" -> "plaque" (CV strata, tab:app-segment-events);
+%   counts stay mock until the rerun.
+% 2026-12-07 (user: the results are now in, update the numbers so I can see how it looks): values filled from
+%   content/results/models_report.md (run_all.sh, both cohorts). Every value that depends on the follow-up outcome
+%   stays in \mock{} (blue), since the FU outcome is still mislabelled (2026-12-06); counts and features that do not
+%   depend on the outcome (cohort flow, model sizes, missing counts, FVE, stability) are written plain.
+%   The VIFs do not depend on the outcome and are plain; segment events under five derived from the shares of
+%   tab:results-missing (they sum to the 56 of the report).
+% 2026-12-07 (user: "make a text ready for the result section with all the models_report.md will bring back ... only
+%   report results"; plan synchronous-waddling-brook): app:model-fitting gains the results of the checks
+%   (quadrature sentence, tab:app-model-checks) and a new section Coefficients of the Main Models (app:coefficients:
+%   tab:app-segment-events, tab:app-coef-bif, tab:app-coef-curv), \mock values. Source: models_report.md, study
+%   cohort: "Participants and events" (per-segment table), "Main models", "Model checks of the extended main models".
+%   The secondary cohort's checks and coefficients stay in models_report.md. Log follow-up is reported as exp(gamma).
+% 2026-12-07 (user: "keep the rules simple to explain. add some figures in the style that visualises each common
+%   rule"; plan virtual-noodling-fog): sec:app-split rewritten as one plain sentence per artery plus the fallbacks;
+%   fixed two mismatches with helpers.landmark_cuts (only a labelled D2 sets the LAD mid-distal boundary; 0.29 is,
+%   like 0.67, a median Medis position, LAD_MD_FRAC); new fig:app-segments
+%   (figures/segment_landmarks_figure.py, made-up arteries, boundaries from landmark_cuts). Code unchanged.
 % 2026-12-06 (user: "bring back the appendix"): section Division into Segments (sec:app-split, cited from
 %   04_statistical_model.tex) restored from outdated/thesis_retired/appendix/B_segment_split_details.tex and checked
 %   against helpers.landmark_cuts / split: CoronaryExplorer has branch labels (helpers.CODES) but no p/m/d labels, so
@@ -103,19 +123,21 @@ A cut therefore gave no diameter when its contour also enclosed the point where 
 \label{sec:app-split}
 The curvature model uses the average curvature of each segment (Section~\ref{sec:method-split}).
 CoronaryExplorer labels the LAD, the LCx and the RCA and the side branches D1, D2, OM1, OM2 and the PDA, but not the proximal, mid and distal segments.
-The segment boundaries were therefore placed at the origins of these side branches, following the landmarks in Table~\ref{tab:app-segments}.
-The LAD and the LCx were measured from the bifurcation point $O$ and the RCA from its ostium.
+The segment boundaries were therefore placed at the origins of these side branches (Table~\ref{tab:app-segments}, Figure~\ref{fig:app-segments}).
+In the LAD, the proximal segment ran from the bifurcation point $O$ to the origin of D1, the mid segment to the origin of D2 and the distal segment to the end.
+The LCx was divided in the same way at the origins of OM1 and OM2.
+In the RCA, the acute margin was placed at 0.67 of the distance from the ostium to the PDA origin, and the proximal segment ended half way to it.
 The PDA origin was taken as the first landmark branch beyond 0.3 of the RCA length.
 
-When an artery had no labelled side branch of its own kind, its side branches of at least 15\,mm took their place.
+When an artery had no labelled side branch of its own kind, a side branch of at least 15\,mm took its place.
 Without such a branch, the boundaries were set by fixed fractions of the artery length.
-The LAD proximal--mid boundary was placed at 0.25 of the artery length.
-The LCx proximal--mid boundary was placed at one third of the length, and its mid--distal boundary half way between this boundary and the distal end.
+The LAD proximal--mid boundary was then placed at 0.25 of the artery length, and the LCx boundaries at one third of the length and half way from there to the distal end.
+Only a labelled D2 set the LAD mid--distal boundary, which otherwise lay at 0.29 of the distance from the proximal--mid boundary to the distal end.
 Without a PDA origin, the RCA ended at its distal end.
 
 \begin{table}[htbp]
   \centering
-  \caption{Landmarks of the proximal, mid and distal segments of the three arteries. Distances run along the centerline. The fraction 0.67 is the median position of the mid--distal boundary in the segment-labelled Medis centerlines. D1 and D2, first and second diagonal branch; OM1 and OM2, first and second obtuse marginal branch; PDA, posterior descending artery.}
+  \caption{Landmarks of the proximal, mid and distal segments of the three arteries. Distances run along the centerline. The fractions 0.29 and 0.67 are the median positions of the mid--distal boundaries in the segment-labelled Medis centerlines. D1 and D2, first and second diagonal branch; OM1 and OM2, first and second obtuse marginal branch; PDA, posterior descending artery.}
   \label{tab:app-segments}
   \small
   \begin{tabular}{lp{0.27\linewidth}p{0.27\linewidth}p{0.27\linewidth}}
@@ -128,6 +150,13 @@ Without a PDA origin, the RCA ended at its distal end.
     \hline
   \end{tabular}
 \end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{content/appendix/figures/segment_landmarks_figure.pdf}
+  \caption{Division of the LAD (left), the LCx (middle) and the RCA (right) into proximal, mid and distal segments at their landmarks, on made-up arteries with the boundaries placed by the thesis code. A short line across an artery marks each boundary, and side branches are grey.}
+  \label{fig:app-segments}
+\end{figure}
 
 \section{Pairs in the Comparison with Medis}
 \label{app:medis-pairs}
@@ -148,9 +177,113 @@ These averages therefore come from a stretch set by both trees, while the models
 \label{app:model-fitting}
 The likelihood of the curvature model was computed with 30 quadrature nodes (Section~\ref{sec:method-curvature-model}), and the extended model was refitted with 60 nodes to check that the estimates did not depend on this number.
 A model was only fitted when at least five participants, or segments in the curvature model, had the outcome and at least five did not.
-In the cross-validation, the folds were stratified on the outcome of the bifurcation model and on obstructive plaque in any of the nine segments for the curvature model, so that every fold held a similar share of participants who developed obstructive plaque.
+In the cross-validation, the folds were stratified on the outcome of the bifurcation model and on plaque in any of the nine segments for the curvature model, so that every fold held a similar share of participants who developed plaque.
 
 The linear form of each continuous covariate was checked in the extended models.
 For age, systolic blood pressure, total and HDL cholesterol, the log follow-up time and the geometric features, the nonlinear term of a restricted cubic spline with knots at the 10th, 50th and 90th percentiles was added in turn and tested by a likelihood ratio test with $q = 1$.
 Collinearity was assessed by the variance inflation factor of each covariate.
 Both checks were reported, and the covariates were kept linear.
+
+Between 30 and 60 nodes, the coefficients of the extended curvature model differed by at most \mock{$5.3 \times 10^{-5}$}, the SD of the random intercept by \mock{$9.8 \times 10^{-5}$} and the log-likelihood by \mock{$1.1 \times 10^{-4}$}.
+The likelihood ratio statistics of the spline terms lay between \mock{0.00} and \mock{3.47}, and the variance inflation factors between 1.02 and 1.32 (Table~\ref{tab:app-model-checks}).
+
+\begin{table}[!htb]
+  \centering
+  \caption{Checks of the extended bifurcation and curvature models. For each continuous covariate, the likelihood ratio test ($q = 1$) of the nonlinear term of a restricted cubic spline; for every covariate, the variance inflation factor (VIF).}
+  \label{tab:app-model-checks}
+  \footnotesize
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{Bifurcation model} & \multicolumn{3}{c}{Curvature model} \\
+    \cmidrule(lr){2-4} \cmidrule(l){5-7}
+    Covariate & Spline LR & $p$ & VIF & Spline LR & $p$ & VIF \\
+    \midrule
+    Age & \mock{0.34} & \mock{0.56} & 1.19 & \mock{3.23} & \mock{0.072} & 1.18 \\
+    Systolic blood pressure & \mock{0.44} & \mock{0.51} & 1.14 & \mock{1.97} & \mock{0.16} & 1.13 \\
+    Total cholesterol & \mock{3.42} & \mock{0.064} & 1.15 & \mock{0.15} & \mock{0.70} & 1.14 \\
+    HDL cholesterol & \mock{2.10} & \mock{0.15} & 1.32 & \mock{0.09} & \mock{0.76} & 1.30 \\
+    Male sex & & & 1.28 & & & 1.23 \\
+    Current smoking & & & 1.02 & & & 1.02 \\
+    Log follow-up & \mock{1.55} & \mock{0.21} & 1.05 & \mock{2.49} & \mock{0.12} & 1.05 \\
+    Bifurcation angle & \mock{0.28} & \mock{0.60} & 1.12 & & & \\
+    $|a|$ & \mock{3.47} & \mock{0.063} & 1.04 & & & \\
+    Curvature & & & & \mock{0.00} & \mock{0.96} & 1.02 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Coefficients of the Main Models}
+\label{app:coefficients}
+
+The curvature model held 7,660 segment rows, and the segments with plaque were spread over the nine segments as in Table~\ref{tab:app-segment-events}.
+The odds ratios of all covariates of the bifurcation and the curvature model are given in Tables~\ref{tab:app-coef-bif} and~\ref{tab:app-coef-curv}.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Segment rows of the curvature model and the segments with plaque.}
+  \label{tab:app-segment-events}
+  \footnotesize
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Segment & Rows & Plaque \\
+    \midrule
+    Proximal LAD & 835 & \mock{14} \\
+    Mid LAD & 876 & \mock{12} \\
+    Distal LAD & 870 & \mock{12} \\
+    Proximal LCx & 717 & \mock{2} \\
+    Mid LCx & 807 & \mock{1} \\
+    Distal LCx & 765 & \mock{3} \\
+    Proximal RCA & 927 & \mock{2} \\
+    Mid RCA & 941 & \mock{6} \\
+    Distal RCA & 922 & \mock{4} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!htb]
+  \centering
+  \caption{Odds ratios with 95\% CI of the base and the extended bifurcation model. Continuous covariates are per SD, and log follow-up is per unit of the logarithm of the years.}
+  \label{tab:app-coef-bif}
+  \footnotesize
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    & Base & Extended \\
+    \midrule
+    Age & \mock{1.52 (0.89 to 2.57)} & \mock{1.55 (0.91 to 2.65)} \\
+    Systolic blood pressure & \mock{1.70 (1.03 to 2.79)} & \mock{1.72 (1.06 to 2.78)} \\
+    Total cholesterol & \mock{1.27 (0.74 to 2.16)} & \mock{1.24 (0.72 to 2.15)} \\
+    HDL cholesterol & \mock{0.48 (0.24 to 0.98)} & \mock{0.46 (0.22 to 0.96)} \\
+    Male sex & \mock{1.26 (0.39 to 4.06)} & \mock{1.15 (0.34 to 3.90)} \\
+    Current smoking & \mock{0.93 (0.12 to 7.45)} & \mock{0.83 (0.10 to 6.87)} \\
+    Log follow-up & \mock{1.11 (0.04 to 33.58)} & \mock{1.69 (0.05 to 58.64)} \\
+    Bifurcation angle & & \mock{1.15 (0.68 to 1.93)} \\
+    $|a|$ & & \mock{1.60 (1.07 to 2.38)} \\
+    \addlinespace
+    Log-likelihood & \mock{$-63.57$} & \mock{$-61.07$} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!htb]
+  \centering
+  \caption{Odds ratios with 95\% CI of the base and the extended curvature model, conditional on the participant random intercept. Continuous covariates are per SD, curvature per within-segment SD, and log follow-up per unit of the logarithm of the years. The nine segment intercepts are not shown.}
+  \label{tab:app-coef-curv}
+  \footnotesize
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    & Base & Extended \\
+    \midrule
+    Age & \mock{1.76 (1.24 to 2.50)} & \mock{1.81 (1.26 to 2.59)} \\
+    Systolic blood pressure & \mock{1.61 (1.14 to 2.28)} & \mock{1.67 (1.17 to 2.38)} \\
+    Total cholesterol & \mock{1.19 (0.83 to 1.70)} & \mock{1.22 (0.84 to 1.76)} \\
+    HDL cholesterol & \mock{0.69 (0.45 to 1.05)} & \mock{0.69 (0.45 to 1.06)} \\
+    Male sex & \mock{2.56 (1.20 to 5.45)} & \mock{2.44 (1.13 to 5.26)} \\
+    Current smoking & \mock{1.04 (0.29 to 3.79)} & \mock{1.07 (0.29 to 4.01)} \\
+    Log follow-up & \mock{1.62 (0.19 to 13.76)} & \mock{1.60 (0.18 to 14.25)} \\
+    Curvature & & \mock{0.68 (0.47 to 0.98)} \\
+    \addlinespace
+    SD of the random intercept & \mock{1.63 (1.12 to 2.38)} & \mock{1.70 (1.17 to 2.46)} \\
+    Log-likelihood & \mock{$-281.04$} & \mock{$-278.53$} \\
+    \bottomrule
+  \end{tabular}
+\end{table}

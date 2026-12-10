@@ -1,3 +1,56 @@
+% 2026-12-10 (user, plan ethereal-marinating-boole): Kit Mills Bransby's Overleaf comments of 2026-12-08
+%   (research_notes/Kit feedback on introduction/kit_comments_2026-12-08.md). Changes:
+%   P1 "atherosclerotic plaque"; stenosis -> ischemia and rupture -> myocardial infarction named (libby2019
+%   unchanged; CAREFUL: Clinical sec:disease defines ischemia and MI again, turn into pointers there).
+%   P3 example added. temov2016bifurcation read in full (papers/coronary_Temov.pdf), Results p. S131: "The mean
+%   bifurcation angle between the LAD and LCx was 79.40 +/- 22.97 deg, ranging from 35.5 deg to 178 deg" in 196
+%   patients; retrospective review of CCTA patients in Australia, not a general population, so "in one study of
+%   196 patients" and only the spread is stated.
+%   P5 the reason for a random population sample put first (summary of P4 and sec:lit-risk, uncited).
+%   Aim split into a short sentence (Kit) and a detail sentence. Outcome -> plaque development (user, after the
+%   second supervisor's focus of 2026-12-09); the obstructive-plaque sentence with vrints2024esc cut.
+%   CAREFUL: Methods sec:method-population, the caption of fig:intro-design and Results still say obstructive
+%   plaque; they must follow before submission.
+%   CS side (Kit): "in-house" CoronaryExplorer (no citation yet, Kit); centerline and lumen surface as the
+%   representation, features computed automatically; profile model "treats the curvature ... as a curve and
+%   models its shape". FPCA not named here (first defined in sec:lit-measure).
+% 2026-12-10 (user: why FPCA rather than a neural network): sentence added after the FPCA sentence.
+%   telloayala2026tortuosity read 2026-12-10 (papers/, JACC Advances), Methods "Transformer-based local tortuosity
+%   modeling": "a local-attention neural network transformer that operates on the ordered vector of local tortuosity
+%   along the artery, enabling the model to learn which vessel segments contribute most"; Results: AUC 0.67 vs 0.60 for
+%   mean tortuosity, age and sex, RCA, CAD on the same angiogram. Their profile is local tortuosity (turning), not
+%   Menger curvature, so "a similar profile". CAREFUL: they claim attention shows which segments contribute, so the
+%   sentence does not call the network uninterpretable; it only says FPCA components are shapes.
+% 2026-12-10 (user, review check item 3): P4 "whether a relationship is found" -> "whether, and in which direction",
+%   matching sec:lit-measure; cui2017bifurcation dropped (not discussed in the review), li2011 and telloayala2026 added
+%   as the direction example.
+% 2026-12-10 (user: "apply all" after a repetition check): the closing sentence of the models paragraph (a repeat
+%   of the aim) replaced by "Each model is compared with and without the geometry"; the CGPS sentence opens "One of
+%   the few such cohorts is" (four "this thesis" before); the computational paragraph moved, unchanged, between the
+%   features and the models; features sentence "the average curvature of each segment" (the curvature model's
+%   feature); "A second secondary" -> "A further secondary".
+% 2026-12-10 (user: the three summary features adopted from other papers, FPCA proposed in this thesis): added
+%   "adapted from measures used in earlier studies" (uncited here: medranogracia2016atlas, garcha2025sensitivity,
+%   vanzandwijk2019curvature are cited in Methods 02a-02c; Medrano-Gracia and van Zandwijk are not in the review, so
+%   not cited in the Intro) and "this thesis proposes" for the FPCA. CAREFUL: not "new method"; FPCA itself is
+%   established (ramsay2005fda) and was used on carotid curvature (Sangalli 2009); the proposal is its use here.
+% 2026-12-10 (user, Kit's CS comment: "geometric representations", "shape modelling"): a methodological paragraph
+%   added after the models paragraph: representation (centerline, lumen surface, segments at side branches,
+%   automatic), curvature as the quantification problem (no agreed summary: sec:lit-measure), FPCA of the profile
+%   and the coefficient function beta(t) (s06 profile models). Not called new or first (Sangalli 2009 used FPCA of
+%   carotid curvature; Tello Ayala 2026 the profile). The representation sentence of the models paragraph and the
+%   profile-model sentence shortened so the two paragraphs do not repeat.
+% 2026-12-10 (user: "shorter, not repetitive, suitable for an introduction"): the closing paragraph cut to three
+%   sentences; the "cannot be told whether ..." sentence cut (P4 already says the disease may alter the geometry);
+%   "patients referred for invasive angiography" cut (in sec:lit-measure).
+% 2026-12-10 (user: "more general of the scans and not just tortuosity"): the cross-sectional paragraph opens on
+%   geometry studies in general measuring geometry and plaque on one image (summary of sec:lit-risk, uncited);
+%   Li 2011 (less CAD) and Tello Ayala 2026 (more CAD) kept as the example, order as cited. CHECK: "most" no
+%   stronger than sec:lit-risk.
+% 2026-12-10 (user: "there is no bifurcation interaction model"): the interaction-model sentence cut, "Four
+%   models" -> "Three", caption and figure head singular. Methods, Results, Discussion, appendix and s06 still have it.
+% 2026-12-10 (user): "bifurcation" glossed at its first use (P2) with "referred to as"; bend and bifurcation
+%   swapped so the gloss ends the sentence. asakura1990flow unchanged (the gloss is general knowledge).
 % 2026-12-05 (user: the curvature profile model "is not a secondary model"; the only secondary analysis is the cohort
 %   with plaque at baseline, to see whether the geometry has the same direction of association there, "that might be
 %   why there are so conflicting results in the litterature"; plan golden-hugging-diffie): the "A secondary curvature
@@ -127,67 +180,92 @@ Cardiovascular disease is the leading cause of death worldwide, accounting for a
 million deaths in 2023 \cite{stark2025gbd}.
 Coronary artery disease (CAD) is the largest single contributor, responsible for nearly half of
 these deaths \cite{stark2025gbd}.
-It develops when plaque builds up in the walls of the coronary arteries, which supply the heart
+It develops when atherosclerotic plaque builds up in the walls of the coronary arteries, which supply the heart
 muscle with blood.
-The plaque slowly narrows the arteries and can rupture, forming a clot that
-blocks blood flow and causes a heart attack \cite{libby2019atherosclerosis}.
+As the plaque grows, it narrows the artery into a stenosis that can limit the blood supply to the heart muscle,
+referred to as ischemia.
+Sometimes the plaque ruptures and forms a clot that blocks the artery and can cause a myocardial infarction \cite{libby2019atherosclerosis}.
 
 Plaque does not form evenly along the coronary tree, even though risk factors such as high blood
 pressure, high cholesterol and smoking reach every segment through the blood.
 Instead, it tends to collect where the drag of the blood flow on the vessel wall is low or
 oscillating \cite{chatzizisis2007ess}.
-This drag is known as wall shear stress, and it is low mainly on the outer wall just after a
-bifurcation and on the inner wall of a bend \cite{asakura1990flow}.
+This drag is known as wall shear stress, and it is low mainly on the inner wall of a bend and on the outer wall just
+after the point where an artery divides into two branches, referred to as a bifurcation \cite{asakura1990flow}.
 Unlike shear, the geometry of these sites can be measured directly from an image.
 
-Every coronary tree has bifurcations and bends, but their exact shape varies between people
-\cite{temov2016bifurcation}.
+Every coronary tree has bifurcations and bends, but their exact shape varies between people.
+In one study of 196 patients, the angle at which the left main coronary artery divides into its two branches
+ranged from \ang{35.5} to \ang{178} \cite{temov2016bifurcation}.
 How sharply an artery bends and how it divides may decide how large the low-shear regions at these
 sites are.
-Predisposition to plaque may therefore depend not only on systemic risk factors but also on the
-shape of these sites in a person's own arteries.
+Predisposition to plaque formation may therefore depend not only on systemic risk factors but also on how these
+sites are shaped in each individual.
 Standard risk assessment, however, rests only on the former \cite{score2_2021}.
 
 Whether geometry is associated with developing plaque beyond these risk factors remains unknown.
-Studies relating geometry to plaque have measured it inconsistently and only in parts of the tree, and
-the choice of measure can decide whether a relationship is found
-\cite{cui2017bifurcation,kashyap2022tortuosity}.
-Most also measured geometry in referred patients where plaque was already present, so the disease
-may have altered the geometry that was quantified \cite{han2022plaque}.
+Studies relating geometry to plaque have measured geometry inconsistently and only in parts of the tree, and
+the choice of measure can decide whether, and in which direction, a relationship is found
+\cite{kashyap2022tortuosity,li2011tortuosity,telloayala2026tortuosity}.
+Most also measured geometry in referred patients where plaque was already present, so the disease may have altered
+the geometry, leaving it unclear whether the differences in geometry came before the plaque
+\cite{han2022plaque}.
 
-Answering the question requires the plaque-free arteries of people from the general population, imaged twice, many
-years apart.
-Such data barely exist: coronary computed tomography angiography (CCTA) of healthy people purely for research exposes
-them to radiation and contrast agent, and the second scan takes a decade to arrive.
-This thesis uses one of the few cohorts that have them.
-The Copenhagen General Population Study (CGPS) picked adults at random from the population of greater Copenhagen
-and scanned them with CCTA at baseline \cite{fuchs2023cgps} and again about 10 years later at follow-up.
-Both scans were graded visually for plaque in each segment.
+To avoid this, the geometry must be measured before plaque forms, and the same people scanned again years later.
+Such data barely exist: coronary computed tomography angiography (CCTA) of healthy people exposes them to radiation without clinical need, and the second scan takes a decade to arrive.
+One of the few such cohorts is the Copenhagen General Population Study (CGPS), in which randomly
+selected adults from greater Copenhagen underwent CCTA at baseline \cite{fuchs2023cgps} and again approximately
+10 years later at follow-up, with both scans graded visually for plaque in each segment.
 
-The aim of this thesis is to test whether the coronary geometry of people without plaque at baseline is associated
-with developing obstructive plaque by follow-up and adds to predicting it, beyond the established risk factors.
-Obstructive plaque narrows an artery so much that it can limit the blood supply to the heart muscle and may
-call for a stent or bypass surgery \cite{vrints2024esc}.
+This thesis tests whether coronary geometry is associated with plaque development beyond the established risk
+factors.
+The geometry is measured in people free of plaque at baseline, and its added value for predicting plaque at follow-up
+is also estimated.
 
-From each baseline CCTA scan, the deep learning model CoronaryExplorer extracted the three main coronary
-arteries: the right coronary artery (RCA), the left anterior descending artery (LAD) and the left
-circumflex artery (LCx).
-Three features describe their geometry: the curvature of each artery, and the angle and the asymmetry in width
-between the LAD and LCx.
-Three models relate the features to obstructive plaque at follow-up, each together with the risk factors
+To do so, the thesis builds a geometric representation of each coronary tree and models the shape of its arteries for
+comparison between people.
+From each baseline CCTA scan, the three main coronary arteries are first extracted by the in-house deep learning model
+CoronaryExplorer: the right coronary artery (RCA), the left anterior descending artery (LAD) and the left circumflex
+artery (LCx).
+Each artery is represented as a three-dimensional centerline and lumen surface, divided into segments, from which
+three geometric features are derived automatically: the angle and the asymmetry in width between the LAD and LCx,
+and the average curvature of each segment.
+These are adapted from measures used in earlier studies.
+Curvature, however, poses a central quantification problem: it varies continuously along the artery, and no single
+summary of it is established.
+To avoid choosing one, this thesis proposes treating the curvature along a segment as a function, using functional
+principal component analysis to capture how its shape varies between individuals beyond its average.
+The estimated coefficient function then locates where along the segment the curvature is associated with plaque.
+Where an earlier study applied a neural network to a similar profile \cite{telloayala2026tortuosity}, this approach
+keeps each component interpretable as a shape the artery can take.
+
+Three models relate the features to plaque at follow-up, each together with the risk factors
 (Figure~\ref{fig:intro-design}).
 The bifurcation model takes the angle and the asymmetry, with plaque at the start of the LAD and LCx as the outcome.
 The curvature model takes the curvature, with plaque in each segment as the outcome.
-The curvature profile model takes the shape of the curvature along the proximal and mid LAD, beyond how much each
-segment bends on average.
-Comparing each model with and without the geometry shows whether the geometry is associated with obstructive plaque
-and how much it adds to predicting it.
+The curvature profile model takes the shape of the curvature along the proximal and mid LAD.
+Each model is compared with and without the geometry.
 
-Studies of patients referred for invasive angiography disagree on whether more tortuous coronary arteries go with
-more or less coronary disease \cite{li2011tortuosity,telloayala2026tortuosity}.
-As a secondary analysis, the three models are therefore also fitted in participants who already had plaque at
-baseline, to see whether the geometry relates to obstructive plaque in the same direction once plaque is present.
+Earlier studies of the relation between geometry and plaque were mostly cross-sectional: they compared the geometry
+of people with and without plaque, both measured at one point in time, and are therefore subject to the problem
+described above.
+To see whether the cross-sectional design itself changes the association, the curvature and the bifurcation model
+are also fitted to the baseline visit alone as a secondary analysis, comparing participants who had plaque at
+baseline with those who did not.
+A further secondary analysis relates the geometry to how severe the plaque becomes.
 
+% 2026-12-10 (user: make clear the cross-sectional analysis replicates the design most of the literature uses, where
+%   the order of geometry and plaque is unknown and plaque may distort the measurement): paragraph rewritten.
+%   "as most studies relating geometry to plaque do" is uncited; it leans on paragraph 4 (han2022plaque: most measured
+%   geometry where plaque was already present). CHECK against sec:lit-measure that most also used the same scan.
+% 2026-12-10 (user: secondary analyses are severity and the cross-sectional design; the plaque-at-baseline refit
+%   removed): last paragraph rewritten. Sources reread 2026-12-10 for "same angiogram": telloayala2026tortuosity Methods,
+%   "The presence of CAD was obtained from the findings associated with the angiogram from which we computed the
+%   tortuosity" (38,691 RCA angiograms, 22,334 patients); li2011tortuosity Methods, 1,010 consecutive patients who
+%   underwent coronary angiography, tortuosity and CAD both from that angiography.
+% 2026-12-10 (user, Kit's comment on the figure): fig:intro-design redrawn to Kit's layout (design() in
+%   intro_design_figure.py); caption rewritten to it, in reading order: top row, the rows under the baseline, the
+%   outcome. Outcome wording plaque development. "Two bifurcation models": the bifurcation and the interaction model.
 % 2026-12-05 (user: "update the caption to match the figure"): caption names the grey baseline, the segment colours
 %   stronger in bends, the LAD close-up of the profile model (right) and the red stripes of the unknown follow-up; the
 %   models' outcome written as incident obstructive coronary plaque. The bold head of the figure is not repeated.
@@ -202,16 +280,15 @@ baseline, to see whether the geometry relates to obstructive plaque in the same 
   \includegraphics[width=\textwidth]{content/introduction/figures/intro_design_figure.pdf}
   \captionsetup{font=footnotesize}
   \caption{Design of the thesis, shown on one coronary tree of the public ImageCAS-X data set
-    \cite{bransby2026imagecasx}. At baseline (top) the arteries are free of plaque on CCTA (grey), and the established
-    risk factors are measured at the same visit. The association of the geometry with incident obstructive coronary plaque
-    and its predictive value beyond the risk factors are studied in three separate models. The bifurcation model (left)
-    uses the angle $\theta$ at which the left main (LM) artery divides and the asymmetry between the diameters of the
-    LAD and LCx (cylinders). Its outcome is obstructive plaque in the proximal LAD or LCx (yellow). The curvature model
-    (middle) uses the average curvature of each proximal, mid and distal segment (yellow, pink and purple, stronger where
-    the artery bends) for obstructive plaque in that segment. The curvature profile model (right) uses the shape of the
-    curvature along the proximal and mid LAD, shown in a close-up of the LAD with the other vessels in grey. About 10
-    years later (bottom), the same person is scanned again at follow-up, and both scans are graded visually for plaque.
-    Whether plaque has developed by then is unknown at baseline (red stripes).}
+    \cite{bransby2026imagecasx}. At baseline (top left) the arteries are free of plaque on CCTA (grey); about 10 years
+    later the same person is scanned again at follow-up (top right), and whether plaque has developed by then is unknown
+    at baseline (red stripes). Under the baseline are what each model takes from that visit: the established risk
+    factors, and the geometry. The bifurcation model uses the angle $\theta$ at which the left main (LM) artery
+    divides and the asymmetry between the diameters of the LAD and LCx (cylinders), for plaque in the proximal LAD or
+    LCx (yellow). The curvature model uses the average curvature of each proximal, mid and distal segment (yellow, pink
+    and purple, stronger where the artery bends) for plaque in that segment. The curvature profile model uses the shape
+    of the curvature along the proximal and mid LAD, shown in a close-up of the LAD with the other vessels in grey. Each
+    model gives the outcome (right), plaque developed (a drawn plaque, red) or not, which is read on the follow-up scan.}
   \label{fig:intro-design}
 \end{figure}
 

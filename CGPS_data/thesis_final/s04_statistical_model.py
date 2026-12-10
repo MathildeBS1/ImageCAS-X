@@ -32,7 +32,7 @@ DOC_COHORT = """Every number of Results §Study Cohort (Thesis_coronary/content/
     python CGPS_data/thesis_final/s04_statistical_model.py cohort --check   # synthetic numbers, needs no data
 
 One report whose sections follow the section one to one: the flowchart (fig:results-flow), the missing values
-(tab:results-missing), the participant characteristics (tab:results-characteristics), where obstructive plaque developed
+(tab:results-missing), the participant characteristics (tab:results-characteristics), where plaque developed
 (tab:results-location) and the geometric features (tab:results-features). Written 2026-11-25 to replace the \\mock{}
 numbers of the section.
 
@@ -41,11 +41,12 @@ Rules (user, 2026-11-25, for this script):
   image quality a participant is excluded when FU ct_cag_uneval or ct_cag_incomplete is set (the whole-scan flag),
                 or has no FU row.
   tracer        excluded without both pruned BL tracer files (helpers.tracer_ids).
-  outcome       incident obstructive plaque (user, 2026-12-04; was minimal or worse): a segment developed
-                obstructive plaque when its FU grade is moderate or worse; unevaluable or missing = no outcome. A
-                participant developed obstructive plaque when any of the 17 FU segments is moderate or worse. The
-                bifurcation outcome is the proximal LAD or proximal LCx moderate or worse, and is missing when either
-                of the two is not graded. No sensitivity outcome (the mild-or-worse one was removed 2026-12-04).
+  outcome       incident plaque (user, 2026-12-09/10, plaque development only; moderate or worse from 2026-12-04 to
+                2026-12-09): a segment developed plaque when its FU grade is minimal or worse; unevaluable or missing
+                = no outcome. A participant developed plaque when any of the 17 FU segments is minimal or worse. The
+                bifurcation outcome is the proximal LAD or proximal LCx minimal or worse, and is missing when either
+                of the two is not graded. No other outcome. --cohort plaque is out of the thesis since 2026-12-10
+                (kept for the exploratory scripts) and is no longer run by run_all.sh.
   analysed      the analysed cohort of the text (user, 2026-11-26) is the tracer cohort with all six risk factors
                 and the follow-up time (R in report); the location and feature tables and the reasons for a missing
                 feature are over it. The flow keeps the tracer cohort (A) as a step.
@@ -60,6 +61,9 @@ progression_who_pooled.SCORE2_COLS, copied here so the model script is not impor
 
 The feature run is slow (meshes), so the feature rows are saved in --rows (cohort_features.csv, individual data,
 stays on the server) and --from-rows rebuilds the report from them and the sheets.
+
+Section 2 also counts the reasons for a missing curvature in segments over the nine (2026-12-07, user: the curvature
+reason rows of tab:results-missing).
 
 Writes cohort_tables.md in results/: aggregates only, counts 1-4 shown as <5 with their percentage kept
 (user), means and SDs only from MIN_CELL values, medians and IQRs only from QUARTILE_MIN (cgps_stats).
@@ -99,18 +103,18 @@ def report(flow, P, S, which="plaque_free"):
     L += ["## 1. Flow (fig:results-flow)\n"] + helpers.md_table(["step", "participants"], [(k, count(v)) for k, v in flow.items()])
     no_curv = A[A[[f"T_{s}" for s in helpers.SEGS]].isna().all(axis=1)]
     L += helpers.md_table(["analysed cohort", "value"], [
-        ("developed obstructive plaque, n (%)", helpers.n_pct(A["developed"].sum(), A["developed"].notna().sum())),
+        ("developed plaque, n (%)", helpers.n_pct(A["developed"].sum(), A["developed"].notna().sum())),
         ("with all risk factors and follow-up (analysed cohort of the text)", count(len(R))),
-        ("  of these developed obstructive plaque, n (%)", helpers.n_pct(R["developed"].sum(), R["developed"].notna().sum())),
+        ("  of these developed plaque, n (%)", helpers.n_pct(R["developed"].sum(), R["developed"].notna().sum())),
         ("  of these follow-up, years, median (IQR)", med_iqr(R["years"])),
-        ("developed obstructive plaque: outcome missing (all segments ungraded)", count(A["developed"].isna().sum())),
+        ("developed plaque: outcome missing (all segments ungraded)", count(A["developed"].isna().sum())),
         ("follow-up, years, median (IQR)", med_iqr(A["years"])),
         ("curvature model: participants", count(curv["id"].nunique())),
         ("curvature model: segments", count(len(curv))),
-        ("curvature model: segments with obstructive plaque", count(int(curv["y"].sum()))),
+        ("curvature model: segments with plaque", count(int(curv["y"].sum()))),
         ("left out of the curvature model: no curvature in any segment", count(len(no_curv))),
         ("bifurcation model: participants", count(len(bif))),
-        ("bifurcation model: obstructive plaque in the proximal LAD or LCx", count(int(bif["bif_y"].sum()))),
+        ("bifurcation model: plaque in the proximal LAD or LCx", count(int(bif["bif_y"].sum()))),
         ("left out of the bifurcation model: no asymmetry", count(A["asym"].isna().sum())),
         ("left out of the bifurcation model: no angle", count(A["angle"].isna().sum())),
     ])
@@ -132,7 +136,7 @@ def report(flow, P, S, which="plaque_free"):
         rows.append((f"No curvature: {helpers.SEG_LABEL[s]}", "same segment", count(c["T"].isna().sum()),
                      share(c.loc[c["T"].notna(), "y"]), share(c.loc[c["T"].isna(), "y"])))
     L += ["## 2. Missing values (tab:results-missing)\n",
-          "Developed obstructive plaque, % (k/n), among those kept and those left out, on the outcome of the model.\n"]
+          "Developed plaque, % (k/n), among those kept and those left out, on the outcome of the model.\n"]
     L += helpers.md_table(["left out", "outcome", "n left out", "kept", "left out"], rows)
     unevaluable = [(helpers.SEG_LABEL[s], count(A[f"y_{s}"].isna().sum())) for s in helpers.SEGS]
     L += ["Segments without an FU grade in the analysed cohort (no outcome, not in the curvature model):\n"]
@@ -144,10 +148,17 @@ def report(flow, P, S, which="plaque_free"):
         why = miss[f"reason_{a}"].fillna("unknown").replace("ok", "fewer than two profile points")
         reasons += [(f"curvature {helpers.ARTERY_LABEL[a]} (a segment missing)", r, count(n)) for r, n in why.value_counts().items()]
     L += ["Reasons for a missing feature (analysed cohort):\n"] + helpers.md_table(["feature", "reason", "participants"], reasons)
+    # in segments, over the curvature rows of the table above (the curvature reason rows of tab:results-missing)
+    art_of = {s: a for a in helpers.ARTERIES for s in helpers.NAMES[a]}
+    gone = C[C["T"].isna()]
+    why = pd.Series([P.at[i, f"reason_{art_of[s]}"] for i, s in zip(gone["id"], gone["seg"])], dtype=object)
+    why = why.fillna("unknown").replace("ok", "fewer than two profile points")
+    L += [f"Reasons for a missing curvature, in segments over the nine ({count(len(gone))} segments, the curvature rows "
+          "above):\n"] + helpers.md_table(["reason", "segments"], [(r, count(n)) for r, n in why.value_counts().items()])
 
     # 3 characteristics
-    groups = {"developed obstructive plaque": A[A["developed"] == 1],
-              "did not develop obstructive plaque": A[A["developed"] == 0],
+    groups = {"developed plaque": A[A["developed"] == 1],
+              "did not develop plaque": A[A["developed"] == 0],
               "excluded, image quality": P[P["status"] == "fu_quality"]}
     rows = [("n", *(count(len(g)) for g in groups.values()))]
     for k, name, nd in (("age", "Age, years, mean (SD)", 1), ("male", "Men, n (%)", None),
@@ -168,8 +179,8 @@ def report(flow, P, S, which="plaque_free"):
     grid = [(helpers.ARTERY_LABEL[a], *(helpers.n_pct((dev[f"y_{s}"] == 1).sum(), n_dev) for s in helpers.NAMES[a]),
              helpers.n_pct((dev[[f"y_{s}" for s in helpers.NAMES[a]]] == 1).any(axis=1).sum(), n_dev)) for a in helpers.ARTERIES]
     in_three = (dev[[f"y_{s}" for s in helpers.SEGS]] == 1).any(axis=1)
-    L += ["## 4. Where obstructive plaque developed (tab:results-location)\n",
-          f"n (% of the {count(n_dev)} in the analysed cohort (all risk factors and follow-up) who developed obstructive "
+    L += ["## 4. Where plaque developed (tab:results-location)\n",
+          f"n (% of the {count(n_dev)} in the analysed cohort (all risk factors and follow-up) who developed "
           "plaque).\n"]
     L += helpers.md_table(["artery", *helpers.PARTS, "any segment"], grid)
     L += helpers.md_table(["", "n (%)"], [
@@ -220,8 +231,8 @@ def check_cohort():
     assert np.isnan(P.loc["2", "developed"]), "excluded for image quality: no outcome"
     assert P.loc["10", "bif_y"] == 1 and P.loc["10", "y_mlad"] == 1 and P.loc["5", "y_mlad"] == 1
     for i, s in (("23", "plad"), ("27", "mcx")):
-        assert P.loc[i, "developed"] == 0 and P.loc[i, f"y_{s}"] == 0, "mild or minimal is not obstructive"
-    assert P.loc["23", "bif_y"] == 0
+        assert P.loc[i, "developed"] == 1 and P.loc[i, f"y_{s}"] == 1, "mild or minimal is plaque"
+    assert P.loc["23", "bif_y"] == 1
     assert not P.loc["7", "risk_ok"] and len(S) == 94 * 9
     curv, bif = helpers.models(P, S)
     assert "7" not in set(curv["id"]) and not ((curv["id"] == "21") & (curv["seg"] == "dcx")).any()
@@ -236,6 +247,7 @@ def check_cohort():
         assert sec in text, sec
     assert "| No LAD/LCx asymmetry | proximal LAD or LCx | <5 |" in text, text
     assert "| LM or side branch only | <5 (" in text
+    assert "| fewer than two profile points | <5 |" in text, "21 dcx: curvature missing, artery ok"
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         save_rows(have, F, tmp)

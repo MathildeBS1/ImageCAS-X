@@ -120,6 +120,17 @@ between the risk factors and the models to the top of the figure, in bold (Compu
 baseline tree and the risk factors moved down into the freed room.
 2026-12-05 (user: "more space between the header and baseline"): the Baseline head 0.015 lower, the baseline tree
 slightly smaller below it.
+2026-12-10 (user, after Kit Mills Bransby's Overleaf comment: "the flow of information seems a little odd ... a top
+row that is baseline (left) to follow up (right) with the question ... show visually what plaque formation looks like
+... below the baseline ... traditional risk factors (score2) and then geometric models ... arrows pointing right to
+show what they are predicting ... and then a arrow back up to the follow up part"): design() replaces vertical().
+Top: the question in bold, Baseline (grey) -> 'about 10 years later' -> Follow-up (red stripes). Under the baseline:
+the risk factors (shaded) and one row per model, its name and feature keys shaded on the left and its drawing on the
+right ('Bifurcation models' covers the bifurcation and the bifurcation interaction model, both on the angle and the
+asymmetry). Each row points right into the Outcome column: the same tree with a drawn plaque (red, RCA 20 to 45 mm,
+plaque_colours; drawn, not measured) 'plaque developed', or grey 'no plaque'; the Outcome points up to the follow-up.
+Outcome wording: plaque development (user, 2026-12-10), not incident obstructive coronary plaque.
+2026-12-10 (user: "there is no bifurcation interaction model"): head 'Bifurcation model', singular.
 Writes intro_design_figure.{pdf,png} next to this file.
 """
 import io
@@ -151,20 +162,17 @@ W, H = 6.3, 7.4
 GLYPH = darken(MUTED, 0.25)  # the risk-factor glyphs
 LIGHT = tint(MUTED, 0.55)
 
-# drawing areas as (x0, w, y0, h) in figure fractions, top to bottom, all on one background panel
-BASE = (0.25, 0.50, 0.787, 0.123)  # the baseline tree
-RISK = (0.05, 0.90, 0.640, 0.085)  # the six risk factors (glyphs and names)
-BIF = (0.02, 0.40, 0.308, 0.218)  # the bifurcation close-up
-CURV = (0.383, 0.36, 0.290, 0.240)  # the whole curvature tree, centred on the page
-PROF = (0.718, 0.260, 0.296, 0.225)  # the close-up of the LAD, under the curvature profile model
-KEYS_Y = 0.556  # the row of feature keys, under the model names and shaded with them
-FOLLOW = (0.25, 0.50, 0.050, 0.140)  # the follow-up tree, the same size as the baseline tree
-HEADS = {"Geometry": 0.972, "Baseline": 0.925, "Risk factors": 0.725, "models": 0.590, "Follow-up": 0.215}
+# drawing areas as (x0, w, y0, h) in figure fractions, all on one background panel (layout of 2026-12-10, Kit)
+BASE = (0.10, 0.40, 0.800, 0.120)  # top row: the baseline tree (left) ...
+FOLLOW = (0.63, 0.38, 0.800, 0.120)  # ... and the follow-up tree (right), the same size
+KEYS_TOP = 0.782  # the keys under the two trees
+RISK = (0.02, 0.60, 0.632, 0.115)  # under the baseline: the six risk factors (shaded, head and glyphs)
+ROWS = {"bif": (0.440, 0.180), "curv": (0.245, 0.180), "prof": (0.050, 0.180)}  # (y0, h) of the model rows
+KEYBOX = (0.02, 0.27)  # (x0, w) of the shaded head and features of each model row
+DRAW = (0.30, 0.32)  # (x0, w) of each model's drawing, right of its shaded box
+OUT = (0.67, 0.31, 0.050, 0.570)  # the outcome column, right of the model rows, under the follow-up tree
 TURN = np.radians(65)  # the LAD close-up turned about its vertical, so the LAD stands clear of the other vessels
-# the three models: (x of the head, head, feature); the two curvature models share the curvature tree below them
-MODELS = ((BIF[0] + BIF[1] / 2, "Bifurcation model", "angle and asymmetry"),
-          (0.445 + 0.257 / 2, "Curvature model", "average curvature"),
-          (PROF[0] + PROF[1] / 2, "Curvature profile model", "shape of the\ncurvature profile"))
+MODELS = {"bif": "Bifurcation model", "curv": "Curvature model", "prof": "Curvature profile model"}
 
 
 # ---------------------------------------------------------------- the risk factors, as small flat glyphs
@@ -238,12 +246,12 @@ def risk_factors_row(fig, box):
     aw, ah = w * W, (h - 0.03) * H
     ax.set_xlim(0, aw); ax.set_ylim(0, ah); ax.set_aspect("equal")
     items = [(hourglass, "age"), (sex, "sex"), (cigarette, "smoking"),
-             (cuff, "blood pressure"), (lambda a, x, y, r: tube(a, x, y, r, 0.8), "total cholesterol"),
-             (lambda a, x, y, r: tube(a, x, y, r, 0.3), "HDL cholesterol")]
+             (cuff, "blood\npressure"), (lambda a, x, y, r: tube(a, x, y, r, 0.8), "total\ncholesterol"),
+             (lambda a, x, y, r: tube(a, x, y, r, 0.3), "HDL\ncholesterol")]
     for k, (draw, name) in enumerate(items):
         gx = aw * (k + 0.5) / len(items)
-        draw(ax, gx, ah * 0.70, 0.11)
-        ax.text(gx, ah * 0.18, name, ha="center", va="center", fontsize=8, color=INK2)
+        draw(ax, gx, ah * 0.78, 0.11)
+        ax.text(gx, ah * 0.50, name, ha="center", va="top", fontsize=8, color=INK2, linespacing=1.0)
 
 
 def tree(fig, box, sc, vcol, B, cl_alpha):
@@ -258,12 +266,12 @@ def tree(fig, box, sc, vcol, B, cl_alpha):
     render(ax, sc, vcol, B, lw=0.3, cl_alpha=cl_alpha)
 
 
-def key(fig, bg, cx, y, text, stripes):
+def key(fig, bg, cx, y, text, stripes, fill=GREY):
     """A swatch in the colouring of the tree above it and its meaning, centred on cx."""
     tx = bg.text(cx + 0.03, y, text, ha="center", va="center", fontsize=8, color=INK2)
     tw = tx.get_window_extent(renderer=fig.canvas.get_renderer()).transformed(fig.transFigure.inverted()).width
     xs, sw, sh = cx + 0.03 - tw / 2 - 0.052, 0.038, 0.017
-    bg.add_patch(Rectangle((xs, y - sh / 2), sw, sh, transform=fig.transFigure, fc=GREY,
+    bg.add_patch(Rectangle((xs, y - sh / 2), sw, sh, transform=fig.transFigure, fc=fill,
                            ec=stripes if stripes is not None else "none", hatch="////" if stripes is not None else None,
                            lw=0))
     bg.add_patch(Rectangle((xs, y - sh / 2), sw, sh, transform=fig.transFigure, fc="none", ec=darken(MUTED, 0.1),
@@ -391,22 +399,45 @@ def key_profile(ax, pos, kap):
 
 
 def feature_keys(fig, bg, sc):
-    """The features of each model as a small drawing and a word, in one row under the model drawings. The two
-    curvature keys come from the real curvature profile of the LAD: its average per segment and its shape along the
-    proximal segment."""
+    """The features of each model as a small drawing and a word, stacked in the shaded box of its row under the
+    model's name. The two curvature keys come from the real curvature profile of the LAD: its average per segment and
+    its shape along the proximal segment."""
     pm, md, end, _, Y, s = sc.art["LAD"]
     pos, kap = curvature_profile(Y, s=s)
     means = [segment_mean(pos, kap, lo, hi) for lo, hi in ((0, pm), (pm, md), (md, end + 1))]
     k = pos <= pm
-    xb, xc1, xc2 = (x for x, _, _ in MODELS)
-    for x, draw, word in ((xb - 0.115, key_angle, "angle"), (xb + 0.075, key_asymmetry, "asymmetry"),
-                          (xc1 - 0.075, lambda a: key_average(a, means), "average curvature"),
-                          (xc2 - 0.07, lambda a: key_profile(a, pos[k], kap[k]), "curvature profile")):
-        draw(glyph_axes(fig, x, KEYS_Y))
-        bg.text(x + KW / 2 + 0.008, KEYS_Y, word, ha="left", va="center", fontsize=8, color=INK2)
+    x = KEYBOX[0] + 0.035
+    keys = {"bif": ((key_angle, "angle"), (key_asymmetry, "asymmetry")),
+            "curv": ((lambda a: key_average(a, means), "average curvature"),),
+            "prof": ((lambda a: key_profile(a, pos[k], kap[k]), "curvature profile"),)}
+    for row, items in keys.items():
+        y0, h = ROWS[row]
+        for j, (draw, word) in enumerate(items):
+            y = y0 + h * 0.56 - j * 0.045
+            draw(glyph_axes(fig, x + KW / 2, y))
+            bg.text(x + KW + 0.012, y, word, ha="left", va="center", fontsize=8, color=INK2)
 
 
-def vertical():
+def plaque_colours(sc, lo=20.0, hi=45.0):
+    """Grey everywhere except a drawn plaque (red) on the RCA between lo and hi mm from its ostium, where the RCA is
+    seen side on (the proximal LAD runs toward the viewer in this view)."""
+    *_, Y, s = sc.art["RCA"]
+    s = np.asarray(s) - s[0]
+    seg = Y[(s >= lo) & (s <= hi)]
+    near = cKDTree(seg).query(sc.V)[0] < 2.8
+    return np.where(near[:, None], np.array(to_rgb(RED)), GREY)
+
+
+def shade(sh, x0, w, y0, h):
+    """Soft shading without outline behind a head and its features."""
+    sh.add_patch(FancyBboxPatch((x0, y0), w, h, boxstyle="round,pad=0,rounding_size=0.018", fc=tint(MUTED, 0.17),
+                                ec="none", mutation_aspect=W / H))
+
+
+def design():
+    """Kit's layout (2026-12-10): baseline -> follow-up on top under the question; under the baseline the risk
+    factors and one row per model, each with an arrow right into the outcome, and the outcome back up to the
+    follow-up."""
     sc = Scan(SCAN_ID)
     B = basis(*TREE)
     grey = sc.colours({})  # every vessel grey
@@ -418,52 +449,54 @@ def vertical():
 
     fig = plt.figure(figsize=(W, H))
     panel_box(fig, (0.005, 0.99, 0.005, 0.99), H)  # one panel behind the whole figure
-    # soft shading, no outline, behind each model's name and features (not behind the drawings below them)
     sh = fig.add_axes([0, 0, 1, 1], zorder=-4)
     sh.set_axis_off(); sh.set_xlim(0, 1); sh.set_ylim(0, 1)
-    y0, y1 = KEYS_Y - KH / 2 - 0.006, HEADS["models"] + 0.018
-    for x0, x1 in ((0.022, 0.425), (0.445, 0.702), (0.718, 0.978)):
-        sh.add_patch(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.018",
-                                    fc=tint(MUTED, 0.17), ec="none", mutation_aspect=W / H))
+    shade(sh, RISK[0], RISK[1], RISK[2], RISK[3])
+    for y0, h in ROWS.values():
+        shade(sh, KEYBOX[0], KEYBOX[1], y0 + 0.02, h - 0.04)
+    shade(sh, *OUT)
     bg = fig.add_axes([0, 0, 1, 1], zorder=10)  # heads, keys and connectors
     bg.set_axis_off(); bg.set_xlim(0, 1); bg.set_ylim(0, 1)
-    for x, y, txt in ((0.5, HEADS["Baseline"], "Baseline"), (0.5, HEADS["Risk factors"], "Risk factors"),
-                      (0.5, HEADS["Follow-up"], "Follow-up")):
-        bg.text(x, y, txt, ha="center", va="center", fontsize=10, color=INK)
-    bg.text(0.5, HEADS["Geometry"], "Geometry association and predictive value for incident obstructive coronary plaque",
-            ha="center", va="center", fontsize=10, color=INK, fontname="cmb10")
-    for x, txt, _ in MODELS:
-        bg.text(x, HEADS["models"], txt, ha="center", va="center", fontsize=10, color=INK)
 
-
+    cb, cf = BASE[0] + BASE[1] / 2, FOLLOW[0] + FOLLOW[1] / 2
+    bg.text(0.5, 0.972, "Is coronary geometry associated with plaque development?", ha="center", va="center",
+            fontsize=10.5, color=INK, fontname="cmb10")
+    for x, txt in ((cb, "Baseline"), (cf, "Follow-up")):
+        bg.text(x, 0.935, txt, ha="center", va="center", fontsize=10, color=INK)
     tree(fig, BASE, sc, grey, B, 0.85)
-    key(fig, bg, 0.5, BASE[2] - 0.012, "plaque free", None)
-    risk_factors_row(fig, RISK)
-    draw_bifurcation(fig, BIF, H, sc)
-    draw_tree(fig, CURV, sc)
-    draw_lad(fig, PROF, sc)
-    feature_keys(fig, bg, sc)
+    key(fig, bg, cb, KEYS_TOP, "plaque free", None)
     tree(fig, FOLLOW, sc, striped, B, 0.3)
-    key(fig, bg, 0.5, FOLLOW[2] - 0.022, "plaque state unknown", UNK)
+    key(fig, bg, cf, KEYS_TOP, "plaque state unknown", UNK)
+    y_arrow = BASE[2] + BASE[3] / 2
+    connector(bg, fig, [(0.43, y_arrow), (0.70, y_arrow)])
+    bg.text(0.565, y_arrow + 0.014, "about 10 years later", ha="center", va="bottom", fontsize=8, color=INK2)
 
-    # baseline -> risk factors: a stem; risk factors -> the two models: a fork; the two models -> follow-up: a
-    # bracket whose stem is the time between the scans
-    gap = 0.014
-    connector(bg, fig, [(0.5, BASE[2] - 0.026), (0.5, HEADS["Risk factors"] + gap)])
-    y_bar = 0.618
-    connector(bg, fig, [(0.5, RISK[2] + 0.004), (0.5, y_bar)], head=False)
-    xs = [x for x, _, _ in MODELS]
-    connector(bg, fig, [(xs[0], y_bar), (xs[-1], y_bar)], head=False)
-    for x in xs:
-        connector(bg, fig, [(x, y_bar), (x, HEADS["models"] + gap)])
-    y_bot = 0.287
-    y_bar2 = y_bot - 0.022
-    for x in xs:
-        connector(bg, fig, [(x, y_bot), (x, y_bar2)], head=False)
-    connector(bg, fig, [(xs[0], y_bar2), (xs[-1], y_bar2)], head=False)
-    connector(bg, fig, [(0.5, y_bar2), (0.5, HEADS["Follow-up"] + gap)])
-    bg.text(0.515, (y_bar2 + HEADS["Follow-up"] + gap) / 2, "about 10 years later", ha="left", va="center",
-            fontsize=8, color=INK2)
+    # under the baseline: the risk factors, then one row per model
+    bg.text(RISK[0] + RISK[1] / 2, RISK[2] + RISK[3] - 0.017, "Risk factors", ha="center", va="center", fontsize=10,
+            color=INK)
+    risk_factors_row(fig, (RISK[0], RISK[1], RISK[2] + 0.004, RISK[3] - 0.012))
+    for row, (y0, h) in ROWS.items():
+        bg.text(KEYBOX[0] + KEYBOX[1] / 2, y0 + h - 0.042, MODELS[row], ha="center", va="center", fontsize=10,
+                color=INK)
+    draw_bifurcation(fig, (DRAW[0], DRAW[1], *ROWS["bif"]), H, sc)
+    draw_tree(fig, (DRAW[0], DRAW[1], *ROWS["curv"]), sc)
+    draw_lad(fig, (DRAW[0] + 0.03, DRAW[1] - 0.06, ROWS["prof"][0] + 0.005, ROWS["prof"][1] - 0.01), sc)
+    feature_keys(fig, bg, sc)
+    connector(bg, fig, [(cb, KEYS_TOP - 0.016), (cb, RISK[2] + RISK[3])])  # baseline -> its measurements
+
+    # the outcome: plaque developed or not; each model points right into it, and it is read at the follow-up
+    ox = OUT[0] + OUT[1] / 2
+    bg.text(ox, OUT[2] + OUT[3] - 0.022, "Outcome", ha="center", va="center", fontsize=10, color=INK)
+    hi_box = (OUT[0] + 0.03, OUT[1] - 0.06, 0.405, 0.15)
+    lo_box = (OUT[0] + 0.03, OUT[1] - 0.06, 0.135, 0.15)
+    tree(fig, hi_box, sc, plaque_colours(sc), B, 0.85)
+    key(fig, bg, ox, hi_box[2] - 0.010, "plaque developed", None, fill=UNK)
+    bg.text(ox, 0.340, "or", ha="center", va="center", fontsize=9, color=INK2)
+    tree(fig, lo_box, sc, grey, B, 0.85)
+    key(fig, bg, ox, lo_box[2] - 0.010, "no plaque", None)
+    for y0, h in ROWS.values():
+        connector(bg, fig, [(DRAW[0] + DRAW[1] + 0.005, y0 + h / 2), (OUT[0] - 0.006, y0 + h / 2)])
+    connector(bg, fig, [(ox, OUT[2] + OUT[3] + 0.004), (ox, KEYS_TOP - 0.016)])
 
     out = Path(__file__).with_suffix("")
     fig.savefig(f"{out}.pdf", dpi=300)
@@ -473,4 +506,4 @@ def vertical():
 
 
 if __name__ == "__main__":
-    vertical()
+    design()

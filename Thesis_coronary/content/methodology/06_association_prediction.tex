@@ -1,3 +1,20 @@
+% 2026-12-10 (user: "make sure the methodology match the introduction exactly"; "remove the bifurcation [interaction]
+%   model entirely"): the bifurcation interaction model removed, reversing 2026-12-07 (see 04 header). Cut: its LR test
+%   sentence, its column in tab:method-association and tab:method-added-value, its added-value sentence and its model
+%   checks; "five tests" -> "four", "two bifurcation models" -> "the bifurcation model", captions "four" -> "three".
+%   CODE STILL FITS IT (s06 models).
+% 2026-12-10 (user: any plaque the only outcome): "obstructive" removed from the heading and caption; \clarify added on
+%   the change of outcome after both outcomes had been run (honest reporting of the "fixed before" sentence).
+% 2026-12-07 (user: "include the signed angle times asymmetry as a second main bifurcation model"; "move the
+%   appendix analysis up to be a main model"; added value against the base model): the angle x signed a analysis of
+%   Appendix app:secondary is now the bifurcation interaction model, a main model. Here: its LR test (q = 2, against the extended
+%   bifurcation model, as in the appendix) and its column in both tables; added value against the bifurcation base
+%   model (s06 cross_validate, "bifurcation interaction"); five tests at 0.05. CAREFUL: "all were fixed before the
+%   geometric features were related to the outcome" holds for this test as a secondary test (2026-11-30); it became a
+%   main test on 2026-12-07, after a run on the mislabelled FU outcome (p = 0.062). Say so if the examiner asks.
+% 2026-12-07 (user: option 1, "all of them get p-values"): Wald p sentence moved here from 05_curvature_fpca.tex and
+%   extended to the bifurcation model (angle and asymmetry; s06_association_prediction.wald_line). The curvature model
+%   has one term, so its LR p is its p-value and it gets no separate Wald p.
 % Association and added predictive value of the three main models (sec:method-test, sec:method-added-value), still
 %   subsections of sec:method-models. Split off 04_statistical_model.tex on 2026-12-05 (user: the curvature profile
 %   model "is not a secondary model"; move it "after curvature model and before association and predictive value";
@@ -16,11 +33,12 @@
 % CAREFUL: four LR tests now (bifurcation; curvature; profile in the pLAD; profile in the mLAD), each at 0.05 and not
 %   adjusted. The 2026-11-23 decision (root CLAUDE.md) was made for two tests; not revisited by the user.
 % CHECK (code): s06_association_prediction.py models --profiles fits the profile models and their LR tests (2026-12-06,
-%   simulated data only); their cross-validation with the in-fold FPCA has no code yet.
+%   simulated data only); their cross-validation with the in-fold FPCA is s06 profile_cv (2026-12-07; its --check not
+%   yet run).
 % 2026-12-06 (user): sec:method-test opener rewritten, one sentence per model; q = K -> q = 3 and "K kept at the number
 %   chosen from all curves" -> K = 3, as K is fixed at 3 in sec:method-fpca; "their significance level" -> each of the
 %   four tests at 0.05.
-\subsection{Association with Incident Obstructive Coronary Plaque}
+\subsection{Association with Incident Coronary Plaque}
 \label{sec:method-test}
 
 To answer the first question, the base and the extended model of each main model were compared with a likelihood ratio test (Eq.~\eqref{eq:tech-lr}, Table~\ref{tab:method-association}).
@@ -28,12 +46,13 @@ In the bifurcation model, the angle and the asymmetry were tested together with 
 In the curvature model, a single curvature term covered all nine segments, so the test had $q = 1$.
 In the curvature profile model of each segment, the three scores were tested with $q = 3$, beyond both the risk factors and the average curvature.
 Each of the four tests used a significance level of 0.05, and all were fixed before the geometric features were related to the outcome.
+\clarify{The outcome was set back to plaque of any grade on 2026-12-09, after the models had been run with both this outcome and obstructive plaque. Should this be stated here?}
 
 \begin{table}[htbp]
   \centering
-  \caption{Tests and estimates of the association with incident obstructive coronary plaque in the three main models.}
+  \caption{Tests and estimates of the association with incident coronary plaque in the three main models.}
   \label{tab:method-association}
-  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
     \toprule
      & Bifurcation model & Curvature model & Curvature profile model \\
     \midrule
@@ -46,6 +65,7 @@ Each of the four tests used a significance level of 0.05, and all were fixed bef
 \end{table}
 
 The size of each association was reported as the odds ratio per SD of the feature with its 95\% confidence interval (Section~\ref{sec:tech-lr}).
+In the bifurcation model and the curvature profile model, each odds ratio also had a Wald $p$-value, secondary to the joint test.
 In the curvature model, this odds ratio combines a comparison of segments of different participants with a comparison of segments of the same participant, which share the risk factors and the random intercept (Section~\ref{sec:tech-glmm}).
 The two comparisons were separated in an additional analysis (Appendix~\ref{app:secondary-mundlak}).
 
@@ -84,7 +104,7 @@ Calibration and the Brier score compare each risk with its own outcome, so they 
   \centering
   \caption{Measures of the added predictive value in the three main models, each reported for the base and the extended model, and the C-statistic and the Brier score also as the difference between them. In the curvature model, the C-statistic was pooled over the pairs within the nine segments.}
   \label{tab:method-added-value}
-  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
     \toprule
      & Bifurcation model & Curvature model & Curvature profile model \\
     \midrule

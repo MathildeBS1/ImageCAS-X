@@ -1,6 +1,13 @@
 % 2026-12-04 (user, plan generic-swimming-eagle): outcome -> incident obstructive coronary plaque (moderate or
 %   worse). The outcome columns and percentages were any grade and are now \mock{[n]}; the missing counts are kept.
 %   CAREFUL when refilling: counts 1-4 must be shown as <5 (MIN_CELL, cohort_tables.md); the old table printed 4, 1, 4, 3.
+% 2026-12-06 (user): reason rows (n only) under each feature, and the pLAD and mLAD curvature profile rows; all
+%   new numbers are \mock{}. Reasons follow the code: angle as helpers.angle_with_reason (three reasons); asymmetry
+%   "angle missing" and "a cut without a cross-section" (helpers.tree_asymmetry; "no lumen surface" from
+%   helpers.features is counted under the cut row, since no cut then gives a diameter); curvature "artery missing"
+%   and "fewer than two profile points". TO DO in s04_statistical_model.py cohort: it counts the curvature reasons
+%   in participants per artery, the table needs segments over the nine; the profile rows need the profile code
+%   (none yet in s05). The profile's "curvature missing" row is the segment's curvature row above.
 % Appendix to sec:results-features (results/01_cohort.tex): plaque among participants and segments with a
 %   geometric feature missing or available. Moved from sec:results-missing on 2026-11-26 (user: too many long
 %   tables in Results). Numbers from cohort_tables.md section 2; the history of the table is in the header of
@@ -16,7 +23,7 @@ In the distal RCA they did so more often (\mock{[\%]} against \mock{[\%]}).
 
 \begin{table}[!htb]
   \centering
-  \caption{Participants and segments with a geometric feature missing or available, and the number that developed obstructive plaque in each group. For the bifurcation angle and the LAD/LCx asymmetry, this means obstructive plaque in the proximal LAD or LCx; for curvature, obstructive plaque in the same segment.}
+  \caption{Participants and segments with a geometric feature missing or available, the reasons a value was missing, and the number that developed obstructive plaque in each group. For the bifurcation angle and the LAD/LCx asymmetry, this means obstructive plaque in the proximal LAD or LCx; for curvature and the curvature profiles, obstructive plaque in the same segment.}
   \label{tab:results-missing}
   \footnotesize
   \setlength{\tabcolsep}{5pt}
@@ -27,7 +34,17 @@ In the distal RCA they did so more often (\mock{[\%]} against \mock{[\%]}).
     & Missing, $n$ & Missing & Available \\
     \midrule
     Bifurcation angle & 115 & \mock{[n]} & \mock{[n]} \\
+    \quad No left main label & \mock{[n]} & & \\
+    \quad LAD or LCx missing & \mock{[n]} & & \\
+    \quad No shared point, or an artery under 10\,mm & \mock{[n]} & & \\
+    \addlinespace
     LAD/LCx asymmetry & 170 & \mock{[n]} & \mock{[n]} \\
+    \quad Bifurcation angle missing & \mock{[n]} & & \\
+    \quad A cut without a diameter & \mock{[n]} & & \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\emph{Curvature, reasons over the nine segments}} \\
+    \quad Artery missing & \mock{[n]} & & \\
+    \quad Fewer than two profile points & \mock{[n]} & & \\
     \addlinespace
     \multicolumn{4}{@{}l}{\emph{Curvature}} \\
     \quad Proximal LAD & 85 & \mock{[n]} & \mock{[n]} \\
@@ -39,6 +56,14 @@ In the distal RCA they did so more often (\mock{[\%]} against \mock{[\%]}).
     \quad Proximal RCA & 39 & \mock{[n]} & \mock{[n]} \\
     \quad Mid RCA & 25 & \mock{[n]} & \mock{[n]} \\
     \quad Distal RCA & 44 & \mock{[n]} & \mock{[n]} \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\emph{Curvature profile}} \\
+    \quad Proximal LAD & \mock{[n]} & \mock{[n]} & \mock{[n]} \\
+    \qquad Curvature missing & \mock{[n]} & & \\
+    \qquad Under 10\,mm or fewer than five profile points & \mock{[n]} & & \\
+    \quad Mid LAD & \mock{[n]} & \mock{[n]} & \mock{[n]} \\
+    \qquad Curvature missing & \mock{[n]} & & \\
+    \qquad Under 10\,mm or fewer than five profile points & \mock{[n]} & & \\
     \bottomrule
   \end{tabular}
 \end{table}

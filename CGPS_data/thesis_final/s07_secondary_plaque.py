@@ -1,15 +1,18 @@
-"""Participants with Plaque at Baseline (sec:method-secondary): the exploratory baseline comparisons (the refit of sec:method-secondary is s06_association_prediction.py models --rows-plaque, 2026-12-07).
+"""Secondary Analyses (sec:method-secondary): severity and the cross-sectional comparison (2026-12-10), and the exploratory baseline comparisons.
 
     python CGPS_data/thesis_final/s07_secondary_plaque.py <command> [options]   # see <command> --help
     python CGPS_data/thesis_final/s07_secondary_plaque.py --check               # every check of this section, no data
 
-Commands (each was a script of its own until 2026-12-06; its docstring is DOC_<COMMAND> below):
-  baseline               Does the baseline geometry differ between plaque-free participants and those with obstructive plaque at baseline?
-  interval               Where along each segment does the first FPCA component differ between plaque-free participants and those with plaque
+Commands (baseline and interval were scripts of their own until 2026-12-06; each docstring is DOC_<COMMAND> below):
+  severity               Do the angle, |a| and curvature go with the severity of the plaque that develops? (proportional odds)
+  cross                  The geometry and plaque in the same baseline scan, beside the longitudinal main models
+  baseline               Exploratory: does the baseline geometry differ between plaque-free participants and those with obstructive plaque at baseline?
+  interval               Exploratory: where along each segment does the first FPCA component differ between plaque-free participants and those with plaque
 
-Shared functions are in helpers.py.
+The file keeps its name. Until 2026-12-10 sec:method-secondary was the refit of the main models in participants with
+plaque at baseline (s06 --rows-plaque, removed); the user replaced it with severity and cross. Shared functions are
+in helpers.py.
 """
-
 
 import argparse
 import os
@@ -1324,12 +1327,444 @@ def main_interval():
 # ====================================================================================================
 # command line
 # ====================================================================================================
+# severity and cross: the two secondary analyses of sec:method-secondary (2026-12-10)
+# ====================================================================================================
+
+DOC_SEVERITY = """Severity (sec:method-secondary): do the angle, |a| and curvature go with the severity of the plaque that develops?
+
+    python CGPS_data/thesis_final/s07_secondary_plaque.py severity [--ct-rows DIR] [--nodes 30] [--out MD]
+    python CGPS_data/thesis_final/s07_secondary_plaque.py severity --check   # simulated data, needs no data
+
+Written 2026-12-10 (user: "a secondary test ... that looks at severity, does the angle, assymetry and curvature go
+with severity of plaque (the proportional model)"; 4 grades, proportional odds and its LR test). Decided after the
+corrected outcome had been seen (the any-plaque and obstructive runs of s06, and the post hoc ordinal fit of
+bifurcation_questions.py), so it is secondary, not prespecified.
+
+Rows: those of the main models (s04 cohort rows, helpers.cohort, s06.analysis_rows): the plaque-free cohort, the same
+participants and segment rows. The grade at FU: none (0) < minimal (1) < mild (2) < moderate or worse (3).
+  Bifurcation   the worst grade of the pLAD and pLCx (both graded, as bif_y). Cumulative logit model
+                P(grade >= k) = expit(alpha_k + x'beta), k = 1, 2, 3 (helpers.fit_ordinal), x = the covariates of
+                the bifurcation model (s06.bif_design; the cut points take the intercept). LR test of angle + |a|
+                against the risk factors, q = 2; one OR per SD each.
+  Curvature     the grade of each of the nine segments, the same model with a person random intercept
+                (helpers.fit_ordinal_glmm, Gauss-Hermite, --nodes), x = the curvature model's covariates (s06.curv_design;
+                the first segment intercept dropped, the cut points take it). LR test q = 1, OR per SD conditional on
+                the random intercept.
+  Proportional odds   the partial proportional odds model gives the geometry its own slope at each cut point (OR at
+                minimal or worse, mild or worse, moderate or worse); LR test of proportional odds against the
+                proportional odds model, q = 4 (bifurcation) and q = 2 (curvature): the likelihood ratio form of
+                Brant's test, for the geometry terms only.
+An OR above 1 means a higher grade per SD. Fitted only when every grade holds at least MIN_CELL rows. Writes
+severity.md and severity.pdf/png (ORs per cut point beside the proportional odds OR) in results/: aggregates only.
+"""
+
+LEVELS = ("none", "minimal", "mild", "moderate or worse")
+CUT_LABELS = {1: "minimal or worse", 2: "mild or worse", 3: "moderate or worse"}
+SEV_TERMS = {"bifurcation": ("angle (per SD)", "|a| (per SD)"), "curvature": ("curvature (per SD)",)}
+
+
+def severity_rows(bl, fu, ct_rows):
+    """(curvature segment rows with grade, person table P, bifurcation participants with grade) of the main models."""
+    import s06_association_prediction as s06
+    have, F = helpers.load_rows(Path(ct_rows))
+    _, P, S = helpers.cohort(bl, fu, have, F)
+    C, B, _ = s06.analysis_rows(P, S)
+    R = helpers.ranks(fu.reindex(P.index), helpers.SEGS).clip(upper=helpers.MODERATE)
+    C = C.assign(grade=[R.at[i, s] for i, s in zip(C["id"], C["seg"])])
+    B = B.assign(grade=R.loc[B.index, list(helpers.BIF_SEGS)].max(axis=1))
+    return C.dropna(subset=["grade"]).reset_index(drop=True), P, B.dropna(subset=["grade"])
+
+
+def fit_severity(X, names, g, terms, ids=None, nodes=30):
+    """Proportional odds (base and extended) and partial proportional odds fits of one model: counts per grade, the
+    geometry ORs, and the two LR tests. X holds the extended covariates without an intercept column."""
+    g = np.asarray(g, int)
+    out = {"counts": [int((g == v).sum()) for v in range(len(LEVELS))]}
+    if min(out["counts"]) < MIN_CELL:
+        return out
+    cols = [names.index(t) for t in terms]
+    base = [j for j in range(len(names)) if j not in cols]
+    fit = ((lambda X_, free=(): helpers.fit_ordinal(X_, g, free)) if ids is None else
+           (lambda X_, free=(): helpers.fit_ordinal_glmm(X_, g, ids, nodes, free)))
+    f0, f1 = fit(X[:, base]), fit(X)
+    fp = fit(X, free=cols)
+    out["po"] = {t: helpers.slope(f1, j, 1) for t, j in zip(terms, cols)}
+    out["cuts"] = {t: {k: helpers.slope(fp, j, k) for k in CUT_LABELS} for t, j in zip(terms, cols)}
+    out["test po"] = (*helpers.lr_test(f0, f1, len(cols)), len(cols))
+    out["test partial"] = (*helpers.lr_test(f1, fp, 2 * len(cols)), 2 * len(cols))
+    out["ok"] = bool(f1["ok"] and fp["ok"])
+    if ids is not None:
+        out["sigma"] = f1["sigma"]
+    return out
+
+
+def run_severity(C, P, B, nodes=30):
+    import s06_association_prediction as s06
+    res = {}
+    X, names = s06.bif_design(B, "extended")
+    k = names.index("intercept")
+    res["bifurcation"] = fit_severity(np.delete(X, k, axis=1), names[:k] + names[k + 1:], B["grade"],
+                                      SEV_TERMS["bifurcation"])
+    res["bifurcation"]["n"] = len(B)
+    X, names = s06.curv_design(C, P, "extended")
+    X, names = X[:, 1:], names[1:]  # the first segment intercept: the cut points take it
+    res["curvature"] = fit_severity(X, names, C["grade"], SEV_TERMS["curvature"], C["id"].to_numpy(), nodes)
+    res["curvature"]["n"] = int(C["id"].nunique())
+    return res
+
+
+def report_severity(res, script=None):
+    from helpers import count, or_ci
+    import hashlib
+    code = hashlib.sha256(Path(script).read_bytes()).hexdigest()[:12] if script else "-"
+    L = ["# Severity: geometry and the grade of plaque at follow-up (sec:method-secondary)\n",
+         f"Aggregates only; counts 1-4 shown as <{MIN_CELL}. Script sha256 {code}. Plaque-free cohort, rows of the "
+         "main models. Cumulative logit, OR per SD > 1: a higher grade. Bifurcation: worst grade of the pLAD and pLCx, "
+         "one row per participant. Curvature: grade per segment, person random intercept (OR conditional on it).\n",
+         "## Rows per grade\n"]
+    L += helpers.md_table(["model", "participants", *LEVELS],
+                          [(m, count(r["n"]), *(count(c) for c in r["counts"])) for m, r in res.items()])
+    rows, tests = [], []
+    for m, r in res.items():
+        if "po" not in r:
+            rows.append((m, "not fitted (a grade below MIN_CELL)", "", "", "", ""))
+            continue
+        for t, (b, se) in r["po"].items():
+            rows.append((m, t, or_ci(b, se), *(or_ci(*r["cuts"][t][k]) for k in CUT_LABELS)))
+        for key, nm in (("test po", "geometry, proportional odds vs risk factors"),
+                        ("test partial", "proportional odds of the geometry (partial vs proportional)")):
+            lr, p, q = r[key]
+            tests.append((m, nm, f"{lr:.2f}", q, helpers.fmt_p(p)))
+        if not r["ok"]:
+            tests.append((m, "warning: a fit did not converge or its cumulative probabilities cross", "", "", ""))
+    L += ["## Odds ratios per SD (Wald 95% CI)\n",
+          "Proportional odds: one OR over all cut points. Partial proportional odds: the OR at each cut point.\n"]
+    L += helpers.md_table(["model", "term", "proportional odds", *(f"at {v}" for v in CUT_LABELS.values())], rows)
+    L += ["## Likelihood ratio tests\n"]
+    L += helpers.md_table(["model", "test", "LR", "q", "p"], tests)
+    if "sigma" in res["curvature"]:
+        L += [f"Curvature model: SD of the person random intercept {res['curvature']['sigma']:.2f}.\n"]
+    return "\n".join(L)
+
+
+def plot_severity(res, folder):
+    """ORs per SD at each cut point (partial proportional odds) beside the proportional odds OR, one panel per term."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    terms = [(m, t) for m, r in res.items() if "po" in r for t in r["po"]]
+    if not terms:
+        return []
+    fig, axes = plt.subplots(1, len(terms), figsize=(2.1 * len(terms), 2.4), sharey=True, constrained_layout=True)
+    axes = np.atleast_1d(axes)
+    for ax, (m, t) in zip(axes, terms):
+        r = res[m]
+        est = [r["po"][t]] + [r["cuts"][t][k] for k in CUT_LABELS]
+        b, se = map(np.array, zip(*est))
+        x = np.arange(len(est))
+        ax.errorbar(x, np.exp(b), yerr=[np.exp(b) - np.exp(b - 1.96 * se), np.exp(b + 1.96 * se) - np.exp(b)],
+                    fmt="o", ms=4, lw=1.1, capsize=0, color=SERIES[0])
+        ax.axhline(1, color=INK2, lw=0.8)
+        ax.set_yscale("log")
+        ax.set_xticks(x)
+        ax.set_xticklabels(["PO", r"$\geq$ minimal", r"$\geq$ mild", r"$\geq$ moderate"], fontsize=7, rotation=30)
+        ax.set_title(t.replace("|a|", "$|a|$").replace(" (per SD)", ""), fontsize=8.5, color=INK)
+        helpers.style(ax)
+    axes[0].set_ylabel("Odds ratio per SD (95% CI)", fontsize=8, color=INK2)
+    files = [Path(folder) / f"severity.{ext}" for ext in ("pdf", "png")]
+    for f in files:
+        fig.savefig(f, dpi=200)
+    plt.close(fig)
+    return files
+
+
+def _simulated_grades(rng, X, slopes, cuts=(-0.5, -1.5, -2.5), b=None):
+    """Grades 0..3 from a cumulative logit with slope vectors per cut point (rows of slopes) and an optional random
+    intercept per row b."""
+    from scipy.special import expit as _expit
+    eta = X @ np.asarray(slopes).T + np.asarray(cuts)[None, :] + (0 if b is None else b[:, None])
+    S = np.sort(_expit(eta), axis=1)[:, ::-1]  # keep P(grade >= k) decreasing in k
+    return (rng.random(len(X))[:, None] < S).sum(1)
+
+
+def check_severity():
+    rng = np.random.default_rng(0)
+    # bifurcation-sized GLM: proportional odds recovered, the PO test keeps its size and rejects changing slopes
+    rej = 0
+    for _ in range(40):
+        X = rng.normal(size=(1200, 3))
+        g = _simulated_grades(rng, X, [[0.4, -0.3, 0.2]] * 3)
+        r = fit_severity(X, ["angle (per SD)", "|a| (per SD)", "x"], g, SEV_TERMS["bifurcation"])
+        rej += r["test partial"][1] < 0.05
+    assert rej <= 6, rej  # nominal 2 of 40
+    assert abs(r["po"]["angle (per SD)"][0] - 0.4) < 0.2 and r["test po"][1] < 1e-6
+    X = rng.normal(size=(3000, 3))
+    g = _simulated_grades(rng, X, [[0.8, -0.3, 0.2], [0.4, -0.3, 0.2], [0.0, -0.3, 0.2]])
+    r = fit_severity(X, ["angle (per SD)", "|a| (per SD)", "x"], g, SEV_TERMS["bifurcation"])
+    a = r["cuts"]["angle (per SD)"]
+    assert r["test partial"][1] < 1e-3 and a[1][0] > a[2][0] > a[3][0], a
+    # curvature-sized GLMM: recovery and the analytic gradient
+    m, J = 700, 9
+    ids = np.repeat(np.arange(m), J)
+    X = np.column_stack([rng.normal(size=m * J), rng.normal(size=m)[ids]])
+    g = _simulated_grades(rng, X, [[0.5, 0.3]] * 3, b=rng.normal(0, 1.0, m)[ids])
+    r = fit_severity(X, ["curvature (per SD)", "age"], g, SEV_TERMS["curvature"], ids, nodes=15)
+    assert abs(r["po"]["curvature (per SD)"][0] - 0.5) < 0.12 and abs(r["sigma"] - 1.0) < 0.25, r
+    from scipy.optimize import check_grad as _cg
+    f = helpers.fit_ordinal_glmm(X, g, ids, 15, free=[0])
+    err = _cg(lambda t: helpers._ordinal_glmm_nll(t, *f["args"])[0], lambda t: helpers._ordinal_glmm_nll(t, *f["args"])[1],
+              f["theta_full"] + 0.05)
+    assert err < 1e-2 * np.sqrt(len(f["theta_full"])), err
+    res = {"bifurcation": r | {"n": 10}, "curvature": r | {"n": m}}
+    res["bifurcation"] = fit_severity(X[:, :1].copy(), ["angle (per SD)"], g, ("angle (per SD)",)) | {"n": len(g)}
+    res["bifurcation"]["counts"][0] = 3  # a hidden count
+    text = report_severity(res)
+    for s in ("## Rows per grade", "| curvature | curvature (per SD) |", "proportional odds of the geometry", "<5"):
+        assert s in text, s
+    with tempfile.TemporaryDirectory() as d:
+        assert all(f.stat().st_size > 0 for f in plot_severity(res, d))
+    print(f"severity: PO test rejections under PO {rej}/40; all checks passed")
+
+
+def main_severity():
+    ap = argparse.ArgumentParser(description=DOC_SEVERITY, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="simulated checks, no data")
+    ap.add_argument("--ct-rows", default=None, help="folder of the s04 cohort rows (cohort_tables --rows)")
+    ap.add_argument("--nodes", type=int, default=30)
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "severity.md"))
+    args = ap.parse_args()
+    if args.check:
+        check_severity()
+        return
+    from helpers import OUT_DIR
+    bl, fu = helpers.cohort_sheets()
+    C, P, B = severity_rows(bl, fu, args.ct_rows or Path(OUT_DIR) / "cohort_tables")
+    res = run_severity(C, P, B, args.nodes)
+    text = report_severity(res, __file__)
+    Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    print("figures:", ", ".join(str(f) for f in plot_severity(res, Path(args.out).parent)))
+
+
+DOC_CROSS = """Cross-sectional comparison (sec:method-secondary): the geometry and plaque in the same baseline scan, the design
+most of the literature uses, beside the longitudinal main models.
+
+    python CGPS_data/thesis_final/s07_secondary_plaque.py cross [--rows DIR] [--ct-rows DIR] [--workers 8] [--limit N]
+                                                           [--from-rows] [--nodes 30] [--out MD]
+    python CGPS_data/thesis_final/s07_secondary_plaque.py cross --check   # simulated data, needs no data
+
+Written 2026-12-10 (user: "my secondary analysis will be to test cross [sectional] ... the test that the literature
+most do, to see any implications of where the plaque remodelling skew the result"); replaces the refit in the
+plaque-at-baseline cohort. Decided after the corrected outcome had been seen (curvature_questions.py and
+bifurcation_questions.py had fitted cross-sectional settings), so it is secondary, not prespecified.
+
+Rows: every BL scan plaque-free or with plaque (minimal or worse) in at least one of the nine segments, with BL tracer
+files and the six risk factors (helpers.groups, rank 1). Features of every such participant (feature_rows: the saved
+s04 rows where they exist, the rest computed; saved in --rows as cross_features.csv, reused with --from-rows).
+  Curvature     segment rows, y = the segment graded minimal or worse in the same BL scan (an ungraded segment of a
+                scan with plaque is left out; every segment of a plaque-free scan is 0). The curvature model of s06
+                without log follow-up: GLMM, person random intercept, LR test q = 1, OR per SD within segment.
+  Bifurcation   one row per participant, y = pLAD or pLCx minimal or worse in the same BL scan (both graded; 0 for a
+                plaque-free scan). The bifurcation model of s06 without log follow-up: LR test q = 2, ORs per SD.
+Standardisation over the cross-sectional rows. The longitudinal models (s06, any plaque at FU, plaque-free cohort,
+the s04 rows) are refitted here so that the report and the forest plot hold both designs side by side. Caveat: in the
+cross-sectional rows the geometry is measured on the scan that holds the plaque, so plaque and its remodelling can
+have changed the lumen and centerline that were measured. Writes cross_sectional.md and cross_sectional.pdf/png.
+"""
+
+CROSS_TITLES = {"long": "Longitudinal: plaque-free at baseline, plaque at follow-up",
+                "cross": "Cross-sectional: plaque in the baseline scan"}
+
+
+def _drop_followup(X, names):
+    k = names.index("log follow-up")
+    return np.delete(X, k, axis=1), names[:k] + names[k + 1:]
+
+
+def cross_rows(bl, have, FA):
+    """(person table P, curvature segment rows C sorted by participant, bifurcation participants B) of the
+    cross-sectional analysis; years = NaN (no follow-up term)."""
+    _, D = helpers.groups(bl, have, 1, "plaque")
+    F = FA.assign(id=FA["id"].astype(str)).drop_duplicates("id").set_index("id")
+    P = D[list(helpers.RISK)].assign(years=np.nan)
+    R = helpers.ranks(bl.loc[D.index], helpers.SEGS)
+    clean = D["clean"] == 1
+    rows = []
+    for s in helpers.SEGS:
+        y = (R[s] >= 1).astype(float).where(R[s].notna())
+        y[clean] = 0.0
+        T = F[f"T_{s}"].reindex(D.index) if f"T_{s}" in F else pd.Series(np.nan, index=D.index)
+        rows.append(pd.DataFrame({"id": D.index.astype(str), "seg": s, "T": T.to_numpy(float), "y": y.to_numpy(float)}))
+    C = pd.concat(rows, ignore_index=True).dropna(subset=["T", "y"])
+    order = {s: i for i, s in enumerate(helpers.SEGS)}
+    C = C.sort_values(["id", "seg"], key=lambda c: c.map(order) if c.name == "seg" else c,
+                      kind="stable").reset_index(drop=True)
+    Rb = R[list(helpers.BIF_SEGS)]
+    yb = (Rb >= 1).any(axis=1).astype(float).where(Rb.notna().all(axis=1))
+    yb[clean] = 0.0
+    cols = [c for c in ("angle", "asym") if c in F]
+    B = P.assign(bif_y=yb).join(F[cols], how="inner").dropna(subset=["angle", "asym", "bif_y"])
+    return P, C, B
+
+
+def fit_design(C, P, B, followup, nodes=30):
+    """{"fits": {"main bifurcation": {base, extended}, "main curvature": {base, extended}}, "tests", "n"} in the form
+    s06.geometry_estimates and s06.plot_forest read."""
+    import s06_association_prediction as s06
+    out = {"fits": {}, "tests": {}, "n": {}}
+    yb = B["bif_y"].to_numpy(float)
+    out["n"]["bifurcation"] = (len(B), int(yb.sum()))
+    if s06.enough(yb):
+        fits = {}
+        for m in ("base", "extended"):
+            X, names = s06.bif_design(B, m)
+            X, names = (X, names) if followup else _drop_followup(X, names)
+            fits[m] = helpers.fit_glm(X, yb) | {"names": names}
+        out["fits"]["main bifurcation"] = fits
+        out["tests"]["main bifurcation"] = (*helpers.lr_test(fits["base"], fits["extended"], 2), 2)
+    yc, ids = C["y"].to_numpy(float), C["id"].to_numpy()
+    out["n"]["curvature"] = (int(C["id"].nunique()), len(C), int(yc.sum()))
+    if s06.enough(yc):
+        fits = {}
+        for m in ("base", "extended"):
+            X, names = s06.curv_design(C, P, m)
+            X, names = (X, names) if followup else _drop_followup(X, names)
+            fits[m] = s06.fit_glmm(X, yc, ids, nodes) | {"names": names}
+        out["fits"]["main curvature"] = fits
+        out["tests"]["main curvature"] = (*helpers.lr_test(fits["base"], fits["extended"], 1), 1)
+    return out
+
+
+def report_cross(outs, script=None):
+    import hashlib
+    import s06_association_prediction as s06
+    from helpers import count
+    code = hashlib.sha256(Path(script).read_bytes()).hexdigest()[:12] if script else "-"
+    L = ["# Cross-sectional and longitudinal designs side by side (sec:method-secondary)\n",
+         f"Aggregates only; counts 1-4 shown as <{MIN_CELL}. Script sha256 {code}. Outcome any plaque (minimal or "
+         "worse): in the same BL scan (cross-sectional) or at FU in the plaque-free cohort (longitudinal, the main "
+         "models). Adjusted for the six risk factors; log follow-up in the longitudinal models only. Each design "
+         "standardised over its own rows. In the cross-sectional rows the geometry is measured on the scan that holds "
+         "the plaque.\n", "## Participants and events\n"]
+    rows = []
+    for w, o in outs.items():
+        nb, eb = o["n"]["bifurcation"]
+        nc, rc, ec = o["n"]["curvature"]
+        rows += [(CROSS_TITLES[w], "bifurcation", count(nb), count(nb), count(eb)),
+                 (CROSS_TITLES[w], "curvature", count(nc), count(rc), count(ec))]
+    L += helpers.md_table(["design", "model", "participants", "rows", "rows with plaque"], rows)
+    ors = {w: s06.geometry_ors(o) for w, o in outs.items()}
+    keys = list(dict.fromkeys(k for o in ors.values() for k in o))
+    L += ["## Odds ratios per SD (Wald 95% CI)\n"]
+    L += helpers.md_table(["model", "term", *(CROSS_TITLES[w] for w in outs)],
+                          [(m, t, *(ors[w].get((m, t), "not fitted") for w in outs)) for m, t in keys])
+    trow = []
+    for k in ("main bifurcation", "main curvature"):
+        cells = []
+        for o in outs.values():
+            t_ = o["tests"].get(k)
+            cells.append("not fitted" if t_ is None else f"LR {t_[0]:.2f}, q = {t_[2]}, p = {helpers.fmt_p(t_[1])}")
+        trow.append((k, *cells))
+    L += ["## Likelihood ratio tests (geometry against the risk factors)\n"]
+    L += helpers.md_table(["model", *(CROSS_TITLES[w] for w in outs)], trow)
+    return "\n".join(L)
+
+
+def _simulated_cross(rng, n=600):
+    """A tiny BL sheet (helpers.groups columns) and feature rows with a planted curvature and angle effect."""
+    from scipy.special import expit as _expit
+    ids = [str(i) for i in range(1, n + 1)]
+    bl = pd.DataFrame(index=pd.Index(ids, name="id"))
+    for k, c in helpers.RISK.items():
+        bl[c] = rng.integers(0, 2, n) if k in ("male", "smoking") else rng.normal(60, 8, n)
+    bl[helpers.RISK["smoking"]] = np.where(bl[helpers.RISK["smoking"]] == 1, "yes", "no")
+    F = pd.DataFrame({"id": ids, "angle": rng.normal(70, 20, n), "asym": rng.normal(0, 0.3, n)})
+    b = rng.normal(0, 0.8, n)
+    for s in helpers.SEGS:
+        F[f"T_{s}"] = rng.normal(0.05, 0.01, n)
+        p = _expit(-2 + 0.5 * (F[f"T_{s}"] - 0.05) / 0.01 + b
+                   + (0.4 * (F["angle"] - 70) / 20 if s in helpers.BIF_SEGS else 0))
+        bl[f"ct_cag_{s}_stenosis"] = np.where(rng.random(n) < p, "minimal", "none")
+    any_ = (bl[[f"ct_cag_{s}_stenosis" for s in helpers.SEGS]] != "none").any(axis=1)
+    bl["ct_cag_sis"] = any_.astype(int)
+    bl["ct_cag_sss"] = any_.astype(int)
+    return bl, F
+
+
+def check_cross():
+    rng = np.random.default_rng(0)
+    bl, F = _simulated_cross(rng)
+    P, C, B = cross_rows(bl, set(F["id"]), F)
+    assert P["years"].isna().all() and len(B) == len(P) == len(bl), (len(B), len(P))
+    assert C.groupby("id").size().max() == len(helpers.SEGS)
+    clean = set(bl.index[bl["ct_cag_sis"] == 0])
+    assert C.loc[C["id"].isin(clean), "y"].eq(0).all() and B.loc[B.index.isin(clean), "bif_y"].eq(0).all()
+    assert C.loc[~C["id"].isin(clean), "y"].sum() > 0
+    out = fit_design(C, P, B, followup=False, nodes=10)
+    import s06_association_prediction as s06
+    est = s06.geometry_estimates(out)
+    assert abs(est[("curvature", "curvature (per SD)")][0] - 0.5) < 0.2, est
+    assert est[("bifurcation", "angle (per SD)")][0] > 0.1, est
+    assert "log follow-up" not in out["fits"]["main curvature"]["extended"]["names"]
+    text = report_cross({"long": out, "cross": out})
+    for s in ("## Participants and events", CROSS_TITLES["cross"], "| curvature | curvature (per SD) |",
+              "| main curvature | LR"):
+        assert s in text, s
+    with tempfile.TemporaryDirectory() as d:
+        files = s06.plot_forest({CROSS_TITLES[w]: out for w in ("long", "cross")}, d, "cross_sectional", "t")
+        assert all(f.stat().st_size > 0 for f in files)
+    print("cross: all checks passed")
+
+
+def main_cross():
+    ap = argparse.ArgumentParser(description=DOC_CROSS, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="simulated checks, no data")
+    ap.add_argument("--rows", default=None, help="folder for the BL feature rows (individual data, server only)")
+    ap.add_argument("--ct-rows", default=None, help="folder of the s04 cohort rows (cohort_tables --rows)")
+    ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="parallel participants")
+    ap.add_argument("--limit", type=int, default=None, help="only the first N participants")
+    ap.add_argument("--from-rows", action="store_true", help="reuse the feature rows of an earlier run")
+    ap.add_argument("--nodes", type=int, default=30)
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "cross_sectional.md"))
+    args = ap.parse_args()
+    if args.check:
+        check_cross()
+        return
+    import s06_association_prediction as s06
+    from helpers import OUT_DIR
+    rows = Path(args.rows or Path(OUT_DIR) / "cross_sectional")
+    ct_rows = Path(args.ct_rows or Path(OUT_DIR) / "cohort_tables")
+    bl, fu = helpers.cohort_sheets()
+    have = helpers.tracer_ids()
+    _, D = helpers.groups(bl, have, 1, "plaque")
+    if args.from_rows:
+        FA = pd.read_csv(rows / "cross_features.csv", dtype={"id": str})
+    else:
+        rows.mkdir(parents=True, exist_ok=True)
+        FA = feature_rows(D, ct_rows, args.workers, args.limit)
+        FA.to_csv(rows / "cross_features.csv", index=False)
+    P, C, B = cross_rows(bl, have, FA)
+    have_l, F = helpers.load_rows(ct_rows)
+    _, PL, SL = helpers.cohort(bl, fu, have_l, F)
+    CL, BL_, _ = s06.analysis_rows(PL, SL)
+    outs = {"long": fit_design(CL, PL, BL_, followup=True, nodes=args.nodes),
+            "cross": fit_design(C, P, B, followup=False, nodes=args.nodes)}
+    text = report_cross(outs, __file__)
+    Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    files = s06.plot_forest({CROSS_TITLES[w]: o for w, o in outs.items()}, Path(args.out).parent, "cross_sectional",
+                            "Any plaque; adjusted for the six risk factors (and log follow-up, longitudinal)")
+    print("figures:", ", ".join(str(f) for f in files))
+
+
+# ====================================================================================================
 
 COMMANDS = {
     "baseline": main_baseline,
     "interval": main_interval,
+    "severity": main_severity,
+    "cross": main_cross,
 }
-CHECKS = ("baseline", "interval")  # the commands with a --check
+CHECKS = ("severity", "cross", "baseline", "interval")  # the commands with a --check
 
 
 def main():

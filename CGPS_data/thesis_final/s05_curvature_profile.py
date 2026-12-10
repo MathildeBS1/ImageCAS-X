@@ -2116,7 +2116,9 @@ minimum length before any outcome is linked.
 PROFILE_SEGS = ("plad", "mlad", "dlad")  # in this order: part 0, 1, 2 of helpers.segment_grids
 
 
-PROFILE_ARTERIES = ("LAD", "RCA")  # the arteries with profile grids; segments helpers.NAMES[artery], parts 0, 1, 2
+PROFILE_ARTERIES = ("LAD",)  # the arteries with profile grids; segments helpers.NAMES[artery], parts 0, 1, 2. The RCA
+# (2026-12-07) was dropped on 2026-12-10 (user: run_all.sh computes only what the thesis needs; profile_questions.py
+# makes its own RCA grids); lad_grids still takes artery="RCA".
 
 
 def lad_grids(lad, ids, artery="LAD"):
@@ -2254,6 +2256,9 @@ figure shows single participants).
 Moved here from figures_exploratory.py (extremes) on 2026-12-07 (user: show with two arteries what each component
 describes; Results sec:results-fpca-components and Appendix app:fpca-model; plan reactive-orbiting-dream). No
 outcome value is read.
+Also writes results/profile_extremes.md (2026-12-07, user): per component the two participants' score, share,
+average curvature beside the cohort mean and the t where the curve peaks (the figure titles, no ids), which run_all.sh
+adds to models_report.md.
 
 Curves and FPCA are those of the model (s06_association_prediction.py models --profiles): the pLAD and mLAD grids of
 s05 profiles (--profiles, profile_grids.csv), kept for the curvature-model rows of the segment (s06 analysis_rows and
@@ -2536,10 +2541,36 @@ def made_up(seed, bend):
 SEG_EXTREMES = {"plad": "proximal", "mlad": "mid", "dlad": "distal"}
 
 
-def extremes_figures(X, ids, seg, comps, geo_of, folder, sd=2.0, options=1):
+def extremes_reading(x, z, mu, V, comp):
+    """What the figure title of one participant states, and where the curve peaks: score z (per SD), the share of
+    the departure from mu that the component describes, own average curvature, and t of the largest curvature."""
+    d = x - x.mean() - mu
+    return {"score": z, "share": 100 * (d @ V[comp]) ** 2 / max(d @ d, 1e-300), "average": float(x.mean()),
+            "peak t": float(np.linspace(0, 1, len(x))[np.argmax(x)])}
+
+
+def extremes_report(readings):
+    """Markdown of the readings of every figure: the numbers the Results text reads off fig:results-fpca-plad, -mlad
+    and Appendix app:fpca-model, without ids."""
+    L = ["# Curvature profile components in two participants (s05 extremes)\n",
+         "Single participants: the values the figure titles show (score, share, average curvature beside the cohort "
+         "mean), plus where each curve peaks (t of its largest curvature, 0 = start of the segment, 1 = end). No ids. "
+         "Same data rules as the figures (CHECK with Kit before they leave the server).\n"]
+    for seg in dict.fromkeys(r["seg"] for r in readings):
+        L += [f"## {helpers.SEG_LABEL[seg]}\n"]
+        L += helpers.md_table(["component", "FVE, %", "participant", "score (SD)", "share of shape, %",
+                               "average curvature (degrees/mm)", "cohort mean", "peak at t"],
+                              [(r["comp"] + 1, f"{100 * r['fve']:.1f}", r["side"], f"{r['score']:+.2f}",
+                                f"{r['share']:.0f}", f"{r['average']:.2f}", f"{r['cohort']:.2f}", f"{r['peak t']:.2f}")
+                               for r in readings if r["seg"] == seg])
+    return "\n".join(L)
+
+
+def extremes_figures(X, ids, seg, comps, geo_of, folder, sd=2.0, options=1, readings=None):
     """The figures of one segment (plad, mlad, dlad): FPCA of its grid rows X (helpers.fpca, K = helpers.K); for each
     component in comps (0-based) the participants whose scores are closest to +sd and -sd. With options > 1, one
-    figure per option r (suffix _opt<r>) with the r-th closest to +sd and to -sd, to choose from."""
+    figure per option r (suffix _opt<r>) with the r-th closest to +sd and to -sd, to choose from. readings (a list):
+    the extremes_reading of each participant of option 1 is appended to it."""
     part = PARTS_EXTREMES[SEG_EXTREMES[seg]]
     mu, V, lam, fve, Z = helpers.fpca(X, helpers.K)
     Path(folder).mkdir(parents=True, exist_ok=True)
@@ -2554,6 +2585,9 @@ def extremes_figures(X, ids, seg, comps, geo_of, folder, sd=2.0, options=1):
         labels = [f"Component {comp + 1} score ${Z[r, comp]:+.1f}$ SD" for r in (hi, lo)]
         files += figure(views, [X[hi], X[lo]], [Z[hi, comp], Z[lo, comp]], (mu, V, lam), comp, labels, part, "LAD",
                         folder, stem, avg=float(X.mean()))
+        if readings is not None and opt == 1:
+            readings += [{"seg": seg, "comp": comp, "fve": fve[comp], "side": f"{'+' if r == hi else '-'}{sd:g} SD",
+                          "cohort": float(X.mean()), **extremes_reading(X[r], Z[r, comp], mu, V, comp)} for r in (hi, lo)]
     return files
 
 
@@ -2583,10 +2617,16 @@ def check_extremes():
     G = pd.DataFrame(rows)
     out = Path(tempfile.mkdtemp())
     files = []
+    readings = []
     for seg in SEG_EXTREMES:
         g = G[G["seg"] == seg]
         X = g[[f"g{j}" for j in range(helpers.GRID_N)]].to_numpy(float)
-        files += extremes_figures(X, list(g["id"]), seg, range(helpers.K), lambda pid: made[pid][0], out)
+        files += extremes_figures(X, list(g["id"]), seg, range(helpers.K), lambda pid: made[pid][0], out,
+                                  readings=readings)
+    assert len(readings) == len(SEG_EXTREMES) * 2 * helpers.K, len(readings)
+    first = [r for r in readings if r["seg"] == "plad" and r["comp"] == 0]
+    assert first[0]["score"] > 0 > first[1]["score"] and all(0 <= r["peak t"] <= 1 for r in readings)
+    assert "| 1 |" in extremes_report(readings) and not any("id" in r for r in readings), "no ids in the report"
     z = np.array([2.1, -1.9, 1.7, -2.4, 2.6, 0.0])
     assert choose_options(z, 2.0, 3) == [(0, 1), (2, 3), (4, 5)] and choose_options(z, 2.0, 1)[0] == choose(z)
     opts = extremes_figures(X, list(g["id"]), seg, (0,), lambda pid: made[pid][0], out, options=3)
@@ -2629,11 +2669,13 @@ def main_extremes():
         return cache[pid]
 
     comps = range(helpers.K) if args.component == "all" else (int(args.component) - 1,)
-    files = []
+    files, readings = [], []
     for seg in (SEG_EXTREMES if args.segment == "all" else (args.segment,)):
         R, X = profile_rows(curv, G, seg)
-        files += extremes_figures(X, list(R["id"]), seg, comps, geo_of, folder, args.sd, args.options)
-    print("written:", ", ".join(str(f) for f in files))
+        files += extremes_figures(X, list(R["id"]), seg, comps, geo_of, folder, args.sd, args.options, readings)
+    md = Path(__file__).resolve().parent / "results" / "profile_extremes.md"
+    md.write_text(extremes_report(readings), encoding="utf-8")
+    print("written:", ", ".join(str(f) for f in files), md)
 
 
 # ====================================================================================================

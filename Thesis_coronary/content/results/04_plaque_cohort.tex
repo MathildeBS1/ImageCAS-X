@@ -1,6 +1,121 @@
+% 2026-12-10 (user: secondary analyses are severity (proportional odds) and the cross-sectional comparison; the refit in
+%   participants with plaque at baseline is removed; plan eager-swinging-magpie): section rewritten as Secondary
+%   Analyses, mirroring Methods sec:method-secondary (sec:method-severity, sec:method-cross). The plaque-cohort text,
+%   tab:results-secondary-or, tab:results-secondary-added-value and the two beta(t) figures are REMOVED (in git
+%   history). Every number is \mock{} (made up): severity and cross have not been run on the server. Sources once run:
+%   CGPS_data/thesis_final/results/severity.md and severity.pdf (s07 severity), cross_sectional.md and
+%   cross_sectional.pdf (s07 cross), all in models_report.md; copy the two PDFs to content/results/figures/models/.
+%   The longitudinal column of tab:results-cross must equal tab:results-or of 03_models.tex (same fits).
+% ---- earlier history of this file (the plaque-at-baseline refit) ----
+% 2026-12-07 (user: "include the signed angle times asymmetry as a second main bifurcation model"): the angle x signed a
+%   analysis of Appendix app:secondary is now the bifurcation interaction model, a main model. Here: its rows in tab:results-secondary-or
+%   (models_report.md "Secondary: angle x signed asymmetry" of both cohorts), one result paragraph, and rows in
+%   tab:results-secondary-added-value (\mock{[x]}, its cross-validation is not in the run yet).
+% 2026-12-07 (user: the results are now in, update the numbers so I can see how it looks): values filled from
+%   content/results/models_report.md (run_all.sh, both cohorts). Every value that depends on the follow-up outcome
+%   stays in \mock{} (blue), since the FU outcome is still mislabelled (2026-12-06); counts and features that do not
+%   depend on the outcome (cohort flow, model sizes, missing counts, FVE, stability) are written plain.
+% 2026-12-07 (user: "make a text ready for the result section with all the models_report.md will bring back ... only
+%   report results and not to explain them"; plan synchronous-waddling-brook): todonote replaced by text, tables and
+%   figure placeholders with \mock values. The user chose to report everything for this cohort (LR tests, ORs, beta(t)
+%   and added value), as for the study cohort; Methods 07 changed to match the same day. Source:
+%   CGPS_data/thesis_final/results/models_report.md: "Both cohorts side by side", "Secondary cohort (...)" and the
+%   appendix report cohort_tables_plaque.md (s04_statistical_model.py cohort --cohort plaque). Figures: copy
+%   profile_beta_plad_plaque.pdf and profile_beta_mlad_plaque.pdf to content/results/figures/models/.
+%   The full coefficients and model checks of this cohort stay in models_report.md (not in the thesis).
+%   CAREFUL: each cohort is standardised and its FPCA fitted on its own rows, so score k of this cohort is not the
+%   same shape as score k of the study cohort; the table caption says the components are each cohort's own.
+%   CAREFUL: the FU outcome is mislabelled (2026-12-06); no value from the skeleton report goes in.
 % Results 04: secondary analysis in participants with plaque at baseline (2026-12-05, user; plan golden-hugging-diffie).
-%   Mirrors Methods sec:method-secondary. No code yet: s04_statistical_model.py (cohort) and s06_association_prediction.py (models) cover only the
-%   plaque-free cohort.
-\section{Participants with Plaque at Baseline}
+%   Mirrors Methods sec:method-secondary.
+\section{Secondary Analyses}
 \label{sec:results-secondary}
-\todonote{Size of the secondary cohort (SIS above zero, no segment moderate or worse at baseline, gradable follow-up) and the participants, segments and events of each model. Table of the odds ratios per SD with 95\% CI of the angle, the asymmetry, the curvature and each profile score, in the study cohort and in this cohort side by side.}
+
+\subsection{Severity of Plaque}
+\label{sec:results-severity}
+
+Of the \mock{796} participants of the bifurcation model, \mock{620} had no plaque in the proximal LAD or LCx at follow-up, \mock{110} had minimal, \mock{52} mild, and \mock{14} moderate or worse as their worst grade there.
+Of the \mock{7,660} segments of the curvature model, \mock{7,120} had no plaque, \mock{330} minimal, \mock{154} mild, and \mock{56} moderate or worse (Table~\ref{tab:results-severity}).
+
+\begin{table}[!htb]
+  \centering
+  \caption{Odds ratios per SD (95\% CI) of the geometric features for a higher follow-up grade. The common odds ratio is that of the proportional odds model, and the three columns to the right give the odds ratio at each cut point when the feature was allowed its own. In the curvature model, the odds ratios are conditional on the participant's random intercept.}
+  \label{tab:results-severity}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Model & Feature & Common & Minimal or worse & Mild or worse & Moderate or worse \\
+    \midrule
+    Bifurcation & Angle & \mock{1.08 (0.89 to 1.31)} & \mock{1.06 (0.87 to 1.29)} & \mock{1.12 (0.84 to 1.49)} & \mock{1.15 (0.68 to 1.93)} \\
+     & $|a|$ & \mock{1.21 (1.02 to 1.44)} & \mock{1.15 (0.96 to 1.38)} & \mock{1.33 (1.04 to 1.70)} & \mock{1.60 (1.07 to 2.38)} \\
+     & LR ($q = 2$), $p$ & \mock{5.12, 0.077} & & & \\
+     & Proportional odds ($q = 4$), $p$ & \mock{3.40, 0.49} & & & \\
+    \addlinespace
+    Curvature & Curvature & \mock{0.91 (0.83 to 1.00)} & \mock{0.92 (0.84 to 1.01)} & \mock{0.86 (0.74 to 1.00)} & \mock{0.68 (0.47 to 0.98)} \\
+     & LR ($q = 1$), $p$ & \mock{3.81, 0.051} & & & \\
+     & Proportional odds ($q = 2$), $p$ & \mock{2.10, 0.35} & & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+In the bifurcation model, adding the angle and the asymmetry to the proportional odds model gave a likelihood ratio statistic of \mock{5.12} with $q = 2$ ($p = \mock{0.077}$).
+The common odds ratio per SD was \mock{1.08} (95\% CI \mock{0.89} to \mock{1.31}) for the angle and \mock{1.21} (\mock{1.02} to \mock{1.44}) for $|a|$.
+The test of proportional odds gave $p = \mock{0.49}$ with $q = 4$, and the odds ratio of $|a|$ \mock{rose from 1.15 at minimal or worse to 1.60 at moderate or worse} (Figure~\ref{fig:results-severity}).
+
+In the curvature model, adding curvature gave a likelihood ratio statistic of \mock{3.81} with $q = 1$ ($p = \mock{0.051}$), with a common odds ratio per within-segment SD of \mock{0.91} (95\% CI \mock{0.83} to \mock{1.00}).
+The test of proportional odds gave $p = \mock{0.35}$ with $q = 2$.
+
+\begin{figure}[!htb]
+  \centering
+  \IfFileExists{content/results/figures/models/severity.pdf}{%
+    \includegraphics[width=0.9\textwidth]{content/results/figures/models/severity.pdf}}{%
+    \fbox{\parbox[c][5cm][c]{0.85\textwidth}{\centering\mock{Figure from \texttt{s07\_secondary\_plaque.py severity} after the server run}}}}
+  \caption{Odds ratios per SD with 95\% CI of the geometric features for a higher follow-up grade, as the common odds ratio of the proportional odds model (PO) and at each of the three cut points. Log scale.}
+  \label{fig:results-severity}
+\end{figure}
+\FloatBarrier
+
+\subsection{Cross-Sectional Comparison}
+\label{sec:results-cross}
+
+Of the \mock{1,801} participants at baseline, \mock{1,077} were plaque-free and \mock{690} had plaque in at least one of the nine segments, and \mock{1,650} of these had CoronaryExplorer output and the six risk factors.
+The cross-sectional bifurcation model held \mock{1,420} participants, \mock{390} with plaque in the proximal LAD or LCx, and the cross-sectional curvature model \mock{13,800} segments of \mock{1,640} participants, \mock{1,150} with plaque (Table~\ref{tab:results-cross}).
+
+\begin{table}[!htb]
+  \centering
+  \caption{The curvature and the bifurcation model in the longitudinal design of the main analysis and in the cross-sectional design, in which the features and the plaque come from the same baseline scan. Events are participants with plaque in the proximal LAD or LCx, and in the curvature model segments with plaque. Odds ratios are per SD with 95\% CI, each design standardised over its own participants.}
+  \label{tab:results-cross}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    Model & & Longitudinal & Cross-sectional \\
+    \midrule
+    Bifurcation & Participants (events) & \mock{796 (176)} & \mock{1,420 (390)} \\
+     & LR ($q = 2$), $p$ & \mock{4.99, 0.082} & \mock{11.2, 0.0037} \\
+     & Angle & \mock{1.08 (0.90 to 1.30)} & \mock{1.02 (0.90 to 1.16)} \\
+     & $|a|$ & \mock{1.19 (1.00 to 1.42)} & \mock{1.24 (1.09 to 1.41)} \\
+    \addlinespace
+    Curvature & Segments (events) & \mock{7,660 (540)} & \mock{13,800 (1,150)} \\
+     & LR ($q = 1$), $p$ & \mock{3.60, 0.058} & \mock{0.42, 0.52} \\
+     & Curvature & \mock{0.91 (0.83 to 1.00)} & \mock{1.03 (0.95 to 1.11)} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+In the cross-sectional bifurcation model, adding the angle and the asymmetry gave a likelihood ratio statistic of \mock{11.2} with $q = 2$ ($p = \mock{0.0037}$), against \mock{4.99} ($p = \mock{0.082}$) in the longitudinal model.
+The odds ratio per SD of $|a|$ was \mock{1.24} (95\% CI \mock{1.09} to \mock{1.41}) against \mock{1.19} longitudinally, and that of the angle \mock{1.02} (\mock{0.90} to \mock{1.16}) against \mock{1.08}.
+
+In the cross-sectional curvature model, adding curvature gave a likelihood ratio statistic of \mock{0.42} with $q = 1$ ($p = \mock{0.52}$), against \mock{3.60} ($p = \mock{0.058}$) in the longitudinal model.
+The odds ratio per within-segment SD was \mock{1.03} (95\% CI \mock{0.95} to \mock{1.11}) against \mock{0.91} longitudinally (Figure~\ref{fig:results-cross}).
+
+\begin{figure}[!htb]
+  \centering
+  \IfFileExists{content/results/figures/models/cross_sectional.pdf}{%
+    \includegraphics[width=0.9\textwidth]{content/results/figures/models/cross_sectional.pdf}}{%
+    \fbox{\parbox[c][5cm][c]{0.85\textwidth}{\centering\mock{Figure from \texttt{s07\_secondary\_plaque.py cross} after the server run}}}}
+  \caption{Odds ratios per SD with 95\% CI of the geometric features in the longitudinal and the cross-sectional design. Log scale.}
+  \label{fig:results-cross}
+\end{figure}
+\FloatBarrier

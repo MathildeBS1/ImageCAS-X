@@ -19,6 +19,11 @@
 %   Scores; the flat-mean sentence kept (wang p. 28). Full earlier text:
 %   outdated/thesis_retired/appendix/fpca_details_before_trim_2026-12-05.tex.
 % 2026-12-06: "the two components" -> "the $K$ components" (K = 3 since 2026-12-06).
+% 2026-12-07 (user, plan reactive-orbiting-dream): app:fpca-model ends with components 2 and 3 of the pLAD and mLAD in the
+%   two participants nearest +2 and -2 SD (fig:app-fpca-<seg>-pc<k>, s05_curvature_profile.py extremes; placeholder
+%   boxes until the server run). CHECK: single participants, data rules before copying off the server.
+% 2026-12-07 (user: only one curvature profile extreme plot): the four component 2 and 3 figures
+%   (fig:app-fpca-<seg>-pc<k>) and their pointer sentence removed; only fig:results-fpca-plad remains.
 % Notation: x_i(t), N, t and u in [0, 1], mu, Gamma, phi_k, lambda_k, xi_ik, K, alpha.
 
 \chapter{Details of Functional Principal Component Analysis}
@@ -77,3 +82,4 @@ This multiplier covers every weighted sum of the $K$ coefficients at once, so th
 A band that excludes zero at some position therefore implies that the Wald test of the $K$ scores rejects at 0.05.
 Holding the eigenfunctions fixed leaves out the uncertainty in their shapes, so the band is somewhat too narrow.
 
+\FloatBarrier

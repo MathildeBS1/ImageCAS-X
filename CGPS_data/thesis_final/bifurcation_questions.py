@@ -51,8 +51,7 @@ import pandas as pd
 import helpers
 import s06_association_prediction as s06
 from curvature_questions import OUTCOMES, QUESTIONS
-from helpers import BIF_SEGS, MODERATE
-from scipy.optimize import minimize
+from helpers import BIF_SEGS, MODERATE, fit_ordinal, slope
 from scipy.special import expit
 
 MODELS = {"extended": ("Bifurcation model", ["angle (per SD)", "|a| (per SD)"]),
@@ -122,56 +121,6 @@ def fit(B, followup):
     out["p extended"] = helpers.lr_test(fits["base"], fits["extended"], 2)[1]
     out["p signed"] = helpers.lr_test(fits["extended"], fits["signed"], 2)[1]
     return out
-
-
-def _ordinal_eta(theta, X, Z, K):
-    """n x K linear predictors of P(grade >= k): alpha_k + X beta, plus Z gamma_k at the cut points after the first."""
-    p = X.shape[1]
-    eta = theta[:K][None, :] + (X @ theta[K:K + p])[:, None]
-    if Z.shape[1]:
-        eta[:, 1:] += Z @ theta[K + p:].reshape(K - 1, Z.shape[1]).T
-    return eta
-
-
-def _ordinal_nll(theta, X, Z, g, K):
-    """Negative log-likelihood of the cumulative logit model and its gradient."""
-    S = expit(_ordinal_eta(theta, X, Z, K))
-    Sx = np.hstack([np.ones((len(g), 1)), S, np.zeros((len(g), 1))])  # Sx[:, c] = P(grade >= c)
-    i = np.arange(len(g))
-    P = np.maximum(Sx[i, g] - Sx[i, g + 1], 1e-300)
-    ks = np.arange(1, K + 1)
-    W = ((g[:, None] == ks).astype(float) - (g[:, None] + 1 == ks)) * S * (1 - S) / P[:, None]
-    grad = np.concatenate([W.sum(0), X.T @ W.sum(1), (W[:, 1:].T @ Z).ravel()])
-    return -float(np.log(P).sum()), -grad
-
-
-def fit_ordinal(X, g, free=()):
-    """Cumulative logit model P(grade >= k) = expit(alpha_k + X beta), k = 1..K, for integer grades 0..K (an OR > 1
-    means higher grades). free: column indices of X with their own slope at every cut point (partial proportional
-    odds), stored as the change from the first cut point. Wald covariance from the Hessian (central differences of
-    the gradient)."""
-    g = np.asarray(g, int)
-    K = int(g.max())
-    Z = X[:, list(free)]
-    cum = np.array([(g >= k).mean() for k in range(1, K + 1)])
-    x0 = np.concatenate([np.log(cum / (1 - cum)), np.zeros(X.shape[1] + (K - 1) * Z.shape[1])])
-    r = minimize(_ordinal_nll, x0, args=(X, Z, g, K), jac=True, method="BFGS", options={"gtol": 1e-8, "maxiter": 2000})
-    h = 1e-5
-    H = np.array([(_ordinal_nll(r.x + h * e, X, Z, g, K)[1] - _ordinal_nll(r.x - h * e, X, Z, g, K)[1]) / (2 * h)
-                  for e in np.eye(len(r.x))])
-    cov = np.linalg.pinv((H + H.T) / 2)
-    S = expit(_ordinal_eta(r.x, X, Z, K))
-    ok = bool(np.all(np.diff(S, axis=1) <= 1e-12))  # cumulative probabilities do not cross
-    return {"theta": r.x, "cov": cov, "ll": -r.fun, "K": K, "p": X.shape[1], "free": list(free), "ok": ok}
-
-
-def slope(f, j, k):
-    """(beta, SE) of column j at cut point k (1..K) of an ordinal fit."""
-    c = np.zeros(len(f["theta"]))
-    c[f["K"] + j] = 1.0
-    if j in f["free"] and k > 1:
-        c[f["K"] + f["p"] + (k - 2) * len(f["free"]) + f["free"].index(j)] = 1.0
-    return float(c @ f["theta"]), float(np.sqrt(max(c @ f["cov"] @ c, 0.0)))
 
 
 def fit_grades(B, followup):

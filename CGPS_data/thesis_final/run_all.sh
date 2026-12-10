@@ -1,83 +1,100 @@
 #!/usr/bin/env bash
-# Rerun the thesis_final pipeline on the server, in order, stopping at the first error.
+# Rerun everything the thesis reports, in order, stopping at the first error.
 #
 #   bash CGPS_data/thesis_final/run_all.sh
 #
-# Checks, both cohorts (rows, profiles), labels, figures, Medis, then the association models and cross-validation of
-# both cohorts, combined in results/models_report.md. Run from the repository root. Individual rows and figures go to
-# $R (server only); the .md reports go to CGPS_data/thesis_final/results/. Written 2026-12-07 (user: "do option 1",
-# one command instead of six), after the split() rule on the left labels made every count stale. Same day (user):
-# the models run by default, for the plaque-free cohort and the secondary cohort (plaque at baseline, no segment
-# moderate or worse), "use the current outcomes ... just for use of a skeleton": the FU outcome was found
-# mislabelled on 2026-12-06, so models_report.md is a skeleton, not results. Same day (user:
-# "add all variants to run all and the forrest plots"): the exploratory variants of s06 models (--adjust prevent,
-# --outcome mild, both) run after the main models, each with its report and forest plot (forest*.pdf/png in
-# $S/results/), and their reports are added to models_report.md.
+# Run from the repository root on the server. Each run writes to folders named by the date it starts:
+#   $S/results/<date>/   the .md reports and the aggregate figures (forest, severity, cross-sectional, beta(t),
+#                        profile extremes, Sankey) that may leave the server after the data rules are checked;
+#   $R/<date>/           the individual rows and the plots with one dot per participant (server only; the known-groups
+#                        and Medis plots are copied to the thesis by hand, user 2026-11-25).
+# Written 2026-12-07 (user: "do option 1", one command instead of six). 2026-12-10 (user: any plaque is the only
+# outcome; secondary analyses severity and cross-sectional; the plaque-at-baseline cohort and the s06 variants
+# removed). 2026-12-10 (user: "place the results in a new folder with todays date", "only computes what is needed for
+# the thesis, so no old experiments"): dated folders; s01 label_counts dropped (a probe); s03 Medis examples, known
+# groups and data_chapter outcome_counts (the segment Sankey of Results) added; s05 extremes only the figure of the
+# thesis (pLAD, component 1); s05 profiles the LAD only; s06 without the interaction, LM length and LM + D1 models.
+# What each step feeds is named in its step line.
 
 set -euo pipefail
 
-R=/home/s254124/thesis/data_exploration/results
+DATE=$(date +%F)
 S=CGPS_data/thesis_final
+D=$S/results/$DATE                                    # reports and aggregate figures
+R=/home/s254124/thesis/data_exploration/results/$DATE  # individual rows (server only)
+mkdir -p "$D" "$R"
 
 step() { echo; echo "== $*"; }
 
 step "checks (no data)"
 python $S/s01_extraction.py --check
-python $S/s05_curvature_profile.py --check
+python $S/s02_features.py --check
+python $S/s03_reliability.py --check
 python $S/s04_statistical_model.py --check
+python $S/s05_curvature_profile.py --check
 python $S/s06_association_prediction.py --check
+python $S/s07_secondary_plaque.py severity --check
+python $S/s07_secondary_plaque.py cross --check
+python $S/data_chapter.py outcome_counts --check
 
-step "s04 cohort: feature rows and cohort tables (slow)"
-python $S/s04_statistical_model.py cohort --workers 8 --rows $R/cohort_tables
+step "s04 cohort: feature rows and the cohort tables (Results sec:results-cohort, sec:results-missing; slow)"
+python $S/s04_statistical_model.py cohort --workers 8 --rows $R/cohort_tables --out $D/cohort_tables.md
 
-step "s01 label_counts"
-python $S/s01_extraction.py label_counts --ct-rows $R/cohort_tables
+step "outcome_counts: who developed plaque and where, segment Sankey (Results sec:results-location)"
+python $S/data_chapter.py outcome_counts --ct-rows $R/cohort_tables --out $D/outcome_counts.md --figures $D \
+    --rows $R/outcome_counts_rows
 
-step "s05 profiles: pLAD, mLAD and dLAD curves and their lengths"
-python $S/s05_curvature_profile.py profiles --rows $R/profile_grids --ct-rows $R/cohort_tables
+step "s05 profiles: pLAD and mLAD curves (sec:method-fpca)"
+python $S/s05_curvature_profile.py profiles --rows $R/profile_grids --ct-rows $R/cohort_tables --out $D/profile_grids.md
 
-step "s05 extremes: nine figures (ids printed here only)"
-python $S/s05_curvature_profile.py extremes --rows $R/cohort_tables --profiles $R/profile_grids
+step "s05 extremes: pLAD component 1 near +2 and -2 SD (fig:results-fpca-plad; ids printed here only)"
+python $S/s05_curvature_profile.py extremes --rows $R/cohort_tables --profiles $R/profile_grids \
+    --segment plad --component 1 --out $D/profile_extremes
 
-step "s03 medis: CoronaryExplorer against Medis"
-python $S/s03_reliability.py medis --rows $R/medis_compare
+step "s03 medis: CoronaryExplorer against Medis, Bland-Altman plots (tab:results-medis, fig:results-medis-ba)"
+python $S/s03_reliability.py medis --rows $R/medis_compare --out $D/medis_compare.md
 
-step "s04 cohort, secondary cohort (plaque at baseline, no segment moderate or worse; slow)"
-python $S/s04_statistical_model.py cohort --cohort plaque --workers 8 --rows $R/cohort_tables_plaque
+step "s03 examples: largest difference and closest agreement per feature (app:medis-examples)"
+python $S/s03_reliability.py curvature_view --examples --rows $R/medis_compare
+python $S/s03_reliability.py bifurcation_view --examples --rows $R/medis_compare
+python $S/s03_reliability.py asymmetry_view --examples --rows $R/medis_compare
+python $S/s03_reliability.py medis_figures --rows $R/medis_compare
 
-step "s05 profiles, secondary cohort"
-python $S/s05_curvature_profile.py profiles --cohort plaque --rows $R/profile_grids_plaque \
-    --ct-rows $R/cohort_tables_plaque
+step "s03 known groups: curvature by hypertension, asymmetry by dominance (sec:results-known-groups)"
+python $S/s03_reliability.py hypertension --rows $R/hypertension_curvature --out $D/hypertension_curvature.md
+python $S/s03_reliability.py dominance --cohort clean --workers 8 --rows $R/dominance_check --out $D/dominance_check.md
 
-step "s06 models: association models and cross-validation of both cohorts (reads the outcome)"
-python $S/s06_association_prediction.py models --rows $R/cohort_tables --profiles $R/profile_grids \
-    --rows-plaque $R/cohort_tables_plaque --profiles-plaque $R/profile_grids_plaque --folds 10 --repeats 50
+step "s06 models: the main models, Appendix analyses and cross-validation (reads the outcome)"
+python $S/s06_association_prediction.py models --rows $R/cohort_tables --profiles $R/profile_grids --folds 10 \
+    --repeats 50 --out $D/association_models.md
 
-for v in "--adjust prevent" "--outcome mild" "--adjust prevent --outcome mild"; do
-    step "s06 models, exploratory variant $v (both cohorts; own report and forest plot)"
-    python $S/s06_association_prediction.py models --rows $R/cohort_tables --profiles $R/profile_grids \
-        --rows-plaque $R/cohort_tables_plaque --profiles-plaque $R/profile_grids_plaque --folds 10 --repeats 50 $v
-done
+step "s07 severity: proportional odds on the FU grade (sec:method-severity; reads the outcome)"
+python $S/s07_secondary_plaque.py severity --ct-rows $R/cohort_tables --out $D/severity.md
 
-step "models_report.md: the models of both cohorts, the exploratory variants, then the two cohort reports"
+step "s07 cross: cross-sectional beside longitudinal (sec:method-cross; BL features of every scan; slow)"
+python $S/s07_secondary_plaque.py cross --workers 8 --rows $R/cross_sectional --ct-rows $R/cohort_tables \
+    --out $D/cross_sectional.md
+
+step "models_report.md: every report of this run in one file"
 {
-    echo "<!-- run_all.sh, $(date +%F). Skeleton: the FU outcome is mislabelled (2026-12-06). -->"
+    echo "<!-- run_all.sh, $DATE. Outcome: any plaque (minimal or worse). -->"
     echo
-    cat $S/results/association_models.md
+    cat $D/association_models.md
     echo
-    echo "Forest plots of the geometry ORs: forest.pdf (main), forest_prevent.pdf, forest_mild.pdf, forest_prevent_mild.pdf."
-    echo
-    for f in prevent mild prevent_mild; do
-        echo "# Exploratory variant: $f"
+    echo "Forest plots: forest.pdf (main models), cross_sectional.pdf; severity.pdf."
+    for f in severity cross_sectional outcome_counts medis_compare hypertension_curvature dominance_check \
+             profile_grids cohort_tables; do
         echo
-        sed 's/^#/##/' $S/results/association_models_$f.md
-        echo
+        sed 's/^#/##/' $D/$f.md
     done
-    echo "# Appendix: the two cohorts"
-    echo
-    sed 's/^#/##/' $S/results/cohort_tables.md
-    echo
-    sed 's/^#/##/' $S/results/cohort_tables_plaque.md
-} > $S/results/models_report.md
+} > $D/models_report.md
 
-step "done; reports in $S/results/, rows and figures in $R/"
+step "done"
+echo "Reports and aggregate figures: $D/"
+echo "Rows and per-participant plots (server only): $R/"
+echo "Thesis figures to copy after the data rules are checked:"
+echo "  $D/forest.pdf, profile_beta_plad.pdf, profile_beta_mlad.pdf, severity.pdf, cross_sectional.pdf -> results/figures/models/"
+echo "  $D/segment_sankey_plaque_free.pdf -> results/figures/cohort/"
+echo "  $D/profile_extremes/ (pLAD component 1) -> results/figures/fpca/"
+echo "  $R/medis_compare/bland_altman_*.png, examples_*.png, $R/hypertension_curvature/*.png,"
+echo "  $R/dominance_check/dominance_scatter_clean.png -> results/figures/reliability/"

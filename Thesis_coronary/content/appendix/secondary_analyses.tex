@@ -1,3 +1,16 @@
+% 2026-12-07 (user: "include the signed angle times asymmetry as a second main bifurcation model"; "move the
+%   appendix analysis up to be a main model"; added value against the base model): the angle x signed a analysis of
+%   Appendix app:secondary is now the bifurcation interaction model, a main model. Here: section app:secondary-angle and its
+%   row of tab:app-secondary removed (text now Methods sec:method-model-spec and sec:method-test, Results
+%   sec:results-bifurcation-interaction); "three analyses" -> "two analyses".
+% 2026-12-07 (user: the results are now in, update the numbers so I can see how it looks): values filled from
+%   content/results/models_report.md (run_all.sh, both cohorts). Every value that depends on the follow-up outcome
+%   stays in \mock{} (blue), since the FU outcome is still mislabelled (2026-12-06); counts and features that do not
+%   depend on the outcome (cohort flow, model sizes, missing counts, FVE, stability) are written plain.
+% 2026-12-07 (user: "make a text ready for the result section with all the models_report.md will bring back ... only
+%   report results"; plan synchronous-waddling-brook): the results todonote replaced by one result paragraph at the
+%   end of each section, \mock values. Source: models_report.md, study cohort, "Secondary: Mundlak split",
+%   "Secondary: curvature by artery", "Secondary: angle x signed asymmetry" (s06_association_prediction.py models).
 % 2026-12-05 (user: "the thesis appendix is too long"): app:mundlak retired to
 %   outdated/thesis_retired/appendix/mundlak_2026-12-05.tex; its pointer here dropped and its one remaining point
 %   (measurement error pulls the within OR towards one) added as the last sentence of the Mundlak section.
@@ -19,7 +32,7 @@
 \chapter{Further Analyses}
 \label{app:secondary}
 
-The three analyses below were fitted in the study cohort, and each changes one part of a main model and keeps the rest (Table~\ref{tab:app-secondary}).
+The two analyses below were fitted in the study cohort, and each changes one part of a main model and keeps the rest (Table~\ref{tab:app-secondary}).
 
 \begin{table}[htbp]
   \centering
@@ -31,7 +44,6 @@ The three analyses below were fitted in the study cohort, and each changes one p
     \midrule
     Mundlak split & Curvature & Curvature split into the participant mean and each segment's deviation from it & Two odds ratios per SD \\
     Curvature per artery & Curvature & One curvature term per artery & Three odds ratios per SD \\
-    Angle and signed asymmetry & Bifurcation & Signed asymmetry and its product with the angle added & Likelihood ratio test with $q = 2$, two odds ratios \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -44,7 +56,7 @@ The first is the mean $m_i$ of $\tilde{\kappa}_{ij}$ over the segments of partic
 The odds ratio of $m_i$ compares participants, and the odds ratio of $d_{ij}$ compares segments of the same participant.
 Both were reported per within-segment SD of curvature with 95\% confidence intervals as descriptive estimates.
 Random error in the curvature of a segment is partly averaged out in the mean but enters the deviation in full, so it may pull the odds ratio of $d_{ij}$ further towards one than that of $m_i$.
-\todonote{Results: the two odds ratios with 95\% CI; the three odds ratios of curvature per artery; the test and odds ratios of the angle and signed asymmetry.}
+The odds ratio per SD of the participant mean $m_i$ was \mock{1.05} (95\% CI \mock{0.57} to \mock{1.93}), and that of the deviation $d_{ij}$ was \mock{0.59} (95\% CI \mock{0.39} to \mock{0.89}).
 
 \section{Curvature per Artery}
 \label{app:secondary-artery}
@@ -53,9 +65,4 @@ To examine whether the association of curvature differs between the arteries, th
 This gives curvature its own odds ratio in the LAD, the LCx and the RCA, and the three were reported per SD with 95\% confidence intervals as descriptive estimates.
 \clarify{Should curvature get its own odds ratio in each of the nine segments instead of each artery? Per artery is used for now, since the distal segments are expected to have few events.}
 
-\section{Angle and Signed Asymmetry}
-\label{app:secondary-angle}
-
-To examine whether the association of the angle depends on which of the LAD and the LCx is wider, a second extended bifurcation model (Eq.~\eqref{eq:method-lp-bif}) added the signed asymmetry $a_i$ and its product with the angle.
-The product allows the odds ratio of the angle to change sign between a wider LCx and a wider LAD.
-The two terms were tested together against the extended model by a two-sided likelihood ratio test with $q = 2$ and reported as odds ratios with 95\% confidence intervals.
+The odds ratio per SD of curvature was \mock{0.75} (95\% CI \mock{0.49} to \mock{1.14}) in the LAD, \mock{0.77} (\mock{0.26} to \mock{2.27}) in the LCx and \mock{0.41} (\mock{0.15} to \mock{1.08}) in the RCA.

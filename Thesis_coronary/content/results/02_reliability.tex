@@ -1,3 +1,5 @@
+% 2026-12-10 (user: "remove the signed asymmetry ICC"; the signed a left the analysis with the bifurcation interaction
+%   model): the signed-a sentence, its table row and the caption sentence on a cut; the asymmetry row is |a| only.
 % 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
 % Results 02: reliability of the geometric features (outline 2026-11-25, user). Mirrors sec:method-validity
 % (Methods 03_measurement_quality): the counts, bias, limits and ICCs that Methods leaves to Results.
@@ -42,14 +44,13 @@ The bias was 1.1\textdegree{}, but single pairs differed by up to about 20\textd
 
 The LAD/LCx asymmetry could be compared in only 39 participants, all with plaque at the LM bifurcation (Table~\ref{tab:results-medis}).
 The bias of $|a|$ was 0.021, and the ICC was 0.65, lower than for the other two features.
-For the signed asymmetry $a$, the ICC was 0.83.
 
 Figure~\ref{fig:results-medis-ba} shows the Bland--Altman plots of the three features.
 For each feature, the pair with the largest difference and the pair with the closest agreement are shown in Appendix~\ref{app:medis-examples}.
 
 \begin{table}[htbp]
   \centering
-  \caption{Agreement of the geometric features between CoronaryExplorer and Medis. Differences are CoronaryExplorer minus Medis. Limits of agreement as defined in Section~\ref{sec:method-medis-pairs}. Curvature is averaged over the part of the artery that both centerlines cover, less 5\,mm at each end, in $10^{-3}$\,mm$^{-1}$; the angle is in degrees. The model uses $|a|$; $a = \ln(D_{\mathrm{LCx}}/D_{\mathrm{LAD}})$ is shown for comparison. All 39 participants with the asymmetry have plaque at the LM bifurcation.}
+  \caption{Agreement of the geometric features between CoronaryExplorer and Medis. Differences are CoronaryExplorer minus Medis. Limits of agreement as defined in Section~\ref{sec:method-medis-pairs}. Curvature is averaged over the part of the artery that both centerlines cover, less 5\,mm at each end, in $10^{-3}$\,mm$^{-1}$; the angle is in degrees. All 39 participants with the asymmetry have plaque at the LM bifurcation.}
   \label{tab:results-medis}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -65,9 +66,7 @@ For each feature, the pair with the largest difference and the pair with the clo
     \addlinespace
     Bifurcation angle & 344 & 1.1 & $-18.7$ to 20.8 & 0.92 \\
     \addlinespace
-    \multicolumn{5}{@{}l}{\emph{LAD/LCx asymmetry}} \\
-    \quad $|a|$ & 39 & 0.021 & $-0.167$ to 0.209 & 0.65 \\
-    \quad $a$ & 39 & 0.009 & $-0.213$ to 0.231 & 0.83 \\
+    LAD/LCx asymmetry $|a|$ & 39 & 0.021 & $-0.167$ to 0.209 & 0.65 \\
     \bottomrule
   \end{tabular}
 \end{table}

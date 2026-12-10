@@ -1,3 +1,10 @@
+% 2026-12-10 (user: "add a sentence on the selection reading to the discussion"): two sentences at the end of the
+%   further-analyses \todonote. Selection on a plaque-free baseline acts on the participant, so it would shift the OR of
+%   the participant mean m_i, not of the deviation d_ij; the split cannot tell it from other unmeasured differences
+%   between participants and does not test it. Uncited reasoning.
+% 2026-12-10 (user: any plaque the only outcome; secondary analyses severity and cross-sectional): outcome wording,
+%   the regression sentence (any grade, so regression below detection), the notes on events and grading, and the
+%   secondary-analysis \todonote rewritten.
 % 2026-12-05 (user): Limitations paragraph on registering the curvature profiles (Sangalli 2009), after the FPCA notes.
 % 2026-12-05 (user): todonote for the plaque-at-baseline secondary analysis added; the old one now covers the further
 %   analyses of app:secondary only.
@@ -34,11 +41,11 @@
     \item \emph{(missing)} Added value as an estimate: expected small $\Delta C$ (CAC added 0.020 to SCORE2); no clinical use claimed.
     \item \emph{(todo)} Plaque-at-baseline analysis: direction kept or reversed, Li 2011 vs Tello Ayala 2026, plaque may alter geometry.
     \item \emph{(todo)} Curvature profile model: what shape adds beyond average curvature; variance-ranked components; registration \emph{(covered)}.
-    \item \emph{(todo)} Further analyses (Mundlak split, per artery, angle $\times$ signed asymmetry) read descriptively.
+    \item \emph{(todo)} Further analyses (Mundlak split, per artery) read descriptively.
   \end{itemize}
   \item \textbf{Measurement validity}
   \begin{itemize}
-    \item \emph{(missing)} No ground truth; Medis only in participants with plaque, edited only around plaque; agreement is not correctness; possible overlap with test set B1.
+    \item \emph{(missing)} No ground truth; Medis only in participants with plaque, edited only around plaque; agreement is not correctness; possible overlap with test set B1; the ICC grows with the spread between participants, so a value from the plaque group need not hold in the plaque-free cohort (koo2016icc).
     \item \emph{(todo)} Per feature: curvature biased upwards and more so when curved; angle pairs differ up to about 20\textdegree; $|a|$ only 39 pairs, ICC 0.65; attenuation of ORs.
     \item \emph{(missing)} No scan--rescan repeatability; follow-up scans could give a stability check.
     \item \emph{(todo)} Scan conditions: cardiac phase unknown, heart rate, image quality possibly linked to risk factors.
@@ -48,7 +55,7 @@
   \end{itemize}
   \item \textbf{Statistical design}
   \begin{itemize}
-    \item \emph{(missing)} Few obstructive events: precision, no power calculation, $9 + K$ coefficients per profile model; a null is weak evidence.
+    \item \emph{(missing)} Few events per segment: precision, no power calculation, $9 + K$ coefficients per profile model; a null is weak evidence.
     \item \emph{(missing)} Four LR tests each at 0.05, not adjusted.
     \item \emph{(covered)} Adjusted associations only. \emph{(missing)} Curvature is higher with long-standing hypertension, so one baseline blood pressure may under-adjust.
     \item \emph{(covered)} Irreversible binary outcome with log follow-up; regression counted as no event (citation wanted).
@@ -57,7 +64,7 @@
   \end{itemize}
   \item \textbf{Cohort, outcome and generalisability}
   \begin{itemize}
-    \item \emph{(missing)} Visual grading: six readers, moderate threshold, reader variability, blinding, scanner change over 10 years.
+    \item \emph{(missing)} Visual grading: six readers, minimal plaque the threshold and the hardest grade to call, reader variability, blinding, scanner change over 10 years.
     \item \emph{(missing)} Landmark segment boundaries may differ from the reader's, moving events between segments.
     \item \emph{(missing)} Selection: only returners scanned again, 75 image-quality exclusions, revascularisation before follow-up, complete cases 796 of 966.
     \item \emph{(missing)} SIS of zero on CCTA does not exclude plaque below detection.
@@ -68,9 +75,9 @@
   \item \textbf{Future work} \emph{(missing)}: flow simulation of WSS in a subset, geometry at follow-up, an external cohort, whole-tree shape, plaque type or volume as outcome.
 \end{itemize}
 
-\todonote{Secondary analysis in participants with plaque at baseline (sec:method-secondary): whether each odds ratio keeps its direction, and how a reversal (for example more curvature with lower odds once plaque is present) could relate to the conflicting directions in sec:lit-measure; plaque may already have changed the measured geometry.}
+\todonote{Secondary analyses (sec:method-secondary). Severity: whether the odds ratios grow towards the higher grades, and what the test of proportional odds says. Cross-sectional: whether the odds ratios keep their direction when the geometry and the plaque come from the same scan, as in most earlier studies; a change is consistent with plaque altering the measured geometry (sec:lit-risk), but the cross-sectional models also hold participants with plaque at baseline, so it may also reflect who was included. Link to the conflicting directions of the referred studies (li2011tortuosity, telloayala2026tortuosity).}
 
-\todonote{Further analyses (app:secondary), how to read a difference from the main result. If the three curvature odds ratios differ between the LAD, the LCx and the RCA, this would suggest that the association of curvature depends on the artery. If the odds ratio of the participant mean differs from that of the segment deviation, this would suggest that the curvature association comes mainly from differences between participants or mainly from differences between the segments of one participant. A clear angle $\times$ signed asymmetry term would suggest that the association of the angle depends on which of the LAD and the LCx is wider.}
+\todonote{Further analyses (app:secondary), how to read a difference from the main result. If the three curvature odds ratios differ between the LAD, the LCx and the RCA, this would suggest that the association of curvature depends on the artery. If the odds ratio of the participant mean differs from that of the segment deviation, this would suggest that the curvature association comes mainly from differences between participants or mainly from differences between the segments of one participant. Only participants free of plaque at baseline were included, so those with high curvature may also carry characteristics outside the six risk factors that go with staying free of plaque. Such characteristics are shared by all segments of a participant and would shift only the odds ratio of the participant mean, as would any other difference between participants that the six risk factors do not capture.}
 
 % NOTES, to be written once the results are in (added 2026-11-30, user: "move these easy explanations and the table
 %   ... to discussion"; from a conversation on Methods sec:method-test, line "It draws on two kinds of differences").
@@ -101,14 +108,14 @@
 %   that geometry causes plaque, since the analysis adjusts only for these factors"). Framing (root CLAUDE.md): adjusted
 %   associations, no causal, confounder or causal-diagram language. Uncited reasoning.
 The models were adjusted only for the six established risk factors (Section~\ref{sec:method-covariates}), so the odds ratios of the geometric features are adjusted associations.
-An association would show that the geometry carries information about incident obstructive coronary plaque that these factors do not, but not that the geometry causes plaque.
+An association would show that the geometry carries information about incident coronary plaque that these factors do not, but not that the geometry causes plaque.
 
 % - Arteries of the curvature model (added 2026-11-30, user: moved from Methods sec:method-curvature-model, where
 %   the artery choice now rests on tracing reliability alone). Pooled participant risk: A_i = 0 when none of the
 %   nine segments developed plaque (eq:method-agg-conditional), so plaque only in the LM or a side branch counts as
 %   no event there. Number still mock in sec:results-location (retired cohort table: 452/483 = 93.6% in LAD/LCx/RCA).
 The curvature model was limited to the LAD, the LCx and the RCA, so neither the curvature of the LM and the side branches nor plaque that developed there entered it.
-Most participants who developed obstructive plaque had it in the LAD, the LCx or the RCA (Section~\ref{sec:results-location}), but the association of curvature with incident obstructive coronary plaque applies to these three arteries only.
+Most participants who developed plaque had it in the LAD, the LCx or the RCA (Section~\ref{sec:results-location}), but the association of curvature with incident coronary plaque applies to these three arteries only.
 % NOTES, to be written (moved 2026-11-09 from Technical sec:tech-fpca, where they were general
 % statements; here they become limitations of the descriptive FPCA, Methods sec:method-fpca):
 % - Components are built from the curves alone and ranked by variance (wang2016fda, p. 26), and K
@@ -205,8 +212,8 @@ The shared odds ratio averages over the segments, so an association confined to 
 %   not planned.
 %   2026-11-30 (user: "remove link choice and all cloglog"): pointer to app:link-derivation cut with the appendix;
 %   "The model treats" -> "The outcome treats". The bias note above now applies to odds ratios.
-The outcome treats incident obstructive coronary plaque as irreversible, so a participant without it at follow-up is taken to have been free of it throughout the observation window.
-A plaque that reached a moderate stenosis during the window and then regressed to a lower grade, for example under lipid-lowering treatment, would therefore be counted as no event \clarify{CITATION WANTED: plaque regression on serial CCTA}.
+The outcome treats incident coronary plaque as irreversible, so a participant without it at follow-up is taken to have been free of it throughout the observation window.
+A plaque that developed during the window and then regressed below what CCTA can detect, for example under lipid-lowering treatment, would therefore be counted as no event \clarify{CITATION WANTED: plaque regression on serial CCTA}.
 
 % - Proportional hazards paragraph (2026-11-18) CUT 2026-11-30 (user: "remove link choice and all cloglog"): it
 %   concerned the cloglog hazard ratios; the models now give odds ratios (logit link).

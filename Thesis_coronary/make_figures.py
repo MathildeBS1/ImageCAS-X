@@ -36,6 +36,7 @@ SCRIPTS = (
     "content/technical/figures/illus_variance_estimation.py",
     "content/technical/figures/illus_random_intercept_pair.py",
     "content/appendix/figures/link_ratios.py",
+    "content/appendix/figures/segment_landmarks_figure.py",
 )
 
 ap = argparse.ArgumentParser()

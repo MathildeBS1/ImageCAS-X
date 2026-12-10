@@ -1,3 +1,23 @@
+% 2026-12-10 (user: "make sure the methodology match the introduction exactly"; "remove the bifurcation [interaction]
+%   model entirely"): the bifurcation interaction model (angle x signed a, eq:method-lp-bif-int) is removed from the
+%   thesis, reversing 2026-12-07; three models, as the Introduction. Cut: its opener sentence, its row of
+%   tab:method-covariates and its paragraph and equation after sec:method-model-spec. CODE STILL FITS IT: s06 models
+%   (test key "main bifurcation interaction", CV "bifurcation interaction").
+% 2026-12-10 (user: "remove all types of outcome from the main analysis that is not any plaque"; second supervisor,
+%   2026-12-09: focus on plaque development): outcome -> incident coronary plaque, any grade (minimal or worse) per
+%   segment (helpers.cohort min_rank=1, the default since this date); obstructive (moderate or worse, 2026-12-04 to
+%   2026-12-09) removed from the main analysis. Severity enters only as the secondary analysis of sec:method-secondary.
+%   Counts in Results stale until s04 cohort and s06 models are rerun.
+% 2026-12-07 (user: "include the signed angle times asymmetry as a second main bifurcation model"; "move the
+%   appendix analysis up to be a main model"; added value against the base model): the angle x signed a analysis of
+%   Appendix app:secondary is now the bifurcation interaction model, a main model. Here: four models; the interaction model
+%   in the opener, tab:method-covariates and its own paragraph and equation (eq:method-lp-bif-int, 12 coefficients)
+%   after sec:method-model-spec. Code: s06_association_prediction.bif_design("signed"): a divided by SD(a), not centred.
+% 2026-12-07 (user: "only take the ones with all 3, LM, LAD and LCx"; helpers.left_labelled in split()): added "The LAD
+%   and the LCx were used only when CoronaryExplorer had labelled the LM, the LAD and the LCx ...". Reason: without
+%   the LM label and an LCx the bifurcation cannot be placed, and the LAD then starts at the ostium and holds the LM
+%   (s01 label_counts: 29 of 931 LADs of the analysed cohort). The RCA is kept. Counts in Results stale until the
+%   rerun from s04 cohort.
 % 2026-12-06 (user: minimal edits from the Methods detail audit): the three inclusion sentences of
 %   sec:method-covariates merged into one with the pointer to sec:results-missing (per-model rules there); the
 %   quadrature sentence folded into the random-intercept sentence, the 30 nodes now only in app:model-fitting.
@@ -308,8 +328,8 @@
 \section{Statistical Analysis}
 \label{sec:method-models}
 
-Following the computation and reliability check of the geometric features, they were related to incident obstructive coronary plaque in three models, all adjusted for the established risk factors.
-The first question was whether the features are associated with incident obstructive coronary plaque beyond these risk factors, and the second was how much they add to predicting who develops obstructive plaque.
+Following the computation and reliability check of the geometric features, they were related to incident coronary plaque in three models, all adjusted for the established risk factors.
+The first question was whether the features are associated with incident coronary plaque beyond these risk factors, and the second was how much they add to predicting who develops plaque.
 The bifurcation angle and the LAD/LCx asymmetry were measured once per participant, so they were analysed in a generalised linear model, referred to as the \emph{bifurcation model} (Section~\ref{sec:tech-glmi}).
 Curvature was measured in each of the nine segments of a participant, so it was analysed in a generalised linear mixed model, referred to as the \emph{curvature model} (Section~\ref{sec:tech-glmm}).
 The shape of the curvature profile in the proximal and the mid LAD was related to the outcome beyond the average curvature in one generalised linear model per segment, referred to as the \emph{curvature profile model} (Section~\ref{sec:method-fpca}).
@@ -322,27 +342,27 @@ The study cohort consisted of the Herlev--{\O}sterbro participants without coron
 Measuring the features in plaque-free coronary trees ensured that an association with plaque at follow-up could not be explained by geometry already altered by the disease (Section~\ref{sec:lit-risk}).
 Participants whose follow-up scan had too low image quality for the plaque to be graded confidently were also excluded, and the cohort that remained is described in Section~\ref{sec:results-cohort}.
 
-The outcome was incident obstructive coronary plaque, defined in a segment as stenosis graded moderate or worse at follow-up by the visual analysis (Section~\ref{sec:data-plaque-location}).
+The outcome was incident coronary plaque, defined in a segment as plaque of any grade, minimal or worse, at follow-up in the visual analysis (Section~\ref{sec:data-plaque-location}).
 The outcome was observed at the follow-up scan of every participant in the cohort, so it was analysed as binary, with the length of follow-up as a covariate (Section~\ref{sec:method-covariates}).
 
 The geometry is thought to lower wall shear stress only near a bend or a branch (Section~\ref{sec:wss}), so each model used the outcome in the segments closest to its features.
-For the bifurcation model, this was obstructive plaque in the proximal LAD or the proximal LCx.
+For the bifurcation model, this was plaque in the proximal LAD or the proximal LCx.
 For the curvature model, each of the nine segments had its own outcome, related to the curvature of that segment (Figure~\ref{fig:method-models}).
 
 % Figure from figures/model_design_figure.py (made-up tree, no patient data, nothing computed).
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{content/methodology/figures/model_design_figure.pdf}
-  \caption{The bifurcation and the curvature model on a made-up coronary tree with a plaque in the LAD. In the bifurcation model (left), the angle $\theta$ at the bifurcation point $O$ and the LAD/LCx asymmetry from $D_{\mathrm{LAD}}$ and $D_{\mathrm{LCx}}$ are related to one outcome per participant, obstructive plaque in the proximal LAD or LCx (shaded). In the curvature model (right), the average curvature of each of the nine segments is related to the outcome of that segment, and the segments of a participant share the random intercept $b_i$.}
+  \caption{The bifurcation and the curvature model on a made-up coronary tree with a plaque in the LAD. In the bifurcation model (left), the angle $\theta$ at the bifurcation point $O$ and the LAD/LCx asymmetry from $D_{\mathrm{LAD}}$ and $D_{\mathrm{LCx}}$ are related to one outcome per participant, plaque in the proximal LAD or LCx (shaded). In the curvature model (right), the average curvature of each of the nine segments is related to the outcome of that segment, and the segments of a participant share the random intercept $b_i$.}
   \label{fig:method-models}
 \end{figure}
 
 \label{sec:method-covariates}%
 To keep an association with the features from standing in for an established risk factor, all three models were adjusted for the six risk factors of SCORE2 \cite{score2_2021}: age, sex, current smoking, systolic blood pressure, total cholesterol and HDL cholesterol.
-Taking them from SCORE2 fixed the set in advance by an external source, and each factor entered as its own linear term with a coefficient estimated for incident obstructive coronary plaque.
+Taking them from SCORE2 fixed the set in advance by an external source, and each factor entered as its own linear term with a coefficient estimated for incident coronary plaque.
 The factors and the geometric features were divided by their SD, so that their odds ratios are per SD and can be compared between covariates measured in different units (Section~\ref{sec:tech-glmi-odds}).
 For curvature, the mean and SD were taken over the participants separately for each segment, so a standardised curvature of one marks a segment one SD more curved than the same segment in the other participants.
-The risk of developing obstructive plaque grows with the time between the two scans, so the follow-up time entered as its logarithm with a coefficient $\gamma$ estimated from the data (Section~\ref{sec:tech-glmi-odds}).
+The risk of developing plaque grows with the time between the two scans, so the follow-up time entered as its logarithm with a coefficient $\gamma$ estimated from the data (Section~\ref{sec:tech-glmi-odds}).
 Participants without CoronaryExplorer output, a risk factor or the follow-up time were left out, and each model used the participants or segments with its geometric features and a graded outcome in the segments of its outcome (Section~\ref{sec:results-missing}).
 The covariates of the three models are summarised in Table~\ref{tab:method-covariates}.
 
@@ -402,6 +422,7 @@ The nine segments of participant $i$ shared the random intercept $b_i$ (Section~
 \label{sec:method-split-validation}%
 The curvature model was limited to the LAD, the LCx and the RCA, since they are the widest arteries apart from the LM and expected to be traced most reliably.
 The LM is short and nearly straight, so it is left out of the curvature model.
+The LAD and the LCx were used only when CoronaryExplorer had labelled the LM, the LAD and the LCx, so that both arteries started at the LM bifurcation.
 
 To keep a local association from being diluted over the whole artery, curvature was averaged within each segment, the level at which the outcome was graded (Eq.~\eqref{eq:method-tl}).
 CoronaryExplorer labels whole arteries (Section~\ref{sec:method-tracer}), and the visual analysis does not record where one segment ends and the next begins.

@@ -1,3 +1,17 @@
+% 2026-12-10 (user: "assume Fuchs applies to both baseline and follow-up"): "The baseline scans" -> "The scans", the
+%   follow-up clarify removed. CAREFUL: fuchs2016normal describes the CGPS scans from February 2010 (baseline era) only;
+%   that the follow-up used the same scanner and protocol is the user's assumption, not in the source. Confirm with Kit.
+% 2026-12-10 (user; Kit's Overleaf comment of 2026-12-08: acquisition standardised for CGPS, diastole and systole
+%   reconstructed and the least-artefact phase kept, ECG gating, nearly all diastolic, "pull this from any Klaus
+%   Kofoed publication"): the cardiac-phase clarify replaced from fuchs2016normal, read in full
+%   (papers/Normal values of left ventricular mass ... Copenhagen General Population Study.pdf), p. 1010,
+%   "Cardiac computed tomography angiography acquisition": Aquilion One 320-detector; "prospective exposure window
+%   fixed at 350 ms centred at the 75% phase of the RR cycle"; "an increased heart rate resulted in a larger
+%   percentage of the RR cycle being exposed, which implied that the systole could be included"; "PhaseXact ... to
+%   select the optimal motion-free phase"; contrast phase "reconstructed in 0.5 mm slice thickness with 0.25 mm
+%   increment". Setting: CGPS participants scanned from February 2010, the first three years; so the sentences
+%   say "baseline". Kit's "nearly all diastolic" is not in the paper and is not written. fuchs2023cgps (Annals)
+%   could not be obtained. Open: follow-up protocol (clarify), kV and contrast (in the paper, not used).
 % 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
 % The data set as delivered (1,801-patient table, Kit 2026-10-28) and the baseline CT volumes, input
 % to the in-house tracer. Only the data set is described here; the restriction to the study cohort
@@ -14,7 +28,12 @@
 \label{sec:data-cohort}
 
 Every participant underwent CCTA at baseline and at follow-up.
-Each scan was acquired in the \clarify{which cardiac phase (e.g.\ mid-diastole, \% of the R--R interval)? Prospective or retrospective gating? The same phase for all scans?} phase of the cardiac cycle and stored as a three-dimensional volume.
+The scans were acquired on a 320-detector scanner (Aquilion One, Toshiba) with prospective ECG triggering,
+which exposed a window of 350\,ms centred at 75\% of the interval between two heartbeats (the R--R interval)
+\cite{fuchs2016normal}.
+At higher heart rates the window covered a larger part of the cardiac cycle and could include systole, and the phase
+with the least motion was chosen automatically and reconstructed in slices of 0.5\,mm \cite{fuchs2016normal}.
+Each scan was stored as a three-dimensional volume.
 The data set held [n] baseline and follow-up volumes.
 The baseline volumes were the input to CoronaryExplorer, which extracted the centerlines and the lumen from which the geometric features were computed (Sections~\ref{sec:method-tracer} and~\ref{sec:method-features}).
 The follow-up scans contributed through their visual analysis (Section~\ref{sec:data-plaque-location}).

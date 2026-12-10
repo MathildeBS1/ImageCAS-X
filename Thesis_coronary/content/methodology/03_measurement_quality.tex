@@ -1,3 +1,9 @@
+% 2026-12-06 (user: "make it feel like it was always the plan to report it"): opening rebuilt around Kit's entropy
+%   plot (fig:method-tracer-shift, coronaryexplorer_entropy_cgps1.png = coronaryexplorer_entropy.png cropped to the
+%   ImageCAS (test) and CGPS-1 rows, not redrawn). Three paragraphs: no ground truth; scanner difference + uncertainty
+%   check by Kit; bridge to the indirect checks. "older" Toshiba dropped (Kit's slide: CGPS-1 Toshiba 2010-16, ImageCAS
+%   Siemens 2012-18). "nearly all" read off the plot. Same text in the Overleaf copy.
+%   ASK KIT: permission to use the figure; CGPS-1 (n = 292) is a subset of the Herlev-Østerbro baseline scans.
 % 2026-12-06 (user: minimal edits from the Methods detail audit): "trained on Siemens scans from another cohort" ->
 %   "fine-tuned on Siemens scans of the ImageCAS-X dataset" (as sec:method-tracer). Agreement paragraph 11 -> 7
 %   sentences: bias and limits in one sentence (95% gloss cut), ICC purpose and definition in one ("proportion of the
@@ -224,11 +230,19 @@
 
 The three geometric features were computed directly from the centerlines and lumen surfaces predicted by CoronaryExplorer (Section~\ref{sec:method-features}).
 Each feature was designed to be robust to small errors in these predictions, but a large segmentation error still carries through.
-How large the errors are is unknown.
-No ground truth existed for the Herlev--{\O}sterbro scans, so the usual comparison by the Dice similarity coefficient or the Hausdorff distance could not be made.
-In addition, CoronaryExplorer was fine-tuned on Siemens scans of the ImageCAS-X dataset (Section~\ref{sec:method-tracer}), while the Herlev--{\O}sterbro scans were acquired on an older Toshiba scanner.
-Its errors on these scans may thus be larger than on the data it was trained on.
-The reliability of the features could therefore only be estimated indirectly, first by comparing them with a second extraction of the same scans, and then by comparing groups of participants whose geometry is known to differ.
+No ground truth existed for the Herlev--{\O}sterbro scans, so the usual comparison by the Dice similarity coefficient or the Hausdorff distance could not be made, and how large the errors are is unknown.
+
+Furthermore, CoronaryExplorer was fine-tuned on Siemens scans of the ImageCAS-X dataset (Section~\ref{sec:method-tracer}), while the Herlev--{\O}sterbro scans were acquired on a Toshiba scanner.
+Figure~\ref{fig:method-tracer-shift} shows the resulting distribution shift: the uncertainty of CoronaryExplorer was higher on nearly all of 292 Herlev--{\O}sterbro baseline scans than on a typical ImageCAS test scan, so its errors are likely larger on these scans.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{content/methodology/figures/coronaryexplorer_entropy_cgps1.png}
+  \caption{Model uncertainty of CoronaryExplorer on the ImageCAS test scans ($n = 160$) and on Herlev--{\O}sterbro baseline scans (CGPS-1, $n = 292$), measured as the mean foreground entropy of the predicted segmentation. Each dot is one scan, and the dotted line marks the ImageCAS median. Figure by Kit Mills Bransby (unpublished).}
+  \label{fig:method-tracer-shift}
+\end{figure}
+
+Without ground truth, the reliability of the features could only be estimated indirectly, first by comparing them with a second extraction of the same volumes, and then by comparing groups of participants whose geometry is known to differ.
 
 
 % 2026-12-01 (user: "collective rules for how and when they were compared [...] in appendix and not here: pointer
@@ -250,9 +264,7 @@ Medis contours, in contrast, exist only for segments with plaque, which restrict
 
 For each pair, the Medis value was subtracted from the CoronaryExplorer value, and the mean of these differences gives the bias, with limits of agreement at the bias minus and plus 1.96 times the standard deviation (SD) of the differences.
 The intraclass correlation coefficient (ICC) weighs this disagreement against how much the feature varies between participants, and it equals 1 when the two extractions differ only by a constant.
-A constant offset does not change an odds ratio per SD, and the models use one value per feature, so the two-way mixed-effects, consistency, single-measurement form, ICC(3,1), was used \cite{koo2016icc}.
-All participants in the comparison had plaque at baseline, and the ICC grows with the spread of a feature between participants \cite{koo2016icc}, so a value from them need not hold in the study cohort.
-One participant gives up to three curvature pairs, so the 95\% confidence interval of the ICC came from 2,000 bootstrap samples of participants, with all pairs of a participant drawn together.
+A constant offset does not change an odds ratio per SD, so the ICC was computed in its consistency form for single measurements, ICC(3,1) \cite{koo2016icc}.
 Neither extraction is known to be correct, but they were developed independently, so close agreement makes a shared error less likely, apart from motion artefacts and limited resolution in narrow arteries, which would affect both.
 
 

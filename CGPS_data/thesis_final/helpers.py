@@ -1387,17 +1387,6 @@ def left_labelled(lab):
     return "lm" in present and bool(present & TRUNK["LAD"]) and bool(present & TRUNK["CX"])
 
 
-def lm_length(X, lab, G, roots=None):
-    """(LM length in mm, reason): arc length of the left main from the left ostium down to O (left_main).
-    Exploratory (2026-12-07, user: "an association model that measures the length of the LM", outcome obstructive
-    plaque in the LM segment; added after the corrected outcome arrived, not prespecified). Missing without an LM,
-    LAD and LCx label (as the angle) or without a shared start of the LAD and LCx paths."""
-    if not left_labelled(lab):
-        return np.nan, "no LM, LAD or LCx label"
-    pts = left_main(X, lab, G, roots)
-    if len(pts) < 2:
-        return np.nan, "no shared start of the LAD and LCx"
-    return float(np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()), "ok"
 
 
 def split(X, lab, G, info=None, roots=None):
@@ -1820,66 +1809,8 @@ def tree_asymmetry(tree, surf, roots=None, arteries=None):
     return daughter_asymmetry(*surf, (Yl, sl), (Yc, sc))
 
 
-def d1_daughters(X, G, lab, Y, s):
-    """((LAD beyond D1, D1), reason) at the D1 bifurcation of the LAD (Y, s: points and arc length from O, as split
-    gives them; 2026-12-07, user: secondary bifurcation model with the D1 bifurcation). The D1 is the first side
-    branch leaving the LAD more than 1 mm after O whose most common label is d1 (branches); its centerline runs from
-    the LAD node it leaves to the farthest d1-labelled node of the branch (shortest path in the tree). Each daughter is
-    (points, arc length from the D1 bifurcation point), so both start at the same point, as lm_angle and
-    daughter_asymmetry need. None without a d1-labelled branch."""
-    from scipy.sparse.csgraph import dijkstra
-    index = {tuple(x): i for i, x in enumerate(X)}
-    p = [index.get(tuple(y)) for y in Y]
-    if any(v is None for v in p):
-        return None, "LAD points not on the tree"
-    on = set(p)
-    for k, v in enumerate(p):
-        if s[k] <= 1.0:
-            continue
-        for u in G[v].indices:
-            if u in on:
-                continue
-            seen, stack = {v, u}, [u]
-            while stack:
-                x = stack.pop()
-                for y in G[x].indices:
-                    if y not in seen and y not in on:
-                        seen.add(y)
-                        stack.append(y)
-            nodes = [v] + sorted(seen - {v})
-            labs = [lab[x] for x in nodes[1:] if lab[x]]
-            if not labs or max(set(labs), key=labs.count) != "d1":
-                continue
-            sub = G[nodes][:, nodes]
-            dist, pred = dijkstra(sub, directed=False, indices=0, return_predecessors=True)
-            ends = [j for j in range(1, len(nodes)) if lab[nodes[j]] == "d1" and np.isfinite(dist[j])]
-            j = max(ends, key=lambda q: dist[q])
-            path = [j]
-            while path[-1] != 0:
-                path.append(pred[path[-1]])
-            d1 = X[[nodes[q] for q in path[::-1]]]
-            sd = np.r_[0, np.cumsum(np.linalg.norm(np.diff(d1, axis=0), axis=1))]
-            return ((Y[k:], np.asarray(s[k:]) - s[k]), (d1, sd)), "ok"
-    return None, "no D1 label"
 
 
-def d1_features(X, G, lab, arts, surf=None):
-    """{angle_d1, asym_d1 = ln(D_D1 / D_LAD beyond D1), D_D1, D_LAD_d1, reason_d1, reason_asym_d1} at the D1
-    bifurcation, with the functions of the LM bifurcation (lm_angle, daughter_asymmetry); surf = (V, F) lumen or None."""
-    out = {"angle_d1": np.nan, "asym_d1": np.nan, "D_D1": np.nan, "D_LAD_d1": np.nan}
-    if "LAD" not in arts:
-        return out | {"reason_d1": "LAD missing", "reason_asym_d1": "LAD missing"}
-    *_, Y, s = arts["LAD"]
-    pair, why = d1_daughters(X, G, lab, Y, s)
-    if pair is None:
-        return out | {"reason_d1": why, "reason_asym_d1": why}
-    lad, d1 = pair
-    out["angle_d1"] = lm_angle(lad, d1)
-    out["reason_d1"] = "ok" if np.isfinite(out["angle_d1"]) else "a daughter under 10 mm"
-    if surf is None:
-        return out | {"reason_asym_d1": "no lumen surface"}
-    r = daughter_asymmetry(*surf, lad, d1)
-    return out | {"asym_d1": r["asym"], "D_D1": r["D_CX"], "D_LAD_d1": r["D_LAD"], "reason_asym_d1": r["reason"]}
 
 
 # ====================================================================================================
@@ -2034,9 +1965,6 @@ SEG_LABEL = {s: f"{p} {ARTERY_LABEL[a]}" for a in ARTERIES for p, s in zip(PARTS
 BIF_SEGS = ("plad", "pcx")
 
 
-D1_SEGS = ("mlad", "d1")  # the daughters of the D1 bifurcation (bifurcation GLMM, 2026-12-07, user)
-
-
 RISK = {"age": "scan_age", "male": "male", "smoking": "hist_smoking_current", "sbp": "clin_bp_sys_mean",
         "tc": "tot_cholesterol", "hdl": "hdl"}
 
@@ -2060,25 +1988,19 @@ MODERATE = 3
 
 def participant(pid):
     """Feature row of one participant: curvature T_<seg> (1/mm) and length L_<seg> (mm) of the nine segments, the
-    angle, a, D_LAD and D_CX, the LM length L_LM (mm, exploratory), and the reason behind every missing value. One
-    task of the pool."""
+    angle, a, D_LAD and D_CX, and the reason behind every missing value. One task of the pool. The LM length and the
+    D1 features (exploratory, 2026-12-07) were removed on 2026-12-10 (user: the pipeline computes only what the thesis
+    needs; in git history)."""
 
     out = {"id": pid, **{f"{k}_{s}": np.nan for s in SEGS for k in ("T", "L")},
-           "angle": np.nan, "asym": np.nan, "D_LAD": np.nan, "D_CX": np.nan, "L_LM": np.nan,
-           "angle_d1": np.nan, "asym_d1": np.nan, "D_D1": np.nan, "D_LAD_d1": np.nan}
+           "angle": np.nan, "asym": np.nan, "D_LAD": np.nan, "D_CX": np.nan}
     try:
         tree, roots, info = tracer_tree(pid), tracer_ostia(pid), {}
         X, lab, G = graph(tree)
         arts = split(X, lab, G, info=info, roots=roots)
     except Exception as ex:  # noqa: BLE001 - counted
         err = f"error:{type(ex).__name__}"
-        return out | {f"reason_{a}": err for a in ARTERIES} | {"reason_angle": err, "reason_asym": err,
-                                                              "reason_lm": err, "reason_d1": err,
-                                                              "reason_asym_d1": err}
-    try:
-        out["L_LM"], out["reason_lm"] = lm_length(X, lab, G, roots)
-    except Exception as ex:  # noqa: BLE001 - counted
-        out["reason_lm"] = f"error:{type(ex).__name__}"
+        return out | {f"reason_{a}": err for a in ARTERIES} | {"reason_angle": err, "reason_asym": err}
     for a in ARTERIES:
         if a not in arts:
             out[f"reason_{a}"] = ("no LM, LAD or LCx label" if info.get(a, {}).get("reason") == "incomplete_left"
@@ -2096,7 +2018,7 @@ def participant(pid):
         out["angle"], out["reason_angle"] = angle_with_reason(tree, arts)
     except Exception as ex:  # noqa: BLE001 - counted
         out["reason_angle"] = f"error:{type(ex).__name__}"
-    f, surf = tracer_lumen(pid), None
+    f = tracer_lumen(pid)
     if not f.exists():
         out["reason_asym"] = "no lumen surface"
     else:
@@ -2107,10 +2029,6 @@ def participant(pid):
             out["reason_asym"] = res.get("reason", "ok")
         except Exception as ex:  # noqa: BLE001 - counted
             out["reason_asym"] = f"error:{type(ex).__name__}"
-    try:  # D1 bifurcation (secondary LM + D1 model, 2026-12-07, user)
-        out |= d1_features(X, G, lab, arts, surf)
-    except Exception as ex:  # noqa: BLE001 - counted
-        out["reason_d1"] = out["reason_asym_d1"] = f"error:{type(ex).__name__}"
     return out
 
 
@@ -2139,13 +2057,14 @@ COHORTS = {"plaque_free": "plaque-free at baseline",
            "plaque": "plaque at baseline, no segment moderate or worse"}
 
 
-def cohort(bl, fu, have, F, which="plaque_free", min_rank=MODERATE):
+def cohort(bl, fu, have, F, which="plaque_free", min_rank=1):
     """(flow, person table P of the cohort, segment table S of the analysed cohort). bl and fu are indexed by id
     (by_id), have is the set of ids with tracer files, F the feature rows (participant). which: the plaque-free
-    cohort of the main models, or "plaque" (2026-12-07, user; sec:method-secondary): BL ct_cag_sis > 0 and no BL
-    segment graded moderate or worse (an ungraded BL segment does not exclude). Everything after the baseline
-    selection is the same for both. min_rank: the FU grade that counts as the outcome (MODERATE, or MILD for s06
-    models --outcome mild, 2026-12-07, user, exploratory); the plaque cohort's BL rule stays moderate or worse."""
+    cohort of the main models, or "plaque" (2026-12-07, user; out of the thesis since 2026-12-10, kept for the
+    exploratory scripts): BL ct_cag_sis > 0 and no BL segment graded moderate or worse (an ungraded BL segment does
+    not exclude). Everything after the baseline selection is the same for both. min_rank: the FU grade that counts as
+    the outcome; 1 (minimal or worse, any plaque) is the thesis outcome since 2026-12-09/10 (user: plaque development
+    only); the exploratory scripts pass MILD or MODERATE. The plaque cohort's BL rule stays moderate or worse."""
 
     clean = (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0)
     if which == "plaque_free":
@@ -2181,12 +2100,8 @@ def cohort(bl, fu, have, F, which="plaque_free", min_rank=MODERATE):
     P["bif_any"] = (R[list(BIF_SEGS)] >= min_rank).any(axis=1).astype(float).where(~bad)  # location table: in either
     for s in SEGS:
         P[f"y_{s}"] = (R[s] >= min_rank).astype(float).where(R[s].notna() & ~bad)
-    P["lm_y"] = (R["lm"] >= min_rank).astype(float).where(R["lm"].notna() & ~bad)  # LM length model (exploratory)
-    D1 = list(D1_SEGS)  # D1 row of the bifurcation GLMM: a daughter of the D1 bifurcation, as bif_y for the LM
-    P["d1_y"] = (R[D1] >= min_rank).any(axis=1).astype(float).where(R[D1].notna().all(axis=1) & ~bad)
 
-    feats = [f"{k}_{s}" for s in SEGS for k in ("T", "L")] + ["angle", "asym", "D_LAD", "D_CX", "L_LM",
-                                                               "angle_d1", "asym_d1", "D_D1", "D_LAD_d1"]
+    feats = [f"{k}_{s}" for s in SEGS for k in ("T", "L")] + ["angle", "asym", "D_LAD", "D_CX"]
     F = F.reindex(columns=list(dict.fromkeys(["id", *feats, *F.columns])))  # all columns, also with no rows yet (run)
     F["id"] = F["id"].astype(str)
     P = P.join(F.set_index("id"), how="left")
@@ -2276,12 +2191,10 @@ def synthetic(seed=0, n=120):
     have = {str(i) for i in ids if i not in (5, 6)}  # 5 and 6 without tracer files
     F = pd.DataFrame({"id": [str(i) for i in ids], "angle": rng.normal(75, 24, n), "asym": rng.normal(0, 0.2, n),
                       **{f"T_{s}": rng.normal(0.06, 0.02, n) for s in SEGS},
-                      **{f"L_{s}": 20.0 for s in SEGS}, "L_LM": rng.normal(10, 4, n).clip(2),
+                      **{f"L_{s}": 20.0 for s in SEGS},
                       "reason_angle": "ok", "reason_asym": "ok", **{f"reason_{a}": "ok" for a in ARTERIES}})
     F.loc[F["id"].isin(["13", "15", "17"]), ["asym", "reason_asym"]] = [np.nan, "a cut without a cross-section"]
     F.loc[F["id"] == "19", ["angle", "reason_angle"]] = [np.nan, "no LM label"]
-    F["angle_d1"], F["asym_d1"] = rng.normal(50, 15, n), rng.normal(-0.4, 0.2, n)  # D1 bifurcation
-    F.loc[F["id"] == "25", ["angle_d1", "asym_d1"]] = np.nan  # no D1 label: LM row only
     F.loc[F["id"] == "21", "T_dcx"] = np.nan
     return by_id(bl), by_id(fu), have, F
 
@@ -2332,6 +2245,105 @@ def fit_glm(X, y, tol=1e-10):
 def lr_test(f0, f1, q):
     lr = 2 * (f1["ll"] - f0["ll"])
     return lr, float(chi2.sf(max(lr, 0.0), q))
+
+
+# Cumulative logit (proportional odds) models of the severity analysis (sec:method-secondary, s07 severity; user,
+# 2026-12-10). Moved here from bifurcation_questions.py, which imports them; fit_ordinal_glmm added for the curvature.
+
+def _ordinal_eta(theta, X, Z, K):
+    """n x K linear predictors of P(grade >= k): alpha_k + X beta, plus Z gamma_k at the cut points after the first."""
+    p = X.shape[1]
+    eta = theta[:K][None, :] + (X @ theta[K:K + p])[:, None]
+    if Z.shape[1]:
+        eta[:, 1:] += Z @ theta[K + p:].reshape(K - 1, Z.shape[1]).T
+    return eta
+
+
+def _ordinal_nll(theta, X, Z, g, K):
+    """Negative log-likelihood of the cumulative logit model and its gradient."""
+    S = expit(_ordinal_eta(theta, X, Z, K))
+    Sx = np.hstack([np.ones((len(g), 1)), S, np.zeros((len(g), 1))])  # Sx[:, c] = P(grade >= c)
+    i = np.arange(len(g))
+    P = np.maximum(Sx[i, g] - Sx[i, g + 1], 1e-300)
+    ks = np.arange(1, K + 1)
+    W = ((g[:, None] == ks).astype(float) - (g[:, None] + 1 == ks)) * S * (1 - S) / P[:, None]
+    grad = np.concatenate([W.sum(0), X.T @ W.sum(1), (W[:, 1:].T @ Z).ravel()])
+    return -float(np.log(P).sum()), -grad
+
+
+def _hessian_cov(fun, theta, args, h=1e-5):
+    """Inverse of the Hessian from central differences of the analytic gradient."""
+    H = np.array([(fun(theta + h * e, *args)[1] - fun(theta - h * e, *args)[1]) / (2 * h)
+                  for e in np.eye(len(theta))])
+    return np.linalg.pinv((H + H.T) / 2)
+
+
+def fit_ordinal(X, g, free=()):
+    """Cumulative logit model P(grade >= k) = expit(alpha_k + X beta), k = 1..K, for integer grades 0..K (an OR > 1
+    means higher grades). free: column indices of X with their own slope at every cut point (partial proportional
+    odds), stored as the change from the first cut point. Wald covariance from the Hessian (central differences of
+    the gradient)."""
+    g = np.asarray(g, int)
+    K = int(g.max())
+    Z = X[:, list(free)]
+    cum = np.array([(g >= k).mean() for k in range(1, K + 1)])
+    x0 = np.concatenate([np.log(cum / (1 - cum)), np.zeros(X.shape[1] + (K - 1) * Z.shape[1])])
+    r = minimize(_ordinal_nll, x0, args=(X, Z, g, K), jac=True, method="BFGS", options={"gtol": 1e-8, "maxiter": 2000})
+    cov = _hessian_cov(_ordinal_nll, r.x, (X, Z, g, K))
+    S = expit(_ordinal_eta(r.x, X, Z, K))
+    ok = bool(np.all(np.diff(S, axis=1) <= 1e-12))  # cumulative probabilities do not cross
+    return {"theta": r.x, "cov": cov, "ll": -r.fun, "K": K, "p": X.shape[1], "free": list(free), "ok": ok}
+
+
+def _ordinal_glmm_nll(theta, X, Z, g, K, starts, row_person, x, logw):
+    """Negative marginal log-likelihood of the cumulative logit model with a person random intercept b ~ N(0, s^2)
+    (Gauss-Hermite nodes x, log weights logw) and its gradient in (alpha, beta, gamma, log s)."""
+    n = len(g)
+    u = np.sqrt(2.0) * np.exp(theta[-1]) * x                          # (Q,) values of b at the nodes
+    S = expit(_ordinal_eta(theta[:-1], X, Z, K)[:, None, :] + u[None, :, None])  # (n, Q, K)
+    Sx = np.concatenate([np.ones((n, len(x), 1)), S, np.zeros((n, len(x), 1))], axis=2)
+    i = np.arange(n)
+    P = np.maximum(Sx[i, :, g] - Sx[i, :, g + 1], 1e-300)             # (n, Q) P(grade | b)
+    a = np.add.reduceat(np.log(P), starts, axis=0) + logw[None]       # (m, Q) participant log-lik per node
+    lse = logsumexp(a, axis=1)
+    r = np.exp(a - lse[:, None])[row_person]                          # posterior node weights, per row
+    ks = np.arange(1, K + 1)
+    D = ((g[:, None] == ks).astype(float) - (g[:, None] + 1 == ks))[:, None, :] * S * (1 - S) / P[:, :, None]
+    W = (r[:, :, None] * D).sum(1)                                    # (n, K) d log-lik / d eta_k
+    grad = np.concatenate([W.sum(0), X.T @ W.sum(1), (W[:, 1:].T @ Z).ravel(),
+                           [(r * D.sum(2) * u[None]).sum()]])
+    return -float(lse.sum()), -grad
+
+
+def fit_ordinal_glmm(X, g, ids, nodes=30, free=()):
+    """fit_ordinal with a person random intercept (rows sorted by participant), for the segment rows of the curvature
+    model. The slopes are conditional on the random intercept. theta and cov hold (alpha, beta, gamma) as in
+    fit_ordinal, so slope() reads both; sigma is the SD of the random intercept."""
+    g, ids = np.asarray(g, int), np.asarray(ids)
+    K = int(g.max())
+    Z = X[:, list(free)]
+    starts = np.r_[0, np.flatnonzero(ids[1:] != ids[:-1]) + 1]
+    row_person = np.repeat(np.arange(len(starts)), np.diff(np.r_[starts, len(ids)]))
+    x, w = np.polynomial.hermite.hermgauss(nodes)
+    args = (X, Z, g, K, starts, row_person, x, np.log(w / np.sqrt(np.pi)))
+    theta0 = np.r_[fit_ordinal(X, g, free)["theta"], np.log(0.5)]
+    bounds = [(None, None)] * (len(theta0) - 1) + [(-8.0, 3.0)]  # as s06.LOG_SIGMA_BOUNDS
+    r = minimize(_ordinal_glmm_nll, theta0, args=args, jac=True, method="L-BFGS-B", bounds=bounds,
+                 options={"maxiter": 10000, "maxfun": 20000, "ftol": 1e-13, "gtol": 1e-7})
+    cov = _hessian_cov(_ordinal_glmm_nll, r.x, args)
+    S = expit(_ordinal_eta(r.x[:-1], X, Z, K))
+    ok = bool(r.success) and bool(np.all(np.diff(S, axis=1) <= 1e-12))
+    return {"theta": r.x[:-1], "cov": cov[:-1, :-1], "sigma": float(np.exp(r.x[-1])), "ll": -r.fun, "K": K,
+            "p": X.shape[1], "free": list(free), "ok": ok, "args": args, "theta_full": r.x}
+
+
+def slope(f, j, k):
+    """(beta, SE) of column j at cut point k (1..K) of an ordinal fit."""
+    c = np.zeros(len(f["theta"]))
+    c[f["K"] + j] = 1.0
+    if j in f["free"] and k > 1:
+        c[f["K"] + f["p"] + (k - 2) * len(f["free"]) + f["free"].index(j)] = 1.0
+    return float(c @ f["theta"]), float(np.sqrt(max(c @ f["cov"] @ c, 0.0)))
 
 
 # ---------------------------------------------------------------- report

@@ -1,3 +1,32 @@
+% 2026-12-10 (user: methodology to match the Introduction exactly): sec:method-cross opener reworded to the
+%   Introduction's cross-sectional paragraph (mostly cross-sectional, one point in time, "whether the cross-sectional
+%   design itself changes the association"). The selection caveat (last sentence) kept.
+% 2026-12-10 (user: "remove all types of outcome from the main analysis that is not any plaque. I will make a secondary
+%   test ... that looks at severity, does the angle, assymetry and curvature go with sverity of plaque (the
+%   proportional model) and my secondary analysis will be to test cross [sectional] ... the test that the literature
+%   most do, to see any implications of where the plaque remodelling skew the result"; plan eager-swinging-magpie).
+%   Section rewritten: Secondary Analyses, two subsections, severity (sec:method-severity) and the cross-sectional
+%   comparison (sec:method-cross). The refit in participants with plaque at baseline (text below, 2026-12-05 to
+%   2026-12-07) is REMOVED from the thesis, with its \clarify on baseline SIS. Decided with the user: four grades
+%   (none, minimal, mild, moderate or worse), proportional odds with an LR test of proportional odds; cross-sectional
+%   for the curvature and the bifurcation model only. Code: s07_secondary_plaque.py severity and cross
+%   (helpers.fit_ordinal, helpers.fit_ordinal_glmm; cross_rows, fit_design). Both decided after the outcome had been
+%   linked, said in the opener.
+%   Remodelling and the design of earlier studies are owned by sec:lit-risk (glagov1987remodeling), pointed to, not cited
+%   again. CITATION WANTED: the proportional odds model (McCullagh 1980, JRSS B) and the likelihood ratio comparison with
+%   the partial proportional odds model (Peterson and Harrell 1990, Appl Stat; Brant 1990, Biometrics); no PDF in
+%   papers/, so no \cite yet. CHECK before citing.
+%   CAREFUL: the cross-sectional rows hold every scan plaque-free or with plaque in the nine segments, a different set
+%   of participants from the study cohort, so a difference between the designs mixes remodelling with selection; said
+%   in the last sentence.
+% ---- earlier history of this file (the plaque-at-baseline refit) ----
+% 2026-12-07 (user: report everything for this cohort, as for the study cohort; and, for the code, "Own cohort"
+%   standardisation): the code exists (helpers.cohort which="plaque", s04 cohort and s05 profiles --cohort plaque,
+%   s06_association_prediction.py models --rows-plaque, run_all.sh). Text changed to match it: each cohort
+%   standardised and its FPCA fitted on its own participants (replaces the proposed study-cohort reference); the same
+%   LR tests and added predictive value as the main models (replaces "odds ratios only"). The \clarify "no code yet"
+%   and the standardisation question removed; the baseline-SIS question kept. Supersedes the decision of 2026-12-05
+%   below on what is reported.
 % Secondary analysis in participants with plaque at baseline (sec:method-secondary). Written 2026-12-05 (user: "My only
 %   secondary models will be using the cohort with people already having plaque and look if the association of who goes
 %   on to have obstructive plaque, if the geometric feature have same way of association or if here more curvature as an
@@ -5,8 +34,7 @@
 %   golden-hugging-diffie). Decided with the user that day: cohort = plaque at baseline (SIS > 0) and no segment
 %   moderate or worse; outcome and covariates as in the main models; all three extended models refitted; odds ratios
 %   per SD with 95% CI only (no LR test, no added predictive value).
-% PROPOSED, not decided by the user: standardisation with the study cohort's means and SDs, and the profiles scored on
-%   the study cohort's components, so the odds ratios of the two cohorts refer to the same units and shapes.
+% (Superseded 2026-12-07) PROPOSED: standardisation with the study cohort's means and SDs and scoring on its components.
 % 2026-12-05 (user): opener rewritten around the hypothesis that curvature promotes plaque onset but is protective once
 %   plaque is present ("protective" kept for the Discussion). The hypothesis is the user's own reasoning, not stated by
 %   any cited source, hence "One possible explanation". Full texts read 2026-12-05:
@@ -19,23 +47,45 @@
 %   "less advanced disease" covers all three. Left for the Discussion: tommasino2024clap (high tortuosity with severe
 %   pLAD stenosis, OR 2.95, opposite), zebicmihic2023 (tortuosity more common with ischaemia without obstruction, so
 %   referral may enrich tortuous non-obstructed patients), mixed non-obstructive groups, all cross-sectional.
-% CHECK (code): no code. helpers.cohort builds only the plaque-free cohort; s06_association_prediction.py (models) fits only it.
-%   The Methods text describes a planned analysis until the code exists (root CLAUDE.md rule); the \clarify says so.
 % CAREFUL: plaque at baseline can narrow the lumen the asymmetry is measured on and may change the geometry
 %   (glagov1987remodeling, sec:lit-risk), so a different direction here is not evidence that curvature protects.
-\section{Participants with Plaque at Baseline}
+\section{Secondary Analyses}
 \label{sec:method-secondary}
 
-Studies of coronary geometry and disease have reported conflicting directions.
-Arteries with more curvature were more often found with plaque \cite{zhang2024curvature}, but among patients referred for angiography, those with tortuous arteries had less advanced disease \cite{li2011tortuosity,khosravani2018tortuosity,chiha2017tortuosity}.
-One possible explanation is that curvature makes plaque more likely to form, but is protective against its growth once it is present.
-To examine this, the three main models were also fitted in a secondary cohort of Herlev--{\O}sterbro participants who already had plaque at baseline.
-This cohort held the participants with a SIS above zero at baseline and no segment graded moderate or worse, with the same exclusion for the image quality of the follow-up scan as the study cohort (Section~\ref{sec:method-population}).
-The outcome and the covariates of each model were unchanged, so that only the cohort differed from the main analysis.
+Two secondary analyses were added after the outcome had been linked, so their tests were not fixed in advance.
+The first related the features to the severity of the plaque that developed, and the second repeated the curvature and the bifurcation model on the baseline scans alone, the design of most earlier studies.
 
-To keep the odds ratios of the two cohorts comparable, the features and the risk factors were standardised with the means and SDs of the study cohort, and the curvature profiles were scored on the components estimated in the study cohort (Section~\ref{sec:method-fpca}).
-The odds ratio per SD of each feature and score was reported with its 95\% confidence interval beside the one from the study cohort, and the two were compared by their direction and size.
-Plaque present at baseline may have narrowed the lumen and changed the geometry that was measured (Section~\ref{sec:lit-risk}), the asymmetry most directly, so the odds ratios of this cohort describe the geometry of arteries that already hold plaque.
+\subsection{Severity of Plaque}
+\label{sec:method-severity}
 
-\clarify{No code yet: cohort\_tables.py and association\_models.py build and fit only the plaque-free cohort.}
-\clarify{Standardising with the study cohort and scoring on its components is proposed, not yet decided. Should the baseline plaque burden (for example the SIS) be added as a covariate in this cohort?}
+To examine whether the features relate to how severe the plaque became and not only to whether it developed, the follow-up grade was used as an ordered outcome with four levels: none, minimal, mild, and moderate or worse.
+Severe stenosis and occlusion were taken together with moderate stenosis.
+The outcome was related to the covariates and features of the main models by a cumulative logit model, also known as a proportional odds model, which for segment $j$ of participant $i$ gives
+\begin{equation}
+  \log \frac{P(Y_{ij} \geq k)}{1 - P(Y_{ij} \geq k)} = \alpha_k + \eta_{ij} , \qquad k = 1, 2, 3 ,
+  \label{eq:method-po}
+\end{equation}
+where $Y_{ij}$ is the grade, from 0 for none to 3 for moderate or worse, $\alpha_k$ is the intercept of cut point $k$, and $\eta_{ij}$ is the linear predictor of the main model, whose intercept the $\alpha_k$ replace.
+In the curvature model, the $\alpha_k$ replace the intercept of the first segment, and the other eight segment intercepts were kept as differences from it.
+Each odds ratio therefore applies to all three cut points at once, and an odds ratio above one means higher odds of a higher grade.
+
+For the bifurcation model, $Y_i$ was the worst grade of the proximal LAD and the proximal LCx, with one row per participant and the covariates of Eq.~\eqref{eq:method-lp-bif}.
+For the curvature model, $Y_{ij}$ was the grade of each of the nine segments, with the covariates and the random intercept $b_i$ of Eq.~\eqref{eq:method-lp}, fitted by Gauss--Hermite quadrature as the main model.
+Both used the participants and segments of the main models.
+The angle and the asymmetry were tested together against the risk factors with $q = 2$, and curvature with $q = 1$.
+
+The model assumes that a feature has the same odds ratio at every cut point.
+To check this, the features were given their own odds ratio at each of the three cut points, and this model was compared with Eq.~\eqref{eq:method-po} by a likelihood ratio test, with $q = 4$ in the bifurcation model and $q = 2$ in the curvature model.
+The odds ratios at the three cut points were reported beside the common one.
+
+\subsection{Cross-Sectional Comparison}
+\label{sec:method-cross}
+
+Earlier studies of the relation between geometry and plaque were mostly cross-sectional, with the geometry of people with and without plaque measured at one point in time, so the plaque may have altered the geometry that was measured (Section~\ref{sec:lit-risk}).
+To see whether the cross-sectional design itself changes the association, the curvature and the bifurcation model were also fitted with the features and the plaque taken from the same baseline scan.
+These models included every participant whose baseline scan was plaque-free or had plaque in at least one of the nine segments, with CoronaryExplorer output and the six risk factors.
+The outcome was plaque of any grade in the baseline scan, in each of the nine segments for the curvature model and in the proximal LAD or LCx for the bifurcation model, and a segment not graded at baseline was left out.
+
+The covariates were those of the main models without the follow-up time, and the features and risk factors were standardised over the participants of these models.
+Curvature was tested with $q = 1$ and the angle and the asymmetry together with $q = 2$, and the odds ratios per SD were reported beside those of the main models.
+These models also included participants with plaque at baseline, who were left out of the study cohort, so a difference between the two designs may reflect who was included as well as plaque changing the geometry.

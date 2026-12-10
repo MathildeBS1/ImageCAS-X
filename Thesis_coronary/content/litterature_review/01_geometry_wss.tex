@@ -1,3 +1,51 @@
+% 2026-12-10 (user, "fix 1-4" of the review check): the less-disease tortuosity paragraph (Khosravani-Rudpishi,
+%   Zebic Mihic) and the Tello Ayala average-turning-angle sentence moved to sec:lit-measure, where the direction
+%   conflict now sits in one place; temov2016bifurcation added (cited in the Introduction, so it must be in the
+%   review): papers/coronary_Temov.pdf abstract, angle 35.5 to 178 deg, males 2.07-fold and BMI > 25 2.54-fold more
+%   likely to have an angle > 80 deg; wrap-up rewritten; title adds "and Plaque".
+% 2026-12-10 (user: wrap-up general, the choice of average curvature belongs in the Discussion): closing paragraph
+%   replaced; no feature-by-feature summary. Methods 02_features points to sec:lit-wss as a whole, so still covered.
+% 2026-12-10 (user: say how a tortuous artery was defined). khosravani2018tortuosity read (papers/, abstract and
+%   Methods): significant coronary tortuosity (SCT) = ">=3 consecutive curvatures of 90 to 180 deg or >=2 consecutive
+%   curvatures of >=180 deg measured at the end-diastole, in a major epicardial coronary artery >=2 mm in diameter";
+%   SCT arteries had "lesser probability of CAD with stenosis severity of >=50%"; odds ratios adjusted for age and
+%   gender (Table 5). Their term is "significant", not "severe": "severely tortuous" corrected.
+%   zebicmihic2023nonobstructive read (papers/, Methods): severe tortuosity = ">=3 consecutive bends (presence of >=45 deg
+%   change in vessel direction) along the main trunk ... of at least one coronary artery ... present in both systole and
+%   diastole". "already at" marks that their "severe" is a looser threshold than Khosravani-Rudpishi's.
+% 2026-12-10 (user: bring in the clinical study relating the average turning angle to plaque): telloayala2026tortuosity
+%   added before the less-disease paragraph. Read 2026-12-10 (papers/), Results "Association between tortuosity and
+%   CAD": "adjusting for age, sex, hypertension, type 2 diabetes mellitus (T2DM), hypercholesterolemia, and smoking,
+%   this corresponded to an OR of 1.05 (95% CI: [1.03-1.08] P < 0.001)"; RCA, CAD on the same invasive angiogram.
+%   sec:lit-measure keeps only the summary-choice point (tortuosity index the other way, network on the profile).
+% 2026-12-10 (user): chiha2017tortuosity cut from the less-disease paragraph (repeated Khosravani-Rudpishi without
+%   more detail); "geometry" -> "tortuosity", "All three" -> "Both".
+% 2026-12-10 (user): opener on asakura1990flow, read in full (papers/asakura-karino-1990-...pdf). Abstract p. 1045:
+%   plaques "localized almost exclusively on the outer wall of one or both daughter vessels at major bifurcations and
+%   T-junctions, which left the flow-divider free of lesions, and along the inner wall of curved segments", "where wall
+%   shear stress was low". Discussion p. 1063: "In no instance were atherosclerotic lesions found at and around the
+%   flow-divider of branching vessels where flow was fast and wall shear stress was high." WSS calculated from measured
+%   velocity profiles (pp. 1054-1055). Setting: five isolated transparent coronary trees prepared postmortem, so
+%   "was located" (not "formed"); "exactly" cut.
+% 2026-12-10 (user: "the litterature is very focused on a positive association to lwss and plaque development, also
+%   include the direction associated with being protective"): added the flow divider free of plaque to the Asakura
+%   sentence; new paragraph after Tommasino on tortuosity with LESS disease (khosravani2018tortuosity,
+%   chiha2017tortuosity, zebicmihic2023nonobstructive, new bib entry) and the referral explanation; closing synthesis
+%   now says the flow studies point one way and the clinical studies both ways. Full texts read 2026-12-10 (papers/):
+%   asakura1990flow abstract p. 1045: plaques "localized almost exclusively on the outer wall of one or both daughter
+%     vessels at major bifurcations and T-junctions, which left the flow-divider free of lesions".
+%   khosravani2018tortuosity: cross-sectional, 737 referred for angiography; LAD, LCX and RCA with significant
+%     tortuosity less often >= 50% stenosis (34.5 vs 46.1%, 17.7 vs 31.1%, 27.9 vs 43.5%) and lower Gensini; persisted
+%     after adjustment for age and gender (Table 5).
+%   chiha2017tortuosity: 870 referred for chest pain; "those with SCT have significantly lower Extent and Gensini
+%     scores" (Section 4.4), r = -0.14 with Extent; in women both scores lower, in men Extent only (Abstract).
+%   zebicmihic2023nonobstructive: 131 referred with angina and ischaemia on stress tests or ACS; tortuosity 50.6 vs
+%     14.8% in non-obstructive vs obstructive; "Severe coronary artery tortuosity is the strongest independent
+%     predictor of non-obstructive CAD" (Conclusions); tortuosity as "a novel pathophysiological mechanism of ischemia
+%     in coronary artery disease without significant obstruction" (Abstract, Background).
+%   The referral sentence ("may be overrepresented ... may partly reflect who was referred") is this thesis's
+%   reasoning, not a claim of the three sources; hence no \cite on it. li2011tortuosity (also less disease) stays in
+%   sec:lit-measure, where its finding is owned. Not added to tab:literature.
 % RENUMBERED 2026-11-16 (user: "rename the files also"): methodology files follow the reading order.
 %   Old -> new: 05 features -> 03 (05a/05b/05c -> 03a/03b/03c), 06 feature validity -> 04,
 %   03 statistical model (before that 03_prediction_model) -> 05, 04 model size -> 06; 07 unchanged.
@@ -233,12 +281,14 @@
 %   invasive angiography and 3D-QCA): "Significant stenosis in the proximal LAD was defined as a reduction in
 %   luminal diameter of 70% or more"; no CCTA cut is given, so not "obstructive" and no threshold here.
 %   CHECK: Results p. 5 give 204 patients with significant proximal LAD stenosis on CCTA, the abstract 160.
-\section{Coronary Geometry and Low Wall Shear Stress}
+\section{Coronary Geometry, Low Wall Shear Stress and Plaque}
 \label{sec:lit-wss}
 
-Early foundational work by Asakura and Karino (1990) \cite{asakura1990flow} found that plaque formed predominantly at bifurcations and along the inner wall of bends, where wall shear stress (WSS) was low.
-Every coronary tree has bifurcations and bends, but their exact shape differs between people and may make some people more prone to low WSS and therefore plaque than others.
-The link from shape to low WSS is difficult to study in patients, as WSS cannot be measured directly in the coronary arteries \cite{gijsen2019wss}.
+Early foundational work by Asakura and Karino (1990) \cite{asakura1990flow} found that plaque was located predominantly on the outer wall of the daughter vessels at bifurcations and along the inner wall of bends, the sites where wall shear stress (WSS) was low, while sites with high WSS such as the flow divider stayed free of plaque.
+The contrast between low-WSS sites with plaque and high-WSS sites without led researchers to study these sites more
+closely, asking in particular whether the shape of a bend or bifurcation affects the extent of its low-WSS region,
+and whether that extent relates to how prone a person is to plaque.
+However, the link from shape to low WSS is difficult to study in patients, as WSS cannot be measured directly in the coronary arteries \cite{gijsen2019wss}.
 Researchers have instead rebuilt arteries from scans and simulated the blood flow through them
 to find which geometric features are associated with regions of low WSS.
 Kashyap et al.\ (2022) \cite{kashyap2022tortuosity} simulated the flow through the left main
@@ -257,13 +307,14 @@ Garcha and Grande Guti\'errez (2025) \cite{garcha2025sensitivity} avoided this b
 large set of artificial left coronary trees where they could change one feature at a time.
 They varied the angle between the two branches, how strongly the vessels bent, and how wide the
 left anterior descending (LAD) artery was compared with the left circumflex (LCx) artery. Of the three, only the LAD/LCx asymmetry had a strong effect on its own: the greater the asymmetry, the larger the area of low WSS at the bifurcation, which formed in the narrower of the two branches \cite{garcha2025sensitivity}.
-Asymmetry also made the angle matter more, but the direction of the angle's effect depended on which branch was wider.
 
-Tommasino et al.\ (2024) \cite{tommasino2024clap} related the left main bifurcation angle directly
-to disease in patients referred to CCTA for suspected CAD.
+While the simulations link shape to low WSS, clinical studies have carried the question on to plaque by relating
+geometry directly to disease in patients.
+Temov and Sun (2016) \cite{temov2016bifurcation} found that the left main bifurcation angle varied widely between
+patients and was more often above \ang{80} in men and in patients with a high body mass index.
+Tommasino et al.\ (2024) \cite{tommasino2024clap} related the left main bifurcation angle to disease in patients
+referred to CCTA for suspected CAD.
 A wider angle was associated with severe stenosis in the proximal LAD.
 
-Taken together, these studies point to average curvature and the LAD/LCx asymmetry as the features
-most closely tied to low WSS, and to the bifurcation angle mainly where the two branches differ in
-width
-\cite{kashyap2022tortuosity,zhang2024curvature,garcha2025sensitivity}.
+Taken together, the simulations link the shape of bends and bifurcations to low WSS, and the clinical studies link it
+to disease in patients.

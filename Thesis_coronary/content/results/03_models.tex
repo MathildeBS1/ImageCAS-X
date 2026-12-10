@@ -1,3 +1,45 @@
+% 2026-12-10 (user: bifurcation interaction model removed from the thesis): its subsection
+%   (sec:results-bifurcation-interaction), table rows and added-value sentence cut; five -> four tests/models.
+% 2026-12-10 (user: any plaque the only outcome): "obstructive plaque" -> "plaque" throughout the text, tables and
+%   flow chart; every count stays \mock{} until s04 cohort and s06 models are rerun.
+% 2026-12-07 (user: "I will only include one curvature_profile extreme plot, remove the others"): only
+%   fig:results-fpca-plad (component 1, proximal LAD) kept; fig:results-fpca-mlad and its reading sentence cut, and the
+%   pointer to the components 2 and 3 figures of app:fpca-model (removed there).
+% 2026-12-07 (user: "include the signed angle times asymmetry as a second main bifurcation model"): the angle x signed a
+%   analysis of Appendix app:secondary is now the bifurcation interaction model, a main model. Here: sec:results-bifurcation-interaction
+%   (LR, ORs from models_report.md "Secondary: angle x signed asymmetry", study cohort), rows in
+%   tab:results-association ("five main tests") and tab:results-added-value. Its Wald p and its cross-validation are
+%   not in the run yet: \mock{[p]} and \mock{[x]}. Its base model is the bifurcation base model, so the Base row
+%   repeats the bifurcation values.
+% 2026-12-07 (user: the results are now in, update the numbers so I can see how it looks): values filled from
+%   content/results/models_report.md (run_all.sh, both cohorts). Every value that depends on the follow-up outcome
+%   stays in \mock{} (blue), since the FU outcome is still mislabelled (2026-12-06); counts and features that do not
+%   depend on the outcome (cohort flow, model sizes, missing counts, FVE, stability) are written plain.
+%   Readings of figures not yet copied (the beta(t) bands, the extreme participants) stay \mock{} text.
+% 2026-12-07 (user: "make a text ready for the result section with all the models_report.md will bring back. make a
+%   placeholder for all plots that goes along with it. remember to only report results and not to explain them"; plan
+%   synchronous-waddling-brook): the todonotes of sec:results-bifurcation, -curvature, -fpca-plaque and -added-value
+%   replaced by text and tables with \mock values. Source: CGPS_data/thesis_final/results/models_report.md (run_all.sh,
+%   s06_association_prediction.py models): "Main models", the profile models and "Added predictive value". Figures:
+%   copy profile_beta_plad.pdf and profile_beta_mlad.pdf from the server run to content/results/figures/models/;
+%   until then \IfFileExists shows a placeholder box. Full coefficients, events per segment and the model checks
+%   are in the appendix (app:coefficients, app:model-fitting). Report only, no interpretation (user).
+%   CHECK: the size of 1 SD is taken from tab:results-features (cohort_tables, over the analysed cohort); the code
+%   standardises over the rows of each model and does not report those SDs, so the two can differ slightly.
+%   CAREFUL: the FU outcome is mislabelled (2026-12-06); models_report.md is a skeleton, so no value from it goes in
+%   before the outcome is fixed and the run repeated.
+% 2026-12-07 (user: "why is it not just the component +-2SD and the participant"; s05 extremes figure simplified):
+%   both captions now list the participant's curve, the mode of the same sign as the score (dark) and the mode of the
+%   opposite sign (light); the mean curve and mu(t) + xi_i1 phi_1(t) are no longer drawn.
+% 2026-12-07 (user: show with two arteries what each component describes; plan reactive-orbiting-dream):
+%   sec:results-fpca-components written with \mock values: n per segment, FVE, bootstrap stability (median |cos|),
+%   the reading of component 1 from the two participants nearest +2 and -2 SD (fig:results-fpca-plad, -mlad; the
+%   readings in \mock are written only after seeing the real figures). Source: s05_curvature_profile.py extremes
+%   (FPCA of the model's rows, as s06 models --profiles), FVE and stability from s06 models --profiles. Figures go in
+%   content/results/figures/fpca/; until then \IfFileExists shows a placeholder box.
+%   CHECK: the figures show single participants' 3D lumens; data rules (Kit) before copying them off the server.
+%   CAREFUL: the average-curvature sentence stays only if the real pair supports it; otherwise cut it.
+%   The figure illustrates what a component describes; the stability claim rests on the bootstrap, not on the figure.
 % 2026-12-05 (user, plan golden-hugging-diffie): the curvature profile model is a main model, so the todonotes of
 %   results/04_curvature_fpca.tex moved here as a subsection after the curvature model (labels sec:results-fpca,
 %   -components, -plaque kept; file deleted). Secondary Analysis subsection (sec:results-sensitivity, curvature x artery)
@@ -14,28 +56,140 @@
 %   standardises with (over the participants of each model) against the SDs of tab:results-features (over the 966).
 % OPEN: the within-person C and the segment intercepts (root CLAUDE.md, the "where" read of the curvature
 %   model) are not described in Methods 04; add them there or leave them out here.
-\section{Association with Incident Obstructive Coronary Plaque}
+\section{Association with Incident Coronary Plaque}
 \label{sec:results-models}
 
 \subsection{Bifurcation Model}
 \label{sec:results-bifurcation}
-\todonote{Participants and events; likelihood ratio test (2 df); odds ratios per SD of the angle and $|a|$ with 95\% CI, each with the size of 1 SD in its own unit (e.g.\ 1 SD = \mock{28.9}\textdegree). Source: not written yet.}
+The bifurcation model held 796 participants, of whom \mock{14} (\mock{1.8\%}) developed plaque in the proximal LAD or the proximal LCx (Table~\ref{tab:results-association}).
+Adding the bifurcation angle and the LAD/LCx asymmetry to the base model gave a likelihood ratio statistic of \mock{4.99} with $q = 2$ ($p = \mock{0.082}$).
+The odds ratio per SD of the angle was \mock{1.15} (95\% CI \mock{0.68} to \mock{1.93}, Wald $p = \mock{0.60}$), with 1 SD equal to 28.7\textdegree{} (Table~\ref{tab:results-features}).
+For the asymmetry, the odds ratio per SD of $|a|$ was \mock{1.60} (95\% CI \mock{1.07} to \mock{2.38}, Wald $p = \mock{0.021}$), with 1 SD equal to 0.161.
+The odds ratios of the risk factors in the base and the extended model are given in Table~\ref{tab:app-coef-bif}.
 
 \subsection{Curvature Model}
 \label{sec:results-curvature}
-\todonote{Participants, segments and events; likelihood ratio test (1 df); odds ratio per SD of curvature with 95\% CI, with the size of 1 SD (SD within segment, so one value per segment, or a pointer to Table~\ref{tab:results-features}). Table of the risk-factor odds ratios of both models, base and extended. Source: \texttt{progression\_who\_pooled.py}.}
+The curvature model held 7,660 segments of 959 participants.
+Plaque developed in \mock{56} of these segments, in \mock{44} participants (Table~\ref{tab:results-association}).
+Adding curvature to the base model gave a likelihood ratio statistic of \mock{5.03} with $q = 1$ ($p = \mock{0.025}$).
+The odds ratio per within-segment SD of curvature was \mock{0.68} (95\% CI \mock{0.47} to \mock{0.98}), conditional on the participant random intercept.
+The SD of the random intercept was \mock{1.70} (95\% CI \mock{1.17} to \mock{2.46}) in the extended model.
+The SD of curvature in each segment is given in Table~\ref{tab:results-features}, and the segments with plaque and the odds ratios of the risk factors in Tables~\ref{tab:app-segment-events} and~\ref{tab:app-coef-curv}.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Likelihood ratio tests and odds ratios per SD of the geometric features in the four main tests. Events are participants who developed plaque in the outcome of the model, and in the curvature model segments with plaque. The curvature odds ratio is per within-segment SD and conditional on the participant random intercept, and each score is per SD of its own scores.}
+  \label{tab:results-association}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llrrlcc@{}}
+    \toprule
+    Model & Participants & Events & Feature & Odds ratio per SD (95\% CI) & LR ($q$) & $p$ \\
+    \midrule
+    Bifurcation & 796 & \mock{14} & Angle & \mock{1.15 (0.68 to 1.93)} & \mock{4.99} (2) & \mock{0.082} \\
+     & & & $|a|$ & \mock{1.60 (1.07 to 2.38)} & & \\
+    \addlinespace
+    Curvature & 959 & \mock{56} & Curvature & \mock{0.68 (0.47 to 0.98)} & \mock{5.03} (1) & \mock{0.025} \\
+    \addlinespace
+    Profile, proximal LAD & 601 & \mock{12} & Score 1 & \mock{0.72 (0.34 to 1.52)} & \mock{1.39} (3) & \mock{0.71} \\
+     & & & Score 2 & \mock{0.90 (0.47 to 1.71)} & & \\
+     & & & Score 3 & \mock{0.80 (0.43 to 1.47)} & & \\
+    \addlinespace
+    Profile, mid LAD & 782 & \mock{12} & Score 1 & \mock{0.69 (0.33 to 1.43)} & \mock{3.06} (3) & \mock{0.38} \\
+     & & & Score 2 & \mock{0.88 (0.45 to 1.74)} & & \\
+     & & & Score 3 & \mock{0.64 (0.35 to 1.18)} & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Curvature Profile Model}
 \label{sec:results-fpca}
 
 \subsubsection{Components of the Curvature Profile}
 \label{sec:results-fpca-components}
-\todonote{Curves per segment (pLAD, mLAD) after the 10\,mm and five-point rule; stability of the two components; FVE; modes of variation.}
 
-\subsubsection{Relation to Incident Obstructive Coronary Plaque}
+The FPCA of the proximal LAD was fitted on the curves of 601 participants, and that of the mid LAD on the curves of 782.
+In the proximal LAD, the three components explained 35.1\%, 21.0\% and 12.1\% of the variation of the shifted curves, 68.2\% together.
+In the mid LAD, they explained 29.4\%, 15.9\% and 11.8\%, 57.1\% together.
+Over the 200 bootstrap samples, the median absolute cosine of the six components lay between 0.96 and 0.99, so all six were stable (Appendix~\ref{app:fpca-model}).
+
+Figure~\ref{fig:results-fpca-plad} shows the first component of the proximal LAD in two participants of the cohort.
+In the participant whose score was closest to $+2$ SD, the segment bent most \mock{near its start}, and in the participant closest to $-2$ SD \mock{near its end}.
+Their average curvatures of \mock{[x]} and \mock{[x]} degrees per mm were close to the mean of \mock{[x]}, so the two arteries differed in where they bent.
+
+\begin{figure}[!htb]
+  \centering
+  \IfFileExists{content/results/figures/fpca/profile_extremes_LAD_proximal_pc1.png}{%
+    \includegraphics[width=0.9\textwidth]{content/results/figures/fpca/profile_extremes_LAD_proximal_pc1.png}}{%
+    \fbox{\parbox[c][6cm][c]{0.85\textwidth}{\centering\mock{Figure from \texttt{s05\_curvature\_profile.py extremes} after the server run}}}}
+  \caption{First component of the curvature profile of the proximal LAD in two participants of the analysed cohort. On the left is the participant whose score was closest to $+2$ SD, and on the right the one closest to $-2$ SD. Each view shows the CoronaryExplorer lumen at 40\textdegree{} left anterior oblique, zoomed on the proximal LAD, with the proximal, mid and distal LAD in yellow, pink and purple and the other branches in grey. Under each view are the participant's curve minus its own mean (solid, coloured), the mode of the same sign as the score, $\mu(t) \pm 2\sqrt{\lambda_1}\,\phi_1(t)$ (dashed, dark), and the mode of the opposite sign (dashed, light). Above each panel are the score, the share of the participant's departure from $\mu(t)$ that the component describes, and the participant's average curvature beside the mean over the segment.}
+  \label{fig:results-fpca-plad}
+\end{figure}
+\FloatBarrier
+
+\subsubsection{Relation to Incident Coronary Plaque}
 \label{sec:results-fpca-plaque}
-\todonote{Participants and events per segment; likelihood ratio test ($q = K$) per segment; odds ratio per SD of each score with 95\% CI; $\beta(t)$ along each segment with its band. Source: no code yet.}
+The curvature profile model of the proximal LAD held 601 participants, of whom \mock{12} developed plaque in the segment (Table~\ref{tab:results-association}).
+Adding the three scores to the base model gave a likelihood ratio statistic of \mock{1.39} with $q = 3$ ($p = \mock{0.71}$).
+The odds ratios per SD of the first, second and third score were \mock{0.72} (95\% CI \mock{0.34} to \mock{1.52}, Wald $p = \mock{0.39}$), \mock{0.90} (\mock{0.47} to \mock{1.71}, $p = \mock{0.75}$) and \mock{0.80} (\mock{0.43} to \mock{1.47}, $p = \mock{0.47}$).
+The band of $\beta(t)$ lay \mock{above zero for $t$ between [x] and [x]} and contained zero elsewhere (Figure~\ref{fig:results-beta-plad}).
+
+The model of the mid LAD held 782 participants, of whom \mock{12} developed plaque in the segment.
+Its likelihood ratio statistic was \mock{3.06} with $q = 3$ ($p = \mock{0.38}$).
+The odds ratios per SD of the three scores were \mock{0.69} (95\% CI \mock{0.33} to \mock{1.43}, Wald $p = \mock{0.32}$), \mock{0.88} (\mock{0.45} to \mock{1.74}, $p = \mock{0.72}$) and \mock{0.64} (\mock{0.35} to \mock{1.18}, $p = \mock{0.15}$).
+The band of $\beta(t)$ \mock{contained zero along the whole segment} (Figure~\ref{fig:results-beta-mlad}).
+
+\begin{figure}[!htb]
+  \centering
+  \IfFileExists{content/results/figures/models/profile_beta_plad.pdf}{%
+    \includegraphics[width=0.9\textwidth]{content/results/figures/models/profile_beta_plad.pdf}}{%
+    \fbox{\parbox[c][6cm][c]{0.85\textwidth}{\centering\mock{Figure from \texttt{s06\_association\_prediction.py models --profiles} after the server run}}}}
+  \caption{Curvature profile model of the proximal LAD. The top row shows, for each of the three components, the mean shifted curve $\mu(t)$ (grey) and the modes $\mu(t) + 2\sqrt{\lambda_k}\,\phi_k(t)$ (solid) and $\mu(t) - 2\sqrt{\lambda_k}\,\phi_k(t)$ (dashed), with the share of the variation it explains. The bottom panel shows the coefficient function $\beta(t)$ with its 95\% band, which holds along the whole segment at once.}
+  \label{fig:results-beta-plad}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \IfFileExists{content/results/figures/models/profile_beta_mlad.pdf}{%
+    \includegraphics[width=0.9\textwidth]{content/results/figures/models/profile_beta_mlad.pdf}}{%
+    \fbox{\parbox[c][6cm][c]{0.85\textwidth}{\centering\mock{Figure from \texttt{s06\_association\_prediction.py models --profiles} after the server run}}}}
+  \caption{Curvature profile model of the mid LAD, shown as in Figure~\ref{fig:results-beta-plad}.}
+  \label{fig:results-beta-mlad}
+\end{figure}
+\FloatBarrier
 
 \subsection{Added Predictive Value}
 \label{sec:results-added-value}
-\todonote{For each of the three models (the profile model per segment): C-statistic, calibration slope and intercept and Brier score of the base and the extended model (mean over 50 repeats), and the differences in C and Brier.}
+Over the 50 repeats of the cross-validation, the mean C-statistic of the bifurcation model was \mock{0.602} for the base and \mock{0.617} for the extended model, a difference of \mock{0.015} (Table~\ref{tab:results-added-value}).
+In the curvature model, the C-statistic within segments was \mock{0.659} and \mock{0.663}, a difference of \mock{0.005}.
+In the curvature profile models, the difference was \mock{$-0.035$} in the proximal LAD and \mock{$-0.013$} in the mid LAD.
+The Brier score changed by between \mock{0.0000} and \mock{0.0004} across the four models.
+The calibration slopes of the extended models lay between \mock{$-0.13$} and \mock{0.51}, and their calibration intercepts between \mock{$-0.023$} and \mock{$-0.019$}.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Added predictive value of the geometric features, as means over 50 repeats of 10-fold cross-validation. In the curvature model, the C-statistic is pooled over the pairs within the nine segments, and calibration and the Brier score are over all segment rows.}
+  \label{tab:results-added-value}
+  \footnotesize
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Model & & C-statistic & Calibration slope & Calibration intercept & Brier score \\
+    \midrule
+    Bifurcation & Base & \mock{0.602} & \mock{$-0.080$} & \mock{$-0.012$} & \mock{0.017} \\
+     & Extended & \mock{0.617} & \mock{$-0.051$} & \mock{$-0.023$} & \mock{0.018} \\
+     & Difference & \mock{0.015} & & & \mock{0.0000} \\
+    \addlinespace
+    Curvature & Base & \mock{0.659} & \mock{0.520} & \mock{$-0.010$} & \mock{0.007} \\
+     & Extended & \mock{0.663} & \mock{0.514} & \mock{$-0.020$} & \mock{0.007} \\
+     & Difference & \mock{0.005} & & & \mock{0.0000} \\
+    \addlinespace
+    Profile, proximal LAD & Base & \mock{0.560} & \mock{$-0.114$} & \mock{$-0.012$} & \mock{0.020} \\
+     & Extended & \mock{0.525} & \mock{$-0.129$} & \mock{$-0.019$} & \mock{0.020} \\
+     & Difference & \mock{$-0.035$} & & & \mock{0.0003} \\
+    \addlinespace
+    Profile, mid LAD & Base & \mock{0.699} & \mock{0.426} & \mock{$-0.004$} & \mock{0.015} \\
+     & Extended & \mock{0.686} & \mock{0.341} & \mock{$-0.019$} & \mock{0.016} \\
+     & Difference & \mock{$-0.013$} & & & \mock{0.0004} \\
+    \bottomrule
+  \end{tabular}
+\end{table}

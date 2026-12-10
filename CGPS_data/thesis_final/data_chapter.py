@@ -3845,56 +3845,48 @@ def main_sheets_probe():
 # ====================================================================================================
 
 DOC_OUTCOME_COUNTS = """The counts of Results 01 (Study Cohort) on Kit's corrected sheets of 2026-12-07: how many participants
-have the delivered CoronaryExplorer centerlines and lumen surface, and in each baseline group (plaque-free; worst
-segment minimal or mild) how many have a gradable follow-up scan and, of those, how many developed obstructive
-plaque (a segment moderate or worse), how many have mild or minimal plaque as their worst and how many are still
-plaque-free. Each count is given for the whole group and for the participants with centerlines and lumen.
-Aggregates only; counts 1-4 shown as <5. No feature is computed.
+have the delivered CoronaryExplorer centerlines and lumen surface, and of those plaque-free at baseline how many have a
+gradable follow-up scan and, of those, how many developed plaque (a segment minimal or worse, the outcome of the main
+analysis, as helpers.cohort) and where (one of the nine segments only, several of them, or only outside them). Each
+count is given for the whole group and for the participants with centerlines and lumen. Aggregates only; counts 1-4
+shown as <5. No feature is computed.
 
-Baseline groups: plaque-free = BL ct_cag_sis == 0 and ct_cag_sss == 0 (as helpers.cohort); minimal or mild =
-ct_cag_sis > 0 and no BL segment moderate or worse. Gradable follow-up = a FU row, no FU_QUALITY flag and at least
-one graded segment. No plaque at follow-up = every graded FU segment 'none'.
+Plaque-free at baseline = BL ct_cag_sis == 0 and ct_cag_sss == 0 (as helpers.cohort). Gradable follow-up = a FU row,
+no FU_QUALITY flag and at least one graded segment. No plaque at follow-up = every graded FU segment 'none'.
 
     python CGPS_data/thesis_final/data_chapter.py outcome_counts
     python CGPS_data/thesis_final/data_chapter.py outcome_counts --bl <BL sheet> --fu <FU sheet>
     python CGPS_data/thesis_final/data_chapter.py outcome_counts --check   # synthetic sheets, no data
 
-Also draws one Sankey diagram per baseline group (2026-12-07, user) in --figures: outcome_sankey_plaque_free and
-outcome_sankey_minimal_mild (.pdf, .png), matplotlib only (2026-12-07: the plotly version gave only HTML on the
-server, kaleido found no Chrome). The group, then the gradable follow-up scans, then those with centerlines
-and lumen, then their outcome (obstructive plaque dark purple as in every thesis figure, worst segment mild and
-minimal in lighter purples (split on 2026-12-07, user), no plaque grey); the participants who leave go to light grey nodes. Band widths are the exact counts;
-the labels show 1-4 as <5. Labels give the exact counts, also 1-4, and no percentages (2026-12-09, user): the figure is then not
-covered by MIN_CELL, so check the data rules before it leaves the server. Where the obstructive plaque is (one of the
-nine segments only, several of them, or only outside them; each participant in one row) is in outcome_counts.md; in
-the figure it was a fifth column for a few hours on 2026-12-09, removed when the segment Sankey below took it over
-(user: "keeping it participant").
+Participant Sankey (2026-12-07, user; outcome any plaque since 2026-12-10, user: "update the code to work for the
+present question of plaque development"): outcome_sankey_plaque_free (.pdf, .png) in --figures, matplotlib only. The
+group, then the gradable follow-up scans, then those with centerlines and lumen, then developed plaque (dark purple)
+or no plaque (grey); the participants who leave go to light grey nodes. Band widths and labels are the exact counts,
+also 1-4, and no percentages (2026-12-09, user): the figure is then not covered by MIN_CELL, so check the data rules
+before it leaves the server.
 
-Segment Sankey (2026-12-09, user: "make it a second sankey", "should just be from n obstructive segments it goes
-into these 9", then "make also one going to other segments, and include all segments that are obstructive in the
-count"): segment_sankey_plaque_free and segment_sankey_minimal_mild (.pdf, .png), one per baseline group, in segments:
-every segment graded moderate or worse at follow-up, all 17, of the participants of the participant Sankey's outcome
-column (gradable follow-up scan, centerlines and lumen), into the nine LAD, LCx and RCA segments (all nine) and "Other
-segments" (LM and side branches together; one by one in outcome_counts.md). Exact counts. A participant counts once
-per obstructive segment. The segment flow of the curvature model (analysed participants x nine segments, graded at
-follow-up, with curvature, model rows, follow-up grade) is a section of outcome_counts.md when the s04 rows exist. Needs the s04 cohort rows of each cohort (--ct-rows, default
-cohort_tables; --ct-rows-plaque, default cohort_tables_plaque, as run_all.sh); a cohort without them, or without
-curvature model rows, is skipped with a message. Also a section of outcome_counts.md.
+Segment Sankey (2026-12-09, user; any plaque since 2026-12-10; Results sec:results-location, replaces
+tab:results-location): segment_sankey_plaque_free (.pdf, .png): every segment graded minimal or worse at follow-up, all
+17, of the participants of the participant Sankey's outcome column (gradable follow-up scan, centerlines and lumen),
+into the nine LAD, LCx and RCA segments (all nine) and "Other segments" (LM and side branches together; one by one in
+outcome_counts.md). With the s04 rows (--ct-rows) only the analysed cohort of Results (also every risk factor and the
+follow-up time, the 966 of the flowchart), as the text beside the figure. Exact counts. A participant counts once per segment with plaque. The segment flow of the
+curvature model (analysed participants x nine segments, graded at follow-up, with curvature, model rows, follow-up
+grade) is a section of outcome_counts.md when the s04 rows exist (--ct-rows, default cohort_tables).
+The minimal/mild baseline group (its Sankeys, flow and location tables) was removed on 2026-12-10: that cohort left
+the analysis, and plaque at its follow-up is not plaque development.
 
-Where the plaque is (2026-12-07, user): plaque_location.md beside --out, per baseline group and each of the 17
-segments the follow-up grade of the analysed participants (gradable follow-up scan, centerlines and lumen) as
-none, minimal, mild, moderate or worse, unevaluable, missing, n (%); the minimal/mild group also with its
-baseline grade. One row per participant with the BL and FU grade class of every segment goes to
+Where the plaque is (2026-12-07, user): plaque_location.md beside --out, per segment of the 17 the follow-up grade of
+the analysed participants (gradable follow-up scan, centerlines and lumen) as none, minimal, mild, moderate or worse,
+unevaluable, missing, n (%). One row per participant with the BL and FU grade class of every segment goes to
 --rows/plaque_by_segment.csv for checking on the server; it holds individual data and must not leave it.
 """
 
 
 def outcome_masks(bl, fu, linked):
-    """Boolean Series over the BL ids: the two baseline groups, linked (centerlines and lumen), gradable FU scan
-    and the worst FU grade (obstructive, mild, minimal, none). bl, fu indexed by id (helpers.by_id)."""
-    R_bl = helpers.ranks(bl, SEGMENTS)
+    """Boolean Series over the BL ids: plaque-free at baseline, linked (centerlines and lumen), gradable FU scan
+    and the FU outcome (plaque: a segment minimal or worse; still_clean: every graded segment none). bl, fu indexed by id (helpers.by_id)."""
     m = {"clean": (num(bl["ct_cag_sis"]) == 0) & (num(bl["ct_cag_sss"]) == 0),
-         "low": (num(bl["ct_cag_sis"]) > 0) & ~(R_bl >= helpers.MODERATE).any(axis=1),
          "has": pd.Series(bl.index.isin(list(linked)), index=bl.index)}
     fu_c = fu.reindex(bl.index)
     bad = ~pd.Series(bl.index.isin(fu.index), index=bl.index)
@@ -3903,27 +3895,23 @@ def outcome_masks(bl, fu, linked):
             bad |= yes(fu_c[c]).fillna(0) > 0
     R = helpers.ranks(fu_c, SEGMENTS)
     m["gradable"] = ~bad & R.notna().any(axis=1)
-    m["obstructive"] = m["gradable"] & (R >= helpers.MODERATE).any(axis=1)
-    worst = R.max(axis=1)
-    m["mild"] = m["gradable"] & ~m["obstructive"] & (worst == 2)
-    m["minimal"] = m["gradable"] & ~m["obstructive"] & (worst == 1)
+    m["plaque"] = m["gradable"] & (R >= 1).any(axis=1)  # a segment minimal or worse, as helpers.cohort
     m["still_clean"] = m["gradable"] & (R.fillna(0) == 0).all(axis=1)
-    ob9 = R[list(helpers.SEGS)] >= helpers.MODERATE  # where the obstructive plaque is: one of the nine, several, none
-    n9 = ob9.sum(axis=1)
+    pl9 = R[list(helpers.SEGS)] >= 1  # where the plaque is: one of the nine, several, none
+    n9 = pl9.sum(axis=1)
     for sg in helpers.SEGS:
-        m[f"ob_{sg}"] = m["obstructive"] & (n9 == 1) & ob9[sg]
-    m["ob_several"] = m["obstructive"] & (n9 >= 2)
-    m["ob_outside"] = m["obstructive"] & (n9 == 0)
+        m[f"pl_{sg}"] = m["plaque"] & (n9 == 1) & pl9[sg]
+    m["pl_several"] = m["plaque"] & (n9 >= 2)
+    m["pl_outside"] = m["plaque"] & (n9 == 0)
     return m
 
 
-OB_WHERE = [(f"ob_{sg}", f"obstructive: {helpers.SEG_LABEL[sg]} only", f"{helpers.SEG_LABEL[sg]} only")
-            for sg in helpers.SEGS] \
-    + [("ob_several", "obstructive: several of the nine segments", "Several of the nine"),
-       ("ob_outside", "obstructive: only outside the nine segments", "Outside the nine")]
+PL_WHERE = [(f"pl_{sg}", f"plaque: {helpers.SEG_LABEL[sg]} only") for sg in helpers.SEGS] \
+    + [("pl_several", "plaque: several of the nine segments"),
+       ("pl_outside", "plaque: only outside the nine segments (LM or side branches)")]
 
 
-GROUPS = {"plaque-free at baseline": "clean", "baseline worst segment minimal or mild": "low"}
+GROUPS = {"plaque-free at baseline": "clean"}
 
 
 def outcome_flow(bl, fu, linked):
@@ -3932,9 +3920,8 @@ def outcome_flow(bl, fu, linked):
 
     def rows(g):
         out = [("in the group", g), ("gradable follow-up scan", g & m["gradable"]),
-               ("developed obstructive plaque", g & m["obstructive"]),
-               *[(lab, g & m[key]) for key, lab, _ in OB_WHERE],
-               ("worst segment mild", g & m["mild"]), ("worst segment minimal", g & m["minimal"]),
+               ("developed plaque", g & m["plaque"]),
+               *[(lab, g & m[key]) for key, lab in PL_WHERE],
                ("no plaque at follow-up (every segment none)", g & m["still_clean"])]
         return [(lab, int(x.sum()), int((x & m["has"]).sum())) for lab, x in out]
 
@@ -3962,8 +3949,7 @@ def segment_grades(df, ids):
 
 def location_report(bl, fu, linked):
     """Where the plaque is: per baseline group and segment, the FU grade of the analysed participants (gradable
-    follow-up scan, centerlines and lumen), n (% of the participants); for the minimal/mild group also the BL
-    grade. Aggregates only."""
+    follow-up scan, centerlines and lumen), n (% of the participants). Aggregates only."""
     m = outcome_masks(bl, fu, linked)
     L = ["# Where the plaque is, per segment (data_chapter.py outcome_counts)\n",
          "Analysed participants: gradable follow-up scan and centerlines and lumen. Each cell: n (% of the "
@@ -3971,8 +3957,7 @@ def location_report(bl, fu, linked):
          "mid and distal LAD, LCx and RCA.\n"]
     for group, key in GROUPS.items():
         ids = m[key][m[key] & m["gradable"] & m["has"]].index
-        visits = [("follow-up", fu)] + ([("baseline", bl)] if key == "low" else [])
-        for visit, df in visits:
+        for visit, df in [("follow-up", fu)]:
             G = segment_grades(df, ids)
             L += [f"## {group}: {visit} grade (n = {count(len(ids))})\n",
                   "| segment | " + " | ".join(LOCATION_COLS) + " |", "|---|" + "---|" * len(LOCATION_COLS)]
@@ -4000,36 +3985,33 @@ def outcome_report(flow, bl_path, fu_path):
     return "\n".join(L)
 
 
-SANKEY_FILES = {"plaque-free at baseline": ("outcome_sankey_plaque_free", "Plaque-free at baseline"),
-                "baseline worst segment minimal or mild": ("outcome_sankey_minimal_mild",
-                                                           "Minimal or mild plaque at baseline")}
+SANKEY_FILES = {"plaque-free at baseline": ("outcome_sankey_plaque_free", "Plaque-free at baseline")}
 
 
 def sankey_nodes(rows, title):
     """Columns of (label, n, kind) and flows (from, to, n) of one baseline group: the group, then the gradable
-    follow-up scans, then those with centerlines and lumen, then their outcome. kind: main, out (leaves) or one of the four outcomes (worst follow-up segment)."""
+    follow-up scans, then those with centerlines and lumen, then their outcome. kind: main, out (leaves), plaque or
+    none."""
     a = {lab: (x, y) for lab, x, y in rows}
     n, g, l = a["in the group"][0], a["gradable follow-up scan"][0], a["gradable follow-up scan"][1]
-    ob, mi, mn, cl = (a[k][1] for k in ("developed obstructive plaque", "worst segment mild", "worst segment minimal",
-                                         "no plaque at follow-up (every segment none)"))
+    pl, cl = a["developed plaque"][1], a["no plaque at follow-up (every segment none)"][1]
     cols = [[(title, n, "main")],
             [("Gradable follow-up scan", g, "main"), ("No gradable follow-up scan", n - g, "out")],
             [("Centerlines and lumen", l, "main"), ("No centerlines or lumen", g - l, "out")],
-            [("Obstructive plaque", ob, "obstructive"), ("Mild plaque", mi, "mild"),
-             ("Minimal plaque", mn, "minimal"), ("No plaque", cl, "none")]]
+            [("Developed plaque", pl, "plaque"), ("No plaque", cl, "none")]]
     flows = [((0, 0), (1, 0), g), ((0, 0), (1, 1), n - g), ((1, 0), (2, 0), l), ((1, 0), (2, 1), g - l),
-             ((2, 0), (3, 0), ob), ((2, 0), (3, 1), mi), ((2, 0), (3, 2), mn), ((2, 0), (3, 3), cl)]
+             ((2, 0), (3, 0), pl), ((2, 0), (3, 1), cl)]
     return cols, flows
 
 
-SEGMENT_SANKEY_FILES = {"clean": "segment_sankey_plaque_free", "low": "segment_sankey_minimal_mild"}
+SEGMENT_SANKEY_FILES = {"clean": "segment_sankey_plaque_free"}
 
 
 def segment_counts(bl, fu, have, F, which):
     """The segment rows of the curvature model's cohort (helpers.cohort, which = plaque_free or plaque): the
     analysed participants x the nine segments, then graded at follow-up, with curvature, with the risk factors and a
     follow-up > 0 (the model rows, as s06.analysis_rows), their follow-up grade, and per segment the model rows
-    graded moderate or worse. Returns a dict of counts."""
+    with plaque (minimal or worse, the outcome of s06). Returns a dict of counts."""
     _, P, S = helpers.cohort(bl, fu, have, F, which)
     graded = S["y"].notna()
     curv = graded & S["T"].notna()
@@ -4038,54 +4020,69 @@ def segment_counts(bl, fu, have, F, which):
     model[rows.index[rows["id"].map(P["years"]) > 0]] = True
     R = helpers.ranks(fu.reindex(S["id"].unique()), helpers.SEGS)
     grade = pd.Series([R.at[i, sg] for i, sg in zip(S["id"], S["seg"])], index=S.index)[model]
-    ob = grade >= helpers.MODERATE
+    pl = grade >= 1
     return {"participants": int(S["id"].nunique()), "rows": len(S), "graded": int(graded.sum()),
-            "curvature": int(curv.sum()), "model": int(model.sum()), "obstructive": int(ob.sum()),
-            "mild": int((grade == 2).sum()), "minimal": int((grade == 1).sum()), "none": int((grade == 0).sum()),
-            "by segment": {sg: int((ob & (S.loc[model, "seg"] == sg)).sum()) for sg in helpers.SEGS}}
+            "curvature": int(curv.sum()), "model": int(model.sum()), "plaque": int(pl.sum()),
+            "minimal": int((grade == 1).sum()), "mild": int((grade == 2).sum()),
+            "moderate or worse": int((grade >= helpers.MODERATE).sum()), "none": int((grade == 0).sum()),
+            "by segment": {sg: int((pl & (S.loc[model, "seg"] == sg)).sum()) for sg in helpers.SEGS}}
 
 
 OTHER_SEGS = tuple(sg for sg in SEGMENTS if sg not in helpers.SEGS)  # LM and the side branches
 
 
-def obstructive_segments(bl, fu, linked):
-    """{group key: counts} of the segments graded moderate or worse at follow-up, all 17, of the participants of the
-    participant Sankey's outcome column (the group, a gradable follow-up scan, centerlines and lumen): per segment of
-    the nine, the other segments together and one by one, and the participants with obstructive plaque."""
+def plaque_segments(bl, fu, linked, analysed=None):
+    """{group key: counts} of the segments graded minimal or worse at follow-up, all 17, of the participants of the
+    participant Sankey's outcome column (the group, a gradable follow-up scan, centerlines and lumen), or of the
+    analysed ids when given (the analysed cohort of Results, as the flowchart): per segment of the nine, the other
+    segments together and one by one, and the participants with plaque."""
     m = outcome_masks(bl, fu, linked)
     out = {}
     for key in GROUPS.values():
         ids = m[key].index[m[key] & m["gradable"] & m["has"]]
-        ob = helpers.ranks(fu.reindex(ids), SEGMENTS) >= helpers.MODERATE
-        out[key] = {"participants": int(ob.any(axis=1).sum()), "obstructive": int(ob.to_numpy().sum()),
-                    "by segment": {sg: int(ob[sg].sum()) for sg in helpers.SEGS},
-                    "other": int(ob[list(OTHER_SEGS)].to_numpy().sum()),
-                    "other by segment": {sg: int(ob[sg].sum()) for sg in OTHER_SEGS}}
+        if analysed is not None:
+            ids = ids.intersection(analysed)
+        pl = helpers.ranks(fu.reindex(ids), SEGMENTS) >= 1
+        out[key] = {"participants": int(pl.any(axis=1).sum()), "plaque": int(pl.to_numpy().sum()),
+                    "by segment": {sg: int(pl[sg].sum()) for sg in helpers.SEGS},
+                    "other": int(pl[list(OTHER_SEGS)].to_numpy().sum()),
+                    "other by segment": {sg: int(pl[sg].sum()) for sg in OTHER_SEGS}}
     return out
 
 
-def obstructive_report(counts):
-    """outcome_counts.md section: the obstructive segments of the segment Sankey, all 17."""
-    L = ["## Obstructive segments at follow-up, all 17 (the segment Sankey)\n",
-         "Participants with a gradable follow-up scan and centerlines and lumen; every segment graded moderate or worse "
-         "counts once, so a participant can count in several segments.\n"]
+def analysed_ids(bl, fu, folder):
+    """The ids of the analysed cohort of Results (helpers.cohort status analysed, every risk factor and the
+    follow-up time: the 966 of the flowchart), from the s04 rows in folder, or None without them."""
+    if not (Path(folder) / "cohort_features.csv").exists():
+        return None
+    have, F = helpers.load_rows(folder)
+    _, P, _ = helpers.cohort(bl, fu, have, F, "plaque_free")
+    return P.index[(P["status"] == "analysed") & P["risk_ok"]]
+
+
+def plaque_report(counts):
+    """outcome_counts.md section: the segments with plaque of the segment Sankey, all 17."""
+    L = ["## Segments with plaque at follow-up, all 17 (the segment Sankey)\n",
+         "The analysed cohort (gradable follow-up scan, centerlines and lumen, every risk factor and the follow-up "
+         "time; without the s04 rows only the first two); every segment graded minimal or worse counts once, so a "
+         "participant can count in several segments.\n"]
     for group, key in GROUPS.items():
         n = counts[key]
-        L += [f"### {group}: {n['obstructive']} obstructive segments in {n['participants']} participants\n"]
-        L += helpers.md_table(["segment", "obstructive"],
+        L += [f"### {group}: {n['plaque']} segments with plaque in {n['participants']} participants\n"]
+        L += helpers.md_table(["segment", "with plaque"],
                               [(helpers.SEG_LABEL[sg], k) for sg, k in n["by segment"].items()]
                               + [(SEG_NAMES[sg], k) for sg, k in n["other by segment"].items()])
     return "\n".join(L)
 
 
 def segment_nodes(n):
-    """Columns and flows of the segment Sankey from obstructive_segments counts n: every obstructive segment into the
+    """Columns and flows of the segment Sankey from plaque_segments counts n: every segment with plaque into the
     nine segments, all nine, and the other segments together (2026-12-09, user: "should just be from n obstructive
     segments it goes into these 9", then "make also one going to other segments, and include all segments that are
-    obstructive in the count")."""
+    obstructive in the count"; any plaque since 2026-12-10)."""
     ends = [(helpers.SEG_LABEL[sg], k) for sg, k in n["by segment"].items()] + [("Other segments", n["other"])]
-    cols = [[("Obstructive segments", n["obstructive"], "obstructive")],
-            [(lab, k, "obstructive") for lab, k in ends]]
+    cols = [[("Segments with plaque", n["plaque"], "plaque")],
+            [(lab, k, "plaque") for lab, k in ends]]
     return cols, [((0, 0), (1, r), k) for r, (_, k) in enumerate(ends)]
 
 
@@ -4109,8 +4106,8 @@ def draw_flow(cols, flows, path):
     from matplotlib.patches import Rectangle
     from helpers import darken, tint
     from figure_colours import INK, INK2, MUTED, SERIES
-    fill = {"main": tint(MUTED, 0.55), "out": tint(MUTED, 0.85), "obstructive": darken(SERIES[2], 0.15),
-            "mild": tint(SERIES[2], 0.4), "minimal": tint(SERIES[2], 0.7), "none": tint(MUTED, 0.3)}
+    fill = {"main": tint(MUTED, 0.55), "out": tint(MUTED, 0.85), "plaque": darken(SERIES[2], 0.15),
+            "none": tint(MUTED, 0.3)}
     total = cols[0][0][1]
     if total == 0:
         return
@@ -4168,7 +4165,7 @@ def draw_flow(cols, flows, path):
         last = c > oc and c == nc - 1
         ax.text(xs[c] + w + 0.008, top + h / 2, f"{lab}, {n_txt}" if last else f"{lab}\n{n_txt}",
                 ha="left", va="center", fontsize=7 if last or nc > 5 else 8,
-                color=INK if kind == "obstructive" else INK2, linespacing=1.3, clip_on=False, zorder=3,
+                color=INK if kind == "plaque" else INK2, linespacing=1.3, clip_on=False, zorder=3,
                 bbox=dict(fc="white", ec="none", pad=0.5) if c == oc and nc > oc + 1 else None)
     fig.savefig(f"{path}.pdf")
     fig.savefig(f"{path}.png", dpi=200)
@@ -4180,24 +4177,30 @@ def check_outcome_counts():
     bl = pd.DataFrame({"ct_cag_sis": [0] * 40 + [1] * 20, "ct_cag_sss": [0] * 40 + [1] * 20}, index=ids)
     bl["ct_cag_plad_stenosis"] = ["none"] * 40 + ["mild"] * 15 + ["moderate"] * 5
     fu = pd.DataFrame({"ct_cag_uneval": 0, "ct_cag_plad_stenosis": "none"}, index=ids)
-    fu.loc[ids[:10], "ct_cag_plad_stenosis"] = "severe"   # 10 plaque-free develop obstructive plaque
-    fu.loc[ids[10:15], "ct_cag_plad_stenosis"] = "mild"   # 5 plaque-free get mild plaque
-    fu.loc[ids[30:33], "ct_cag_plad_stenosis"] = "minimal"  # 3 get minimal plaque (no centerlines)
+    fu.loc[ids[:10], "ct_cag_plad_stenosis"] = "severe"   # 10 plaque-free develop plaque (severe)
+    fu.loc[ids[10:15], "ct_cag_plad_stenosis"] = "mild"   # 5 plaque-free develop plaque (mild)
+    fu.loc[ids[30:33], "ct_cag_plad_stenosis"] = "minimal"  # 3 develop minimal plaque (no centerlines)
     fu.loc[ids[15:20], "ct_cag_uneval"] = 1               # 5 plaque-free not gradable
-    fu.loc[ids[40:47], "ct_cag_plad_stenosis"] = "moderate"  # 7 minimal/mild develop obstructive plaque
-    flow = outcome_flow(bl, fu, set(ids[:30] + ids[40:52]))
+    fu.loc[ids[40:47], "ct_cag_plad_stenosis"] = "moderate"  # minimal/mild group: not counted any more
+    fu["ct_cag_lm_stenosis"] = "none"
+    fu.loc[ids[33], "ct_cag_lm_stenosis"] = "minimal"     # 1 develops plaque only in the LM (no centerlines)
+    linked = set(ids[:30] + ids[40:52])
+    flow = outcome_flow(bl, fu, linked)
+    assert list(flow) == ["all BL participants", "plaque-free at baseline"], list(flow)
     got = {lab: (a, b) for lab, a, b in flow["plaque-free at baseline"]}
     assert got["in the group"] == (40, 30) and got["gradable follow-up scan"] == (35, 25), got
-    assert got["developed obstructive plaque"] == (10, 10) and got["no plaque at follow-up (every segment none)"] == (17, 10), got
-    assert got["worst segment mild"] == (5, 5) and got["worst segment minimal"] == (3, 0), got
-    assert got["obstructive: Proximal LAD only"] == (10, 10), got
-    ob = obstructive_segments(bl, fu, set(ids[:30] + ids[40:52]))["clean"]
-    assert ob["by segment"]["plad"] == 10 and ob["obstructive"] == 10 and ob["other"] == 0, ob
-    assert sum(got[lab][0] for _, lab, _ in OB_WHERE) == got["developed obstructive plaque"][0], got
-    low = {lab: a for lab, a, _ in flow["baseline worst segment minimal or mild"]}
-    assert low["in the group"] == 15 and low["developed obstructive plaque"] == 7, low
+    assert got["developed plaque"] == (19, 15) and got["no plaque at follow-up (every segment none)"] == (16, 10), got
+    assert got["plaque: Proximal LAD only"] == (18, 15), got
+    assert got["plaque: only outside the nine segments (LM or side branches)"] == (1, 0), got
+    assert sum(got[lab][0] for _, lab in PL_WHERE) == got["developed plaque"][0], got
+    pl = plaque_segments(bl, fu, linked)["clean"]
+    assert pl["by segment"]["plad"] == 15 and pl["plaque"] == 15 and pl["other"] == 0, pl
+    pl = plaque_segments(bl, fu, linked, pd.Index(ids[:5]))["clean"]  # the analysed cohort only
+    assert pl["plaque"] == 5 and pl["participants"] == 5, pl
+    cols, flows = sankey_nodes(flow["plaque-free at baseline"], "Plaque-free at baseline")
+    assert [k for _, k, _ in cols[3]] == [15, 10], cols
     print(outcome_report(flow, "BL.xlsx", "FU.xlsx"))
-    where = location_report(bl, fu, set(ids[:30] + ids[40:52]))
+    where = location_report(bl, fu, linked)
     assert "| proximal LAD | 15 (60.0) | 0 (0.0) | 5 (20.0) | 10 (40.0)" not in where  # shares of n analysed
     assert "| proximal LAD | 10 (40.0) | 0 (0.0) | 5 (20.0) | 10 (40.0) | 0 (0.0) | 0 (0.0) |" in where, where
     print(where)
@@ -4212,9 +4215,10 @@ def segment_report(counts):
         L += helpers.md_table(["step", "segment rows"],
                               [("analysed participants x nine segments", n["rows"]), ("graded at follow-up", n["graded"]),
                                ("with curvature", n["curvature"]), ("curvature model rows", n["model"]),
-                               ("obstructive plaque", n["obstructive"]), ("mild plaque", n["mild"]),
-                               ("minimal plaque", n["minimal"]), ("no plaque", n["none"])]
-                              + [(f"obstructive: {helpers.SEG_LABEL[sg]}", k) for sg, k in n["by segment"].items()])
+                               ("plaque (minimal or worse)", n["plaque"]), ("minimal", n["minimal"]),
+                               ("mild", n["mild"]), ("moderate or worse", n["moderate or worse"]),
+                               ("no plaque", n["none"])]
+                              + [(f"plaque: {helpers.SEG_LABEL[sg]}", k) for sg, k in n["by segment"].items()])
     return "\n".join(L)
 
 
@@ -4225,10 +4229,11 @@ def check_segment_counts(figures=None):
     n = segment_counts(bl, fu, have, F, "plaque_free")
     _, P, S = helpers.cohort(bl, fu, have, F, "plaque_free")
     C, _, _ = s06.analysis_rows(P, S)
-    assert n["model"] == len(C) and n["obstructive"] == int(C["y"].sum()), (n, len(C), C["y"].sum())
+    assert n["model"] == len(C) and n["plaque"] == int(C["y"].sum()), (n, len(C), C["y"].sum())
     assert n["rows"] >= n["graded"] >= n["curvature"] >= n["model"]
-    assert n["model"] == n["obstructive"] + n["mild"] + n["minimal"] + n["none"]
-    assert sum(n["by segment"].values()) == n["obstructive"] and len(n["by segment"]) == 9
+    assert n["model"] == n["plaque"] + n["none"]
+    assert n["plaque"] == n["minimal"] + n["mild"] + n["moderate or worse"]
+    assert sum(n["by segment"].values()) == n["plaque"] and len(n["by segment"]) == 9
     print(segment_report({"plaque_free": n}))
 
 
@@ -4238,21 +4243,22 @@ def main_outcome_counts():
     ap.add_argument("--fu", default=FU_PATH, help="FU sheet (default FU_PATH, the DL_inc_meta file)")
     ap.add_argument("--out", default=str(Path(OUT_DIR) / "outcome_counts.md"))
     ap.add_argument("--figures", default=str(Path(OUT_DIR) / "figures"),
-                    help="folder for the two Sankey diagrams (outcome_sankey_*.pdf/.png)")
+                    help="folder for the two Sankey diagrams (outcome_sankey_plaque_free, segment_sankey_plaque_free)")
     ap.add_argument("--rows", default=str(Path(OUT_DIR) / "outcome_counts_rows"),
                     help="folder for plaque_by_segment.csv (one row per participant; stays on the server)")
     ap.add_argument("--ct-rows", default=str(Path(OUT_DIR) / "cohort_tables"),
-                    help="folder of the s04 cohort rows (cohort --rows), for the plaque-free segment Sankey")
-    ap.add_argument("--ct-rows-plaque", default=str(Path(OUT_DIR) / "cohort_tables_plaque"),
-                    help="folder of the s04 cohort --cohort plaque rows, for the minimal/mild segment Sankey")
+                    help="folder of the s04 cohort rows (cohort --rows), for the segment flow of the curvature model")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
     if args.check:
         check_segment_counts(args.figures if "--figures" in sys.argv else None)
         flow = check_outcome_counts()
         if "--figures" in sys.argv:
+            Path(args.figures).mkdir(parents=True, exist_ok=True)
             for group, (name, title) in SANKEY_FILES.items():
                 draw_sankey(flow[group], title, Path(args.figures) / name)
+            n = {"plaque": 120, "by segment": dict(zip(helpers.SEGS, (30, 25, 8, 9, 6, 2, 14, 12, 4))), "other": 10}
+            draw_flow(*segment_nodes(n), Path(args.figures) / SEGMENT_SANKEY_FILES["clean"])  # made-up counts
         return None
     bl, fu = helpers.by_id(load(args.bl)), helpers.by_id(load(args.fu))
     missing = [c for c in ("ct_cag_sis", "ct_cag_sss") if c not in bl] + \
@@ -4266,22 +4272,24 @@ def main_outcome_counts():
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).with_name("plaque_location.md").write_text(where, encoding="utf-8")
     m = outcome_masks(bl, fu, linked)
-    ids = bl.index[(m["clean"] | m["low"]) & m["gradable"] & m["has"]]
-    per = pd.concat([pd.Series(np.where(m["clean"].reindex(ids), "plaque-free", "minimal or mild"), index=ids,
-                               name="baseline_group"),
-                     segment_grades(bl, ids).add_prefix("BL_"), segment_grades(fu, ids).add_prefix("FU_")], axis=1)
+    ids = bl.index[m["clean"] & m["gradable"] & m["has"]]
+    per = pd.concat([segment_grades(bl, ids).add_prefix("BL_"), segment_grades(fu, ids).add_prefix("FU_")], axis=1)
     Path(args.rows).mkdir(parents=True, exist_ok=True)
     per.rename_axis("study_id").to_csv(Path(args.rows) / "plaque_by_segment.csv")
     Path(args.figures).mkdir(parents=True, exist_ok=True)
     for group, (name, title) in SANKEY_FILES.items():
         draw_sankey(flow[group], title, Path(args.figures) / name)
-    ob = obstructive_segments(bl, fu, linked)
+    analysed = analysed_ids(bl, fu, args.ct_rows)
+    if analysed is None:
+        print(f"no {Path(args.ct_rows) / 'cohort_features.csv'}: the segment Sankey counts every participant with a "
+              "gradable follow-up scan and centerlines and lumen, not only the analysed cohort of Results")
+    pl = plaque_segments(bl, fu, linked, analysed)
     for key, name in SEGMENT_SANKEY_FILES.items():
-        if ob[key]["obstructive"]:
-            draw_flow(*segment_nodes(ob[key]), Path(args.figures) / name)
-    text += "\n" + obstructive_report(ob)
-    seg = {}  # the segment flow of the curvature model needs the rows of s04, each cohort its own folder
-    for which, folder in (("plaque_free", args.ct_rows), ("plaque", args.ct_rows_plaque)):
+        if pl[key]["plaque"]:
+            draw_flow(*segment_nodes(pl[key]), Path(args.figures) / name)
+    text += "\n" + plaque_report(pl)
+    seg = {}  # the segment flow of the curvature model needs the rows of s04
+    for which, folder in (("plaque_free", args.ct_rows),):
         if not (Path(folder) / "cohort_features.csv").exists():
             print(f"no {Path(folder) / 'cohort_features.csv'}: run s04_statistical_model.py cohort --cohort {which} "
                   f"--rows {folder} first; its segment flow in outcome_counts.md skipped")
