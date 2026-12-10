@@ -1679,9 +1679,10 @@ def run_hypertension(limit=None):
     for g in GROUPS_HYPERTENSION:
         flow[f"  {g}"] = sum(group[i] == g for i in ids)
 
+    cov = {c: num(bl[helpers.AGE_FALLBACK if c == "scan_age" and c not in bl else c]) for c in COVARIATES}
     rows, fails = [], Counter()
     for pid in ids:
-        row = {"id": pid, "group": group[pid], **{c: num(bl[c]).get(pid) for c in COVARIATES}}
+        row = {"id": pid, "group": group[pid], **{c: v.get(pid) for c, v in cov.items()}}
         try:
             arts = split(*graph(helpers.tracer_tree(pid, visit="BL")), roots=helpers.tracer_ostia(pid, visit="BL"))
             T = {a: artery_curvature(Y, s, (0.0, end), CHORD)[0] for a, (_, _, end, _, Y, s) in arts.items()}
