@@ -2457,6 +2457,39 @@ def style(ax):
     ax.tick_params(colors=INK2, labelsize=8, width=0.6)
 
 
+# Results figures (2026-12-10, user: one clean style; purple whenever a plot has one colour): the text width,
+# the single-series colour and the second series. No titles or grids; the caption carries them.
+FIG_W = 6.3
+ONE = SERIES[2]
+TWO = SERIES[1]
+OR_TICKS = (0.1, 0.2, 0.3, 0.5, 0.7, 0.8, 1, 1.25, 1.5, 2, 3, 5, 7, 10)
+
+
+def or_axis(ax, axis="x"):
+    """Log odds ratio axis: fixed ticks written as plain numbers, no minor ticks, a reference line at 1."""
+    from matplotlib.ticker import FixedLocator, NullLocator, StrMethodFormatter
+    getattr(ax, f"set_{axis}scale")("log")
+    (ax.axvline if axis == "x" else ax.axhline)(1, color=INK2, lw=0.7, zorder=0)
+    lo, hi = getattr(ax, f"get_{axis}lim")()
+    a = getattr(ax, f"{axis}axis")
+    ticks = [v for v in OR_TICKS if lo <= v <= hi]
+    if len(ticks) > 7:  # a wide axis keeps the round ticks only
+        ticks = [v for v in ticks if v not in (0.8, 1.25)]
+    a.set_major_locator(FixedLocator(ticks))
+    a.set_minor_locator(NullLocator())
+    a.set_major_formatter(StrMethodFormatter("{x:g}"))
+
+
+def save(fig, stem):
+    """stem.pdf (the thesis) and stem.png (dpi 200, a quick look); returns both paths."""
+    import matplotlib.pyplot as plt
+    files = [Path(f"{stem}.{ext}") for ext in ("pdf", "png")]
+    for f in files:
+        fig.savefig(f, dpi=200)
+    plt.close(fig)
+    return files
+
+
 # ====================================================================================================
 # fpca_options (was CGPS_data/thesis_final/fpca_options.py)
 # ====================================================================================================

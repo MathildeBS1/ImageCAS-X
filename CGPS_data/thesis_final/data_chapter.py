@@ -14,6 +14,7 @@ Commands (each was a script of its own until 2026-12-06; its docstring is DOC_<C
   contour_coverage       How much of the visual-analysis plaque has a Medis contour?
   sheets_probe           What is in each .xlsx of the visual-analysis folder (rows, ids, dates, stenosis coding).
   outcome_counts         Results 01 counts on the corrected sheets: linked to centerlines and lumen, outcome per BL group.
+  sheet_coverage         How many participants with CoronaryExplorer centerlines are missing from the visual-analysis sheets.
 
 Shared functions are in helpers.py.
 """
@@ -4035,18 +4036,23 @@ def plaque_segments(bl, fu, linked, analysed=None):
     """{group key: counts} of the segments graded minimal or worse at follow-up, all 17, of the participants of the
     participant Sankey's outcome column (the group, a gradable follow-up scan, centerlines and lumen), or of the
     analysed ids when given (the analysed cohort of Results, as the flowchart): per segment of the nine, the other
-    segments together and one by one, and the participants with plaque."""
+    segments together and one by one, and the participants with plaque; and the same per follow-up grade (minimal,
+    mild, moderate or worse; SANKEY_GRADES) for the third column of the segment Sankey (2026-12-10, user)."""
     m = outcome_masks(bl, fu, linked)
     out = {}
     for key in GROUPS.values():
         ids = m[key].index[m[key] & m["gradable"] & m["has"]]
         if analysed is not None:
             ids = ids.intersection(analysed)
-        pl = helpers.ranks(fu.reindex(ids), SEGMENTS) >= 1
+        R = helpers.ranks(fu.reindex(ids), SEGMENTS)
+        pl = R >= 1
+        grade = {g: (R >= lo) & (R <= hi) for g, lo, hi in SANKEY_GRADES}
         out[key] = {"participants": int(pl.any(axis=1).sum()), "plaque": int(pl.to_numpy().sum()),
                     "by segment": {sg: int(pl[sg].sum()) for sg in helpers.SEGS},
                     "other": int(pl[list(OTHER_SEGS)].to_numpy().sum()),
-                    "other by segment": {sg: int(pl[sg].sum()) for sg in OTHER_SEGS}}
+                    "other by segment": {sg: int(pl[sg].sum()) for sg in OTHER_SEGS},
+                    "by segment grade": {sg: {g: int(G[sg].sum()) for g, G in grade.items()} for sg in helpers.SEGS},
+                    "other grade": {g: int(G[list(OTHER_SEGS)].to_numpy().sum()) for g, G in grade.items()}}
     return out
 
 
@@ -4072,18 +4078,74 @@ def plaque_report(counts):
         L += helpers.md_table(["segment", "with plaque"],
                               [(helpers.SEG_LABEL[sg], k) for sg, k in n["by segment"].items()]
                               + [(SEG_NAMES[sg], k) for sg, k in n["other by segment"].items()])
+        grades = [g for g, _, _ in SANKEY_GRADES]  # the third column of the Sankey (2026-12-10, user)
+        L += ["\nBy follow-up grade (the third column of the segment Sankey):\n"]
+        L += helpers.md_table(["segment", *grades],
+                              [(helpers.SEG_LABEL[sg], *(d[g] for g in grades)) for sg, d in n["by segment grade"].items()]
+                              + [("Other segments", *(n["other grade"][g] for g in grades))])
     return "\n".join(L)
+
+
+# Follow-up grades of the third Sankey column: (label, lowest rank, highest rank) of helpers.ranks
+SANKEY_GRADES = (("Minimal", 1, 1), ("Mild", 2, 2), ("Moderate or worse", helpers.MODERATE, np.inf))
 
 
 def segment_nodes(n):
     """Columns and flows of the segment Sankey from plaque_segments counts n: every segment with plaque into the
     nine segments, all nine, and the other segments together (2026-12-09, user: "should just be from n obstructive
     segments it goes into these 9", then "make also one going to other segments, and include all segments that are
-    obstructive in the count"; any plaque since 2026-12-10)."""
+    obstructive in the count"; any plaque since 2026-12-10). With "by segment grade" in n, a third column splits each
+    segment into its follow-up grade, minimal, mild or moderate or worse (2026-12-10, user: "for each segment go into
+    severity grade"), in purple shades light to dark (helpers.group_colours)."""
     ends = [(helpers.SEG_LABEL[sg], k) for sg, k in n["by segment"].items()] + [("Other segments", n["other"])]
     cols = [[("Segments with plaque", n["plaque"], "plaque")],
             [(lab, k, "plaque") for lab, k in ends]]
-    return cols, [((0, 0), (1, r), k) for r, (_, k) in enumerate(ends)]
+    flows = [((0, 0), (1, r), k) for r, (_, k) in enumerate(ends)]
+    if "by segment grade" in n:
+        per = [n["by segment grade"][sg] for sg in n["by segment"]] + [n["other grade"]]
+        grades = [g for g, _, _ in SANKEY_GRADES]
+        cols.append([(g, sum(d[g] for d in per), f"grade{i}") for i, g in enumerate(grades)])
+        flows += [((1, r), (2, i), d[g]) for r, d in enumerate(per) for i, g in enumerate(grades)]
+    return cols, flows
+
+
+GRADE_BARS_FILES = {"clean": "segment_grades_plaque_free"}
+
+
+def draw_grade_bars(n, stem):
+    """Stacked horizontal bars of the segments with plaque (plaque_segments counts n): one bar per segment of the nine
+    and one for the other segments, split into the follow-up grades of SANKEY_GRADES in purple shades light to dark,
+    with each part's count inside it when it fits (2026-12-10, user: "have the stacked chart [as] also so I can
+    compare" with the segment Sankey). Exact counts: check the data rules before it leaves the server."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    grades = [g for g, _, _ in SANKEY_GRADES]
+    labels = [helpers.SEG_LABEL[sg] for sg in n["by segment grade"]] + ["Other segments"]
+    counts = np.array([[d[g] for g in grades] for d in n["by segment grade"].values()] + [[n["other grade"][g] for g in grades]])
+    colours = helpers.group_colours(3)
+    fig, ax = plt.subplots(figsize=(helpers.FIG_W, 0.22 * len(labels) + 0.8), constrained_layout=True)
+    y = np.arange(len(labels))
+    left = np.zeros(len(labels))
+    for j, g in enumerate(grades):
+        ax.barh(y, counts[:, j], left=left, height=0.65, color=colours[j], label=g, lw=0)
+        for yy, x0, k in zip(y, left, counts[:, j]):
+            if k >= 0.04 * counts.sum(axis=1).max():
+                ax.text(x0 + k / 2, yy, str(k), ha="center", va="center", fontsize=7,
+                        color="white" if j else helpers.INK)
+        left += counts[:, j]
+    for yy, tot in zip(y, left):
+        ax.text(tot + 0.01 * left.max(), yy, str(int(tot)), ha="left", va="center", fontsize=7.5, color=helpers.INK2)
+    ax.set_yticks(y, labels, fontsize=8)
+    ax.invert_yaxis()
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlabel("Segments with plaque at follow-up", fontsize=8.5, color=helpers.INK2)
+    ax.set_xlim(0, left.max() * 1.08)
+    helpers.style(ax)
+    ax.spines["left"].set_visible(False)
+    from matplotlib.ticker import MaxNLocator
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=3, frameon=False, fontsize=7.5)
+    return helpers.save(fig, stem)
 
 
 def draw_sankey(rows, title, path):
@@ -4107,7 +4169,7 @@ def draw_flow(cols, flows, path):
     from helpers import darken, tint
     from figure_colours import INK, INK2, MUTED, SERIES
     fill = {"main": tint(MUTED, 0.55), "out": tint(MUTED, 0.85), "plaque": darken(SERIES[2], 0.15),
-            "none": tint(MUTED, 0.3)}
+            "none": tint(MUTED, 0.3), **{f"grade{i}": c for i, c in enumerate(helpers.group_colours(3))}}
     total = cols[0][0][1]
     if total == 0:
         return
@@ -4138,7 +4200,9 @@ def draw_flow(cols, flows, path):
         for key in [k for k in node if k[0] == cc and last > 1.0]:
             node[key][0] -= last - 1.0
 
-    fig, ax = plt.subplots(figsize=(4.2, 3.0) if nc == 2 else (6.3, 3.6 if nc > oc + 1 else 2.75))
+    # 2026-12-10 (user: results figures restyled): the segment Sankey drawn at the width it is included at
+    #   (0.75 of the text width), so its fonts match the other figures
+    fig, ax = plt.subplots(figsize=(0.75 * helpers.FIG_W, 3.0) if nc == 2 else (helpers.FIG_W, 3.6 if nc > oc + 1 else 2.75))
     fig.subplots_adjust(left=0.01, right=0.80, top=0.97, bottom=0.03)
     ax.set_axis_off()
     ax.set_xlim(-0.005, 1.0 + w + 0.005)
@@ -4163,10 +4227,14 @@ def draw_flow(cols, flows, path):
         ax.add_patch(Rectangle((xs[c], top), w, max(h, 0.002), fc=fill[kind], ec=darken(fill[kind], 0.2), lw=0.4))
         n_txt = f"$n$ = {k}"  # exact counts, no percentages (2026-12-09, user)
         last = c > oc and c == nc - 1
-        ax.text(xs[c] + w + 0.008, top + h / 2, f"{lab}, {n_txt}" if last else f"{lab}\n{n_txt}",
-                ha="left", va="center", fontsize=7 if last or nc > 5 else 8,
-                color=INK if kind == "plaque" else INK2, linespacing=1.3, clip_on=False, zorder=3,
-                bbox=dict(fc="white", ec="none", pad=0.5) if c == oc and nc > oc + 1 else None)
+        middle = c == oc and nc > oc + 1  # the segment column of the segment Sankey with its grade column
+        # 2026-12-10 (user: segments into severity grade): the middle labels sit left of their nodes on one line, so
+        #   the bands into the grades stay visible
+        ax.text(xs[c] - 0.006 if middle else xs[c] + w + 0.008, top + h / 2,
+                f"{lab}, {n_txt}" if last or middle else f"{lab}\n{n_txt}",
+                ha="right" if middle else "left", va="center", fontsize=7.5 if last or middle or nc > 5 else 8,
+                color=INK if kind == "plaque" or kind.startswith("grade") else INK2, linespacing=1.3, clip_on=False,
+                zorder=3, bbox=dict(fc="white", ec="none", pad=0.5, alpha=0.85) if middle else None)
     fig.savefig(f"{path}.pdf")
     fig.savefig(f"{path}.png", dpi=200)
     plt.close(fig)
@@ -4195,6 +4263,9 @@ def check_outcome_counts():
     assert sum(got[lab][0] for _, lab in PL_WHERE) == got["developed plaque"][0], got
     pl = plaque_segments(bl, fu, linked)["clean"]
     assert pl["by segment"]["plad"] == 15 and pl["plaque"] == 15 and pl["other"] == 0, pl
+    assert pl["by segment grade"]["plad"] == {"Minimal": 0, "Mild": 5, "Moderate or worse": 10}, pl
+    cols, flows = segment_nodes(pl)
+    assert [k for _, k, _ in cols[2]] == [0, 5, 10] and sum(k for a, _, k in flows if a[0] == 1) == pl["plaque"], cols
     pl = plaque_segments(bl, fu, linked, pd.Index(ids[:5]))["clean"]  # the analysed cohort only
     assert pl["plaque"] == 5 and pl["participants"] == 5, pl
     cols, flows = sankey_nodes(flow["plaque-free at baseline"], "Plaque-free at baseline")
@@ -4258,7 +4329,11 @@ def main_outcome_counts():
             for group, (name, title) in SANKEY_FILES.items():
                 draw_sankey(flow[group], title, Path(args.figures) / name)
             n = {"plaque": 120, "by segment": dict(zip(helpers.SEGS, (30, 25, 8, 9, 6, 2, 14, 12, 4))), "other": 10}
+            n["by segment grade"] = {sg: {"Minimal": k - k // 2 - k // 5, "Mild": k // 2, "Moderate or worse": k // 5}
+                                     for sg, k in n["by segment"].items()}
+            n["other grade"] = {"Minimal": 6, "Mild": 3, "Moderate or worse": 1}
             draw_flow(*segment_nodes(n), Path(args.figures) / SEGMENT_SANKEY_FILES["clean"])  # made-up counts
+            draw_grade_bars(n, Path(args.figures) / GRADE_BARS_FILES["clean"])
         return None
     bl, fu = helpers.by_id(load(args.bl)), helpers.by_id(load(args.fu))
     missing = [c for c in ("ct_cag_sis", "ct_cag_sss") if c not in bl] + \
@@ -4287,6 +4362,7 @@ def main_outcome_counts():
     for key, name in SEGMENT_SANKEY_FILES.items():
         if pl[key]["plaque"]:
             draw_flow(*segment_nodes(pl[key]), Path(args.figures) / name)
+            draw_grade_bars(pl[key], Path(args.figures) / GRADE_BARS_FILES[key])
     text += "\n" + plaque_report(pl)
     seg = {}  # the segment flow of the curvature model needs the rows of s04
     for which, folder in (("plaque_free", args.ct_rows),):
@@ -4310,6 +4386,52 @@ def main_outcome_counts():
 # command line
 # ====================================================================================================
 
+DOC_SHEET_COVERAGE = """How many participants with CoronaryExplorer centerlines (helpers.tracer_ids, BL) are in the visual-analysis
+sheets (helpers.BL_PATH, FU_PATH), and how many sheet participants have no centerlines.
+
+    python CGPS_data/thesis_final/data_chapter.py sheet_coverage [--out MD]
+    python CGPS_data/thesis_final/data_chapter.py sheet_coverage --check   # made-up ids, needs no data
+
+2026-12-10 (user): Kit excluded participants with unstable angina, a myocardial infarction, a PCI or self-reported
+chest pain at baseline, and about a dozen for technical reasons (poor image quality, scan series never transferred),
+probably when the sheets were made. Centerlines without a row in the sheets would show this. Counts only (1-4 as <5),
+no ids; it says how many, not why. Writes results/sheet_coverage.md.
+"""
+
+
+def coverage_rows(tracer, bl, fu):
+    """(label, count) rows of sheet_coverage from the sets of ids with centerlines and in the BL and FU sheets."""
+    rows = [("BL centerlines (CoronaryExplorer)", len(tracer)), ("BL sheet", len(bl)), ("FU sheet", len(fu)),
+            ("centerlines and in the BL sheet", len(tracer & bl)),
+            ("centerlines, not in the BL sheet", len(tracer - bl)),
+            ("centerlines, in neither sheet", len(tracer - bl - fu)),
+            ("BL sheet, no centerlines", len(bl - tracer))]
+    return [(lab, count(k)) for lab, k in rows]
+
+
+def main_sheet_coverage():
+    ap = argparse.ArgumentParser(description=DOC_SHEET_COVERAGE, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="made-up ids, needs no data")
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "sheet_coverage.md"))
+    args = ap.parse_args()
+    if args.check:
+        rows = dict(coverage_rows({"1", "2", "3", "4", "5", "6", "7"}, {"1", "2", "8"}, {"1", "9"}))
+        assert rows["centerlines and in the BL sheet"] == count(2) and rows["BL sheet, no centerlines"] == count(1)
+        assert rows["centerlines, not in the BL sheet"] == 5 and rows["centerlines, in neither sheet"] == 5, rows
+        print("sheet_coverage: all checks passed")
+        return None
+    bl, fu = helpers.cohort_sheets()
+    tracer = {str(i) for i in helpers.tracer_ids()}
+    rows = coverage_rows(tracer, {str(i) for i in bl.index}, {str(i) for i in fu.index})
+    if not rows[3][1] or rows[3][1] == helpers.SMALL:  # almost no overlap: the id formats differ, not the participants
+        print("WARNING: almost no centerline id is in the BL sheet; compare the id formats before reading the counts")
+    text = "\n".join(["# Centerlines and the visual-analysis sheets\n", f"Sheets: {BL_PATH}, {FU_PATH}\n"]
+                     + helpers.md_table(["", "participants"], rows))
+    Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    return None
+
+
 COMMANDS = {
     "centerline_qc": main_centerline_qc,
     "hoe10y_qc": main_hoe10y_qc,
@@ -4321,8 +4443,9 @@ COMMANDS = {
     "contour_coverage": main_contour_coverage,
     "sheets_probe": main_sheets_probe,
     "outcome_counts": main_outcome_counts,
+    "sheet_coverage": main_sheet_coverage,
 }
-CHECKS = ("sheets_probe", "outcome_counts")  # the commands with a --check
+CHECKS = ("sheets_probe", "outcome_counts", "sheet_coverage")  # the commands with a --check
 
 
 def main():

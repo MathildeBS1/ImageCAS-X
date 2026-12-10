@@ -90,7 +90,8 @@ one logistic GLM each for the pLAD and the mLAD (PROFILE_SEGS), on the curvature
   Per score the OR per SD with Wald 95% CI and Wald p (secondary to the joint LR test, not a prespecified test).
   beta(t) = sum_k psi_k phi_k(t) / sqrt(lambda_k) on the grid, scaled so that sum_j (x - mu)(t_j) beta(t_j) dt equals
   the score terms (dt = 1/50); its SE from the covariance of the psi_k with the eigenfunctions held fixed, and a band
-  beta +- sqrt(chi2_{K,0.95}) SE that holds at all t together (app:fpca-model). Figure profile_beta_<seg>.pdf: the K
+  beta +- sqrt(chi2_{K,0.95}) SE that holds at all t together (app:fpca-model). Figures (2026-12-10, user: results figures
+  restyled): profile_beta.pdf, beta(t) of the segments side by side (Results), and profile_modes.pdf (Appendix); before: per segment the K
   modes mu(t) +- 2 sqrt(lambda_k) phi_k(t) and beta(t) with its band. Stability of each component
   (helpers.fpca_stability, app:fpca-model): FPCA repeated on 200 bootstrap samples of the curves, median over the
   samples of the largest |cos| between the component and the first 2K components of the sample; stable when >= 0.9.
@@ -498,43 +499,65 @@ def profile_report(prof):
     return rep
 
 
+def profile_plot_rows(prof):
+    """{segment label: tidy dict} of the fitted profile models, the input of draw_beta and draw_modes."""
+    return {helpers.SEG_LABEL[seg]: {k: r[k] for k in ("mu", "V", "lam", "fve", "beta", "band")}
+            for seg, r in prof.items() if "test" in r}
+
+
 def plot_profiles(prof, folder, suffix=""):
-    """Per segment: the K modes mu(t) +- 2 sqrt(lambda_k) phi_k(t) (top) and beta(t) with its band (bottom)."""
+    """profile_beta<suffix> (Results fig:results-beta) and profile_modes<suffix> (Appendix app:fpca-model)."""
+    rows = profile_plot_rows(prof)
+    if not rows:
+        return []
+    return draw_beta(rows, Path(folder) / f"profile_beta{suffix}") + \
+        draw_modes(rows, Path(folder) / f"profile_modes{suffix}")
+
+
+def draw_beta(rows, stem):
+    """beta(t) with its simultaneous 95% band, one panel per segment side by side, shared y (2026-12-10, user: one
+    beta(t) figure, the modes to the appendix). rows: {segment label: {"beta", "band"}}."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
-    files = []
-    t = np.linspace(0, 1, helpers.GRID_N)
-    for seg, r in prof.items():
-        if "test" not in r:
-            continue
-        k = len(r["psi"])
-        fig = plt.figure(figsize=(6.3, 4.6), constrained_layout=True)
-        gs = fig.add_gridspec(2, k)
-        for j in range(k):
-            ax = fig.add_subplot(gs[0, j])
-            d = 2 * np.sqrt(r["lam"][j]) * r["V"][j]
-            ax.plot(t, r["mu"], color=helpers.INK2, lw=1.0)
-            ax.plot(t, r["mu"] + d, color=helpers.SERIES[2], lw=1.2, label="+2 SD")
-            ax.plot(t, r["mu"] - d, color=helpers.SERIES[2], lw=1.2, ls="--", label="-2 SD")
-            ax.axhline(0, color=helpers.GRID, lw=0.6)
-            ax.set_title(f"Component {j + 1} ({100 * r['fve'][j]:.0f}%)", fontsize=8.5, color=helpers.INK)
-            ax.set_xlabel("$t$", fontsize=8, color=helpers.INK2)
-            if j == 0:
-                ax.set_ylabel(r"Shifted curvature ($^\circ$/mm)", fontsize=8, color=helpers.INK2)
-                ax.legend(fontsize=7, frameon=False)
-            helpers.style(ax)
-        ax = fig.add_subplot(gs[1, :])
-        ax.fill_between(t, *r["band"], color=helpers.tint(helpers.SERIES[2], 0.7), lw=0)
-        ax.plot(t, r["beta"], color=helpers.SERIES[2], lw=1.4)
+    fig, axes = plt.subplots(1, len(rows), figsize=(helpers.FIG_W, 2.3), sharey=True, constrained_layout=True,
+                             squeeze=False)
+    for ax, (lab, r) in zip(axes[0], rows.items()):
+        t = np.linspace(0, 1, len(r["beta"]))
+        ax.fill_between(t, *r["band"], color=helpers.tint(helpers.ONE, 0.75), lw=0)
+        ax.plot(t, r["beta"], color=helpers.ONE, lw=1.2)
         ax.axhline(0, color=helpers.INK2, lw=0.7)
-        ax.set_xlabel("$t$ along the segment", fontsize=8, color=helpers.INK2)
-        ax.set_ylabel(r"$\beta(t)$", fontsize=8, color=helpers.INK2)
+        ax.text(0.03, 0.97, lab, transform=ax.transAxes, ha="left", va="top", fontsize=8.5, color=helpers.INK)
+        ax.set_xlabel("Position $t$ along the segment", fontsize=8.5, color=helpers.INK2)
+        ax.set_xlim(0, 1)
         helpers.style(ax)
-        out = Path(folder) / f"profile_beta_{seg}{suffix}.pdf"
-        fig.savefig(out)
-        plt.close(fig)
-        files.append(out)
-    return files
+    axes[0, 0].set_ylabel(r"$\beta(t)$", fontsize=9, color=helpers.INK2)
+    return helpers.save(fig, stem)
+
+
+def draw_modes(rows, stem):
+    """The K modes mu(t) +- 2 sqrt(lambda_k) phi_k(t) of each segment (rows) and component (columns), component k in
+    its role colour (SERIES[k], darkened as s05 extremes draws it); + solid, - dashed, mu(t) grey. rows: {segment
+    label: {"mu", "V", "lam", "fve"}}."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    k = max(len(r["lam"]) for r in rows.values())
+    fig, axes = plt.subplots(len(rows), k, figsize=(helpers.FIG_W, 1.7 * len(rows) + 0.4), sharex=True, sharey="row",
+                             constrained_layout=True, squeeze=False)
+    for i, (lab, r) in enumerate(rows.items()):
+        t = np.linspace(0, 1, len(r["mu"]))
+        for j in range(len(r["lam"])):
+            ax, c = axes[i, j], helpers.darken(helpers.SERIES[j % 3], 0.15)
+            d = 2 * np.sqrt(r["lam"][j]) * r["V"][j]
+            ax.plot(t, r["mu"], color=helpers.MUTED, lw=0.9)
+            ax.plot(t, r["mu"] + d, color=c, lw=1.1, label=r"$+2\sqrt{\lambda_k}$")
+            ax.plot(t, r["mu"] - d, color=c, lw=1.1, ls="--", label=r"$-2\sqrt{\lambda_k}$")
+            ax.set_title(f"Component {j + 1} ({100 * r['fve'][j]:.0f}%)", loc="left", fontsize=8, color=helpers.INK,
+                         pad=3)
+            helpers.style(ax)
+            if i == len(rows) - 1:
+                ax.set_xlabel("$t$", fontsize=8.5, color=helpers.INK2)
+        axes[i, 0].set_ylabel(f"{lab}\n" + r"shifted curvature ($^\circ$/mm)", fontsize=8, color=helpers.INK2)
+    return helpers.save(fig, stem)
 
 
 def _simulated_profiles(rng, n=1500, effect=1.0):
@@ -826,64 +849,115 @@ def geometry_ors(out):
     return {k: helpers.or_ci(b, se) for k, (b, se) in geometry_estimates(out).items()}
 
 
-def plot_forest(outs, folder, name="forest", title=None):
-    """Forest plot of the geometry ORs per SD with Wald 95% CI (geometry_estimates), one row per term grouped by model,
-    one marker per series (outs: {label: run_models output}; s07 cross passes the longitudinal and the cross-sectional
-    fits). Log OR axis. <name>.pdf and .png in folder."""
+MODEL_LABEL = {"bifurcation": "Bifurcation", "curvature": "Curvature"}
+TERM_LABEL = {"angle (per SD)": "Angle", "|a| (per SD)": "$|a|$", "curvature (per SD)": "Curvature"}
+
+
+def forest_rows(outs):
+    """Tidy rows of the forest plot from {series label: run_models output}: (rows, heads). rows: (model, term, series,
+    log OR, SE); heads: {model: (note, LR p)} from the first series (the note gives the participants and events)."""
+    rows, heads = [], {}
+    for i, (w, out) in enumerate(outs.items()):
+        for (m, term), (b, se) in geometry_estimates(out).items():
+            model = MODEL_LABEL.get(m) or "Profile, " + m[0].lower() + m[1:].replace(" profile", "")
+            label = TERM_LABEL.get(term, term.replace(" (per SD)", "").capitalize())
+            rows.append((model, label, w, b, se))
+            if i or model in heads:
+                continue
+            counts = out["n"].get("main", out["n"])  # s07 fit_design keeps the counts one level up
+            if m == "bifurcation":
+                n, e = counts["bifurcation"]
+                note, test = f"{n:,} participants, {e:,} events", out["tests"].get("main bifurcation")
+            elif m == "curvature":
+                n, e = counts["curvature"][1:3]
+                note, test = f"{n:,} segments, {e:,} events", out["tests"].get("main curvature")
+            else:
+                seg = next(s for s in out["profile"] if helpers.SEG_LABEL[s] in m)
+                n, e = out["profile"][seg]["n"]
+                note, test = f"{n:,} participants, {e:,} events", out["tests"].get(f"profile {seg}")
+            heads[model] = (note, test[1] if test else np.nan)
+    return rows, heads
+
+
+def plot_forest(outs, folder, name="association_forest"):
+    """Forest plot of the geometry ORs per SD (forest_rows -> draw_forest): the main result (one series, with the
+    text column) or s07 cross (two series)."""
+    rows, heads = forest_rows(outs)
+    if not rows:
+        return []
+    return draw_forest(rows, heads, Path(folder) / name, text_column=len(outs) == 1)
+
+
+def p_text(p):
+    return "" if not np.isfinite(p) else ("$p$ < 0.001" if p < 0.001 else f"$p$ = {p:.2g}" if p < 0.1 else
+                                          f"$p$ = {p:.2f}")
+
+
+def draw_forest(rows, heads, stem, text_column=True):
+    """ORs per SD with Wald 95% CI, one line per term under a bold model heading (with its participants and events
+    and, with the text column, the LR p of the model); a second series is drawn beside the first in TWO, with a
+    legend. Log OR axis. 2026-12-10 (user): one clean style, purple for one series, numbers beside the plot so the
+    figure replaces tab:results-association; no title (the caption carries it)."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
-    est = {w: geometry_estimates(o) for w, o in outs.items()}
-    keys = list(dict.fromkeys(k for e in est.values() for k in e))
-    if not keys:
-        return []
-    rows, labels, y = [], [], 0.0
-    for model in dict.fromkeys(m for m, _ in keys):
-        labels.append((y, model, True))
-        y += 1
-        for k in (k for k in keys if k[0] == model):
-            rows.append((y, k))
-            labels.append((y, k[1].replace("|a|", "$|a|$").replace(" x ", r" $\times$ "), False))
+    from matplotlib.transforms import blended_transform_factory
+    series = list(dict.fromkeys(r[2] for r in rows))
+    colour = dict(zip(series, (helpers.ONE, helpers.TWO, helpers.darken(helpers.SERIES[0], 0.2))))
+    lines, y = [], 0.0  # (y, text, kind): kind head, note or term
+    ypos = {}
+    for model in dict.fromkeys(r[0] for r in rows):
+        lines.append((y, model, "head"))
+        y += 0.75
+        if text_column and model in heads:  # counts of the first series only, so not with a second series
+            lines.append((y, heads[model][0], "note"))
+            y += 0.85
+        for term in dict.fromkeys(r[1] for r in rows if r[0] == model):
+            lines.append((y, term, "term"))
+            ypos[(model, term)] = y
             y += 1
-        y += 0.4
-    fig, ax = plt.subplots(figsize=(6.3, 0.26 * y + 1.0), constrained_layout=True)
-    off = {w: (i - (len(est) - 1) / 2) * 0.28 for i, w in enumerate(est)}
-    for i, (w, e) in enumerate(est.items()):
-        pts = [(yy, *e[k]) for yy, k in rows if k in e and np.isfinite(e[k][1])]
-        if not pts:
-            continue
+        y += 0.35
+    height = 0.19 * y + 0.75
+    fig, ax = plt.subplots(figsize=(helpers.FIG_W, height))
+    fig.subplots_adjust(left=0.27, right=0.64 if text_column else 0.97, top=1 - 0.2 / height,
+                        bottom=(0.6 if len(series) > 1 else 0.42) / height)
+    off = {w: (i - (len(series) - 1) / 2) * 0.3 for i, w in enumerate(series)}
+    for w in series:
+        pts = [(ypos[(m, t)] + off[w], b, se) for m, t, w_, b, se in rows if w_ == w and np.isfinite(se)]
         yy, b, se = map(np.array, zip(*pts))
-        lo, hi = np.exp(b - 1.96 * se), np.exp(b + 1.96 * se)
-        ax.errorbar(np.exp(b), yy + off[w], xerr=[np.exp(b) - lo, hi - np.exp(b)], fmt="o", ms=4, lw=1.1, capsize=0,
-                    color=helpers.SERIES[i], label=w)
-    ax.axvline(1, color=helpers.INK2, lw=0.8)
-    ax.set_xscale("log")
-    from matplotlib.ticker import FixedLocator, NullLocator, StrMethodFormatter
-    lo_x, hi_x = ax.get_xlim()
-    ticks = [v for v in (0.1, 0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5, 7, 10, 20) if lo_x <= v <= hi_x]
-    ax.xaxis.set_major_locator(FixedLocator(ticks))
-    ax.xaxis.set_minor_locator(NullLocator())
-    ax.xaxis.set_major_formatter(StrMethodFormatter("{x:g}"))
-    ax.tick_params(axis="x", labelsize=8)
-    ax.tick_params(axis="y", length=0)
-    ax.set_yticks([l[0] for l in labels])
-    ax.set_yticklabels([l[1] for l in labels], fontsize=8)
-    for tick, l in zip(ax.get_yticklabels(), labels):
-        tick.set_fontweight("bold" if l[2] else "normal")
-    ax.set_ylim(y - 0.4, -0.6)
-    ax.set_xlabel("Odds ratio per SD (95% CI)", fontsize=8.5, color=helpers.INK2)
-    ax.set_title(title or f"Outcome any plaque ({OUTCOME_LABEL}); adjusted for the six risk factors and log follow-up",
-                 fontsize=8.5, color=helpers.INK)
-    if len(est) > 1:
-        try:
-            fig.legend(*ax.get_legend_handles_labels(), fontsize=7.5, frameon=False, loc="outside lower center")
-        except ValueError:  # matplotlib < 3.7
-            ax.legend(fontsize=7, frameon=False, loc="best")
+        ax.errorbar(np.exp(b), yy, xerr=[np.exp(b) - np.exp(b - 1.96 * se), np.exp(b + 1.96 * se) - np.exp(b)],
+                    fmt="o", ms=4, lw=1.0, capsize=0, color=colour[w], label=w)
+    lo = min(np.exp(b - 1.96 * se) for *_, b, se in rows if np.isfinite(se))
+    hi = max(np.exp(b + 1.96 * se) for *_, b, se in rows if np.isfinite(se))
+    ax.set_xlim(min(lo, 0.8) / 1.15, max(hi, 1.25) * 1.15)
+    helpers.or_axis(ax, "x")
+    ax.set_ylim(y - 0.2, -0.6)
+    ax.set_yticks([])
+    ax.spines["left"].set_visible(False)
     helpers.style(ax)
-    files = [Path(folder) / f"{name}.{ext}" for ext in ("pdf", "png")]
-    for f in files:
-        fig.savefig(f, dpi=200)
-    plt.close(fig)
-    return files
+    ax.spines["left"].set_visible(False)
+    ax.set_xlabel("Odds ratio per SD (95% CI)", fontsize=8.5, color=helpers.INK2)
+    tr = blended_transform_factory(fig.transFigure, ax.transData)
+    for yy, text, kind in lines:
+        ax.text(0.02 if kind == "head" else 0.04, yy, text, transform=tr, ha="left", va="center",
+                fontsize=8 if kind != "note" else 7.5, fontweight="bold" if kind == "head" else "normal",
+                color=helpers.INK if kind != "note" else helpers.INK2)
+    if text_column:
+        ax.text(0.67, -0.6, "Odds ratio (95% CI)", transform=tr, ha="left", va="bottom", fontsize=7.5,
+                color=helpers.INK2)
+        ax.text(0.985, -0.6, "LR test", transform=tr, ha="right", va="bottom", fontsize=7.5, color=helpers.INK2)
+        for m, t, w, b, se in rows:
+            if w == series[0] and np.isfinite(se):
+                ax.text(0.67, ypos[(m, t)], f"{np.exp(b):.2f} ({np.exp(b - 1.96 * se):.2f} to "
+                        f"{np.exp(b + 1.96 * se):.2f})", transform=tr, ha="left", va="center", fontsize=8,
+                        color=helpers.INK)
+        for yy, text, kind in lines:
+            if kind == "head" and text in heads:
+                ax.text(0.985, yy, p_text(heads[text][1]), transform=tr, ha="right", va="center", fontsize=8,
+                        color=helpers.INK)
+    if len(series) > 1:
+        fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=len(series), fontsize=7.5,
+                   frameon=False, bbox_to_anchor=(0.62, 0.0))
+    return helpers.save(fig, stem)
 
 
 # ---------------------------------------------------------------- checks
@@ -969,7 +1043,7 @@ def check_models():
     for sec in ("interaction", "LM length", "GLMM (LM"):
         assert sec not in text, sec
     with tempfile.TemporaryDirectory() as d:
-        assert all(f.stat().st_size > 0 for f in plot_forest({"Study cohort": out}, d))
+        assert all(f.stat().st_size > 0 for f in plot_forest({"Longitudinal": out}, d))
     check_profile_models(rng, P, C)
     print("association_models: all checks passed")
 
@@ -1039,7 +1113,7 @@ def check_profile_models(rng, P, C):
     assert "beta(t): the band" in text and "no curvature in the segment" in text
     import tempfile
     with tempfile.TemporaryDirectory() as d:
-        assert len(plot_profiles(prof, d)) == 1
+        assert len(plot_profiles(prof, d)) == 4  # profile_beta and profile_modes, pdf and png
 
 
 # ---------------------------------------------------------------- main
@@ -1066,7 +1140,7 @@ def main_models():
     text = report(out, curv, __file__)
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
-    print("figures:", ", ".join(str(f) for f in plot_forest({"Study cohort": out}, Path(args.out).parent)))
+    print("figures:", ", ".join(str(f) for f in plot_forest({"Longitudinal": out}, Path(args.out).parent)))
     if "profile" in out:
         print("figures:", ", ".join(str(f) for f in plot_profiles(out["profile"], Path(args.out).parent)))
 

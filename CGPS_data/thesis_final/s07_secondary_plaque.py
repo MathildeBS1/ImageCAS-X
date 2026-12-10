@@ -1467,47 +1467,66 @@ def report_severity(res, script=None):
     return "\n".join(L)
 
 
+SEVERITY_TERM = {"angle (per SD)": "Angle", "|a| (per SD)": "$|a|$", "curvature (per SD)": "Curvature"}
+
+
+def severity_rows(res):
+    """Tidy rows of draw_severity from one run_severity result or {design label: result}: (design, term, cut, log OR,
+    SE), cut 1-3 for the cut points of the partial proportional odds model and "PO" for the proportional odds OR."""
+    designs = res if "curvature" not in res else {"": res}
+    rows = []
+    for lab, r_ in designs.items():
+        for m, r in r_.items():
+            for t in r.get("po", {}) if isinstance(r, dict) else ():
+                rows += [(lab, SEVERITY_TERM.get(t, t), k, *r["cuts"][t][k]) for k in CUT_LABELS]
+                rows.append((lab, SEVERITY_TERM.get(t, t), "PO", *r["po"][t]))
+    return rows
+
+
 def plot_severity(res, folder, name="severity"):
-    """ORs per SD at each cut point (partial proportional odds), the proportional odds OR last for comparison, one
-    panel per term.
-    res: one run_severity result, or {design label: result} for several designs side by side in each panel."""
+    """ORs per SD at each cut point (partial proportional odds) and the proportional odds OR, one panel per term
+    (severity_rows -> draw_severity). res: one run_severity result, or {design label: result} side by side."""
+    rows = severity_rows(res)
+    return draw_severity(rows, Path(folder) / name) if rows else []
+
+
+def draw_severity(rows, stem):
+    """One panel per geometric feature: the OR per SD (95% CI) at each cut point of the partial proportional odds
+    model, shared log y axis; a second design beside the first in TWO, with a legend. 2026-12-10 (user): one clean
+    style, purple for one series, no titles; the feature names the panel at its top left. The proportional odds OR
+    ("PO" rows) is left out of the figure (user, 2026-12-10: it is the comparison model, kept in the table and the
+    report only)."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
-    designs = res if "curvature" not in res else {"": res}
-    terms = list(dict.fromkeys((m, t) for r_ in designs.values() for m, r in r_.items() if "po" in r for t in r["po"]))
-    if not terms:
-        return []
-    fig, axes = plt.subplots(1, len(terms), figsize=(2.1 * len(terms), 2.4 + 0.3 * (len(designs) > 1)), sharey=True,
-                             constrained_layout=True)
-    axes = np.atleast_1d(axes)
-    width = 0.25 * (len(designs) - 1)
-    for ax, (m, t) in zip(axes, terms):
-        for i, (lab, r_) in enumerate(designs.items()):
-            r = r_.get(m, {})
-            if t not in r.get("po", {}):
-                continue
-            est = [r["cuts"][t][k] for k in CUT_LABELS] + [r["po"][t]]
-            b, se = map(np.array, zip(*est))
-            x = np.arange(len(est)) + (i / max(len(designs) - 1, 1) - 0.5) * width
-            ax.errorbar(x, np.exp(b), yerr=[np.exp(b) - np.exp(b - 1.96 * se), np.exp(b + 1.96 * se) - np.exp(b)],
-                        fmt="o", ms=4, lw=1.1, capsize=0, color=SERIES[i % len(SERIES)], label=lab or None)
-        ax.axhline(1, color=INK2, lw=0.8)
-        ax.set_yscale("log")
-        ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
-        ax.yaxis.set_minor_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}" if v in (0.5, 2, 3) else ""))
-        ax.set_xticks(np.arange(1 + len(CUT_LABELS)))
-        ax.set_xticklabels([r"$\geq$ minimal", r"$\geq$ mild", r"$\geq$ moderate", "PO"], fontsize=7, rotation=30)
-        ax.set_title(t.replace("|a|", "$|a|$").replace(" (per SD)", ""), fontsize=8.5, color=INK)
+    designs = list(dict.fromkeys(r[0] for r in rows))
+    terms = list(dict.fromkeys(r[1] for r in rows))
+    colour = dict(zip(designs, (helpers.ONE, helpers.TWO)))
+    rows = [r for r in rows if r[2] != "PO"]
+    xpos = {1: 0, 2: 1, 3: 2}
+    fig, axes = plt.subplots(1, len(terms), figsize=(helpers.FIG_W, 2.4 + 0.25 * (len(designs) > 1)), sharey=True,
+                             constrained_layout=True, squeeze=False)
+    off = {d: (i - (len(designs) - 1) / 2) * 0.22 for i, d in enumerate(designs)}
+    lo, hi = np.inf, 0
+    for ax, t in zip(axes[0], terms):
+        for d in designs:
+            for k, b, se in ((k, b, se) for d_, t_, k, b, se in rows if d_ == d and t_ == t and np.isfinite(se)):
+                l, u = np.exp(b - 1.96 * se), np.exp(b + 1.96 * se)
+                lo, hi = min(lo, l), max(hi, u)
+                ax.errorbar(xpos[k] + off[d], np.exp(b), yerr=[[np.exp(b) - l], [u - np.exp(b)]], fmt="o", ms=4,
+                            lw=1.0, capsize=0, color=colour[d], label=d if k == 1 else None)
+        ax.set_xticks(list(xpos.values()), ["Minimal", "Mild", "Moderate"], fontsize=7.5)
+        ax.set_xlabel("Cut point (grade or worse)", fontsize=8, color=helpers.INK2)
+        ax.set_xlim(-0.5, 2.5)
+        ax.text(0.03, 0.97, t, transform=ax.transAxes, ha="left", va="top", fontsize=8.5, color=helpers.INK)
         helpers.style(ax)
-    axes[0].set_ylabel("Odds ratio per SD (95% CI)", fontsize=8, color=INK2)
+    axes[0, 0].set_ylim(min(lo, 0.8) / 1.15, max(hi, 1.25) * 1.3)
+    for ax in axes[0]:
+        helpers.or_axis(ax, "y")
+    axes[0, 0].set_ylabel("Odds ratio per SD (95% CI)", fontsize=8.5, color=helpers.INK2)
     if len(designs) > 1:
-        fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=len(designs), fontsize=7,
-                   frameon=False)
-    files = [Path(folder) / f"{name}.{ext}" for ext in ("pdf", "png")]
-    for f in files:
-        fig.savefig(f, dpi=200)
-    plt.close(fig)
-    return files
+        fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="outside lower center", ncol=len(designs),
+                   fontsize=7.5, frameon=False)
+    return helpers.save(fig, stem)
 
 
 def _simulated_grades(rng, X, slopes, cuts=(-0.5, -1.5, -2.5), b=None):
@@ -1619,6 +1638,7 @@ ORs per cut point, both designs in each panel).
 
 CROSS_TITLES = {"long": "Longitudinal: plaque-free at baseline, plaque at follow-up",
                 "cross": "Cross-sectional: plaque in the baseline scan"}
+CROSS_SHORT = {"long": "Longitudinal", "cross": "Cross-sectional"}  # figure legends (2026-12-10, user: clean figures)
 
 
 def _drop_followup(X, names):
@@ -1777,8 +1797,8 @@ def check_cross():
         assert s in text, s
     assert text.count("| design | model | test | LR | q | p |") == 1  # one table for both designs
     with tempfile.TemporaryDirectory() as d:
-        files = s06.plot_forest({CROSS_TITLES[w]: out for w in ("long", "cross")}, d, "cross_sectional", "t")
-        files += plot_severity({CROSS_TITLES[w]: sev for w in ("long", "cross")}, d, "cross_sectional_severity")
+        files = s06.plot_forest({CROSS_SHORT[w]: out for w in ("long", "cross")}, d, "cross_sectional")
+        files += plot_severity({CROSS_SHORT[w]: sev for w in ("long", "cross")}, d, "cross_sectional_severity")
         assert len(files) == 4 and all(f.stat().st_size > 0 for f in files)
     print("cross: all checks passed")
 
@@ -1819,9 +1839,8 @@ def main_cross():
     text = report_cross(outs, __file__, sev)
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
-    files = s06.plot_forest({CROSS_TITLES[w]: o for w, o in outs.items()}, Path(args.out).parent, "cross_sectional",
-                            "Any plaque; adjusted for the six risk factors (and log follow-up, longitudinal)")
-    files += plot_severity({CROSS_TITLES[w]: r for w, r in sev.items()}, Path(args.out).parent,
+    files = s06.plot_forest({CROSS_SHORT[w]: o for w, o in outs.items()}, Path(args.out).parent, "cross_sectional")
+    files += plot_severity({CROSS_SHORT[w]: r for w, r in sev.items()}, Path(args.out).parent,
                            "cross_sectional_severity")
     print("figures:", ", ".join(str(f) for f in files))
 

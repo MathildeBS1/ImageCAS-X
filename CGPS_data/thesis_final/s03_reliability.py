@@ -649,10 +649,7 @@ def ba_panel(ax, title, D, ct, cm, unit, scale=1.0, colour=None):
     (bias +- 1.96 SD) dashed, zero dotted. Dots coloured by artery when D has one (artery_colours), else in colour. Values
     are multiplied by scale (curvature in 10^-3 mm^-1, the unit of tab:results-medis-curvature). Dot size, fonts and
     the n box as in the Results figures (hypertension_curvature.panel, dominance_check.plot), 2026-11-25."""
-    ax.set_title(title, fontsize=10, color=INK)
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.tick_params(colors=INK2, labelsize=8)
-    ax.grid(color=GRID, lw=0.5)
+    helpers.style(ax)  # 2026-12-10 (user: results figures restyled): no title or grid; the caption names the panels
     if not len(D) or ct not in D or cm not in D:
         return
     D = D[np.isfinite(D[ct].astype(float)) & np.isfinite(D[cm].astype(float))]
@@ -664,52 +661,48 @@ def ba_panel(ax, title, D, ct, cm, unit, scale=1.0, colour=None):
         colour = artery_colours()
         for a in ARTERIES:
             k = (D["artery"] == a).to_numpy()
-            ax.scatter(mu[k], d[k], s=12, alpha=0.7, linewidths=0, color=colour[a], label=NAME[a])
+            ax.scatter(mu[k], d[k], s=6, alpha=0.6, linewidths=0, color=colour[a], label=NAME[a])
     else:
-        ax.scatter(mu, d, s=12, alpha=0.7, linewidths=0, color=colour or INK2)
+        ax.scatter(mu, d, s=6, alpha=0.6, linewidths=0, color=colour or helpers.ONE)
     b, sd = d.mean(), d.std(ddof=1)
     for y, ls in ((b, "-"), (b - 1.96 * sd, "--"), (b + 1.96 * sd, "--")):
-        ax.axhline(y, ls=ls, lw=1, color=INK)
-    ax.axhline(0, lw=0.8, color=MUTED, ls=":")
+        ax.axhline(y, ls=ls, lw=0.8, color=INK)
+    ax.axhline(0, lw=0.7, color=MUTED, ls=":")
     # y range set here: when no dot lies beyond a limit, autoscale ended the axis on that dashed line (|a|, 2026-11-25)
     lo, hi = min(d.min(), b - 1.96 * sd, 0), max(d.max(), b + 1.96 * sd, 0)
     ax.set_ylim(lo - 0.08 * (hi - lo), hi + 0.18 * (hi - lo))  # more room on top for the n box
-    ax.text(0.98, 0.98, f"$n$ = {len(d)}", transform=ax.transAxes, ha="right", va="top", fontsize=8.5, color=INK,
-            bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1.5))
+    ax.text(0.97, 0.97, f"{title}, $n$ = {len(d)}", transform=ax.transAxes, ha="right", va="top", fontsize=7.5,
+            color=INK, bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1.0))
     u = f" ({unit})" if unit else ""
-    ax.set_xlabel("Mean of tracer and Medis" + u)
-    ax.set_ylabel("Tracer $-$ Medis" + u)
+    ax.set_xlabel("Mean" + u, fontsize=8, color=INK2)
+    ax.set_ylabel("Difference" + u, fontsize=8, color=INK2)  # CoronaryExplorer - Medis: the caption says so
 
 
 def plots(A, P, out):
-    """One Bland-Altman figure per feature in the thesis colours (2026-11-25, user: per feature, beside a bad and a
-    good example from the *_view.py scripts): bland_altman_curvature.png (the shared stretch, the reported
-    comparison since 2026-11-25, on the pairs of its report rows), bland_altman_angle.png and
-    bland_altman_asymmetry.png (|a|, the model feature, as in the ICC row). One dot per pair, no ids."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    thesis_rc_medis()
-
+    """bland_altman.pdf/png (Results fig:results-medis-ba): curvature over the shared stretch (by artery), the angle
+    and |a| (the model feature), one dot per pair, no ids (draw_bland_altman)."""
     absa = P.assign(abs_t=P["asym_tracer"].abs(), abs_m=P["asym_medis"].abs()) if "asym_tracer" in P else P
-    figures = {"curvature": [("Curvature", shared_pairs(A), "T_shared_tracer", "T_shared_medis",
-                              r"$10^{-3}$ mm$^{-1}$", 1e3)],
-               "angle": [("Bifurcation angle", P, "theta_tracer", "theta_medis", "degrees", 1.0,
-                          darken(PALETTE[1]))],  # dark pink (user, 2026-11-25)
-               "asymmetry": [(r"LAD/LCx asymmetry $|a|$", absa, "abs_t", "abs_m", "", 1.0,
-                              darken(PALETTE[0]))]}  # dark yellow (user, 2026-11-25)
-    for name, panels in figures.items():
-        fig, axes = plt.subplots(1, len(panels), figsize=(4.8, 4.4), squeeze=False)
-        for ax, panel in zip(axes.flat, panels):
-            ba_panel(ax, *panel)
-        h, l = axes.flat[0].get_legend_handles_labels()
-        if h:
-            fig.legend(h, l, loc="lower center", ncol=3, frameon=False, fontsize=8, markerscale=1.5)
-            fig.tight_layout(rect=(0, 0.05, 1, 1))
-        else:
-            fig.tight_layout()
-        fig.savefig(out / f"bland_altman_{name}.png", dpi=300)
-        plt.close(fig)
+    return draw_bland_altman([("Curvature", shared_pairs(A), "T_shared_tracer", "T_shared_medis",
+                               r"$10^{-3}$ mm$^{-1}$", 1e3),
+                              ("Angle", P, "theta_tracer", "theta_medis", "degrees", 1.0),
+                              (r"$|a|$", absa, "abs_t", "abs_m", "", 1.0)], Path(out) / "bland_altman")
+
+
+def draw_bland_altman(panels, stem):
+    """One figure, the panels side by side (ba_panel): until 2026-12-10 one 4.8 in PNG per feature, the angle in dark
+    pink and |a| in dark yellow; since then (user: one clean style, purple for one colour) one 6.3 in PDF, the angle
+    and |a| in purple, curvature by artery with the artery key below."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    fig, axes = plt.subplots(1, len(panels), figsize=(helpers.FIG_W, 2.5), squeeze=False)
+    for ax, panel in zip(axes[0], panels):
+        ba_panel(ax, *panel)
+    h, l = axes[0, 0].get_legend_handles_labels()
+    if h:
+        fig.legend(h, l, loc="lower center", ncol=len(h), frameon=False, fontsize=7.5, markerscale=1.6,
+                   bbox_to_anchor=(0.2, 0.0), handletextpad=0.1, columnspacing=1.0)  # under the curvature panel
+    fig.tight_layout(rect=(0, 0.05 if h else 0, 1, 1), w_pad=1.0)
+    return helpers.save(fig, stem)
 
 
 # ---------------------------------------------------------------- checks on synthetic shapes (no data)
@@ -1561,7 +1554,7 @@ GROUP_LABEL_HYPERTENSION = {"normotensive": "Normotensive", "hypertension": "Lon
 TITLE = {"LAD": "LAD", "CX": "LCx", "RCA": "RCA", "avg": "LAD, LCx and RCA combined"}
 
 
-COLOR_HYPERTENSION = dict(zip(GROUPS_HYPERTENSION, SERIES[:2]))
+COLOR_HYPERTENSION = dict(zip(GROUPS_HYPERTENSION, (helpers.TWO, helpers.ONE)))  # pink, purple (2026-12-10, user: no faint yellow dots)
 
 
 HTN_SYS, HTN_DIA = 140, 90
@@ -1763,48 +1756,40 @@ def panel_hypertension(ax, R, col):
     for i, g in enumerate(GROUPS_HYPERTENSION):
         dg = d[d["group"] == g]
         x = i + rng.uniform(-0.18, 0.18, len(dg))
-        ax.scatter(x, dg[col], s=12, alpha=0.7, color=COLOR_HYPERTENSION[g], linewidths=0)
+        ax.scatter(x, dg[col], s=6, alpha=0.6, color=COLOR_HYPERTENSION[g], linewidths=0)
         if len(dg) >= 2:
             q1, med, q3 = np.percentile(dg[col], [25, 50, 75])
-            ax.errorbar(i + 0.3, med, yerr=[[med - q1], [q3 - med]], fmt="o", color=INK, ms=6, capsize=3, lw=1.5)
-    ax.set_xticks(range(len(GROUPS_HYPERTENSION)), [f"{GROUP_LABEL_HYPERTENSION[g]}\n($n$ = {int((d['group'] == g).sum())})" for g in GROUPS_HYPERTENSION])
+            ax.errorbar(i + 0.32, med, yerr=[[med - q1], [q3 - med]], fmt="o", color=INK, ms=4, capsize=2, lw=1.0)
+    short = {"normotensive": "Normotensive", "hypertension": "Hypertension"}  # narrow panels; the caption says long-standing
+    ax.set_xticks(range(len(GROUPS_HYPERTENSION)), [f"{short[g]}\n($n$ = {int((d['group'] == g).sum())})" for g in GROUPS_HYPERTENSION])
     ax.set_xlim(-0.6, len(GROUPS_HYPERTENSION) - 0.4)
-    ax.set_ylabel("Mean curvature ($z$-score)" if col == "avg" else "Mean curvature (mm$^{-1}$)")
-    ax.set_title(TITLE[col], fontsize=10, color=INK)  # black marker (median, IQR) is explained in the caption
+    ax.set_ylabel("Mean curvature ($z$-score)" if col == "avg" else "Mean curvature (mm$^{-1}$)", fontsize=8,
+                  color=INK2)
+    # 2026-12-10 (user: results figures restyled): no title or grid; the artery is named only in the per-artery figure
     o = adjusted_or(d, col)
-    if o:
-        ax.text(0.98, 0.98, p_text(o[3]), transform=ax.transAxes, ha="right", va="top", fontsize=8.5,
-                color=INK, bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1.5))
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.tick_params(colors=INK2, labelsize=8)
-    ax.grid(color=GRID, lw=0.5)
+    label = ("" if col == "avg" else TITLE[col] + ", ") + (p_text(o[3]) if o else "")
+    lo, hi = ax.get_ylim()
+    ax.set_ylim(lo, hi + 0.15 * (hi - lo))  # room for the label above the dots
+    if label:
+        ax.text(0.97, 0.97, label, transform=ax.transAxes, ha="right", va="top", fontsize=7.5,
+                color=INK, bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1.0))
+    helpers.style(ax)
 
 
 def plot_hypertension(R, folder):
-    """Two figures: the combined panel (main text) and the LAD, LCx and RCA side by side (appendix)."""
-    import matplotlib
-    matplotlib.use("Agg")
+    """hypertension_curvature_combined (main text, half the text width, beside the dominance panel) and
+    hypertension_curvature_arteries (appendix, the LAD, LCx and RCA side by side), each .pdf and .png."""
+    helpers.setup_mpl()
     import matplotlib.pyplot as plt
-    thesis_rc_hypertension()
-
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    out = []
-    fig, ax = plt.subplots(figsize=(4.8, 4.4))
+    fig, ax = plt.subplots(figsize=(helpers.FIG_W / 2, 2.6), constrained_layout=True)
     panel_hypertension(ax, R, "avg")
-    out.append(folder / "hypertension_curvature_combined.png")
-    fig.tight_layout()
-    fig.savefig(out[-1], dpi=300)
-    plt.close(fig)
-
-    fig, axes = plt.subplots(1, len(ARTERIES), figsize=(12, 4.4))
+    out = helpers.save(fig, folder / "hypertension_curvature_combined")
+    fig, axes = plt.subplots(1, len(ARTERIES), figsize=(helpers.FIG_W, 2.6), constrained_layout=True)
     for ax, col in zip(axes, ARTERIES):
         panel_hypertension(ax, R, col)
-    out.append(folder / "hypertension_curvature_arteries.png")
-    fig.tight_layout()
-    fig.savefig(out[-1], dpi=300)
-    plt.close(fig)
-    return out
+    return out + helpers.save(fig, folder / "hypertension_curvature_arteries")
 
 
 # ---------------------------------------------------------------- checks
@@ -1850,7 +1835,7 @@ def check_hypertension():
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         files = plot_hypertension(R, tmp)
-        assert len(files) == 2 and all(f.stat().st_size > 0 for f in files)
+        assert len(files) == 4 and all(f.stat().st_size > 0 for f in files)
     print("hypertension_curvature: all checks passed")
 
 
@@ -1933,7 +1918,7 @@ ORDER = ("right", "co-dominant", "left")
 GROUP_LABEL_DOMINANCE = {"right": "Right-dominant", "co-dominant": "Co-dominant", "left": "Left-dominant"}
 
 
-COLOR_DOMINANCE = dict(zip(ORDER, SERIES))
+COLOR_DOMINANCE = dict(zip(ORDER, (helpers.darken(SERIES[0], 0.15), SERIES[1], SERIES[2])))  # yellow darkened for dots
 
 
 COLS = (("asym", "a = ln(D_LCx / D_LAD)", ""), ("abs", "abs(a)", ""), ("D_LAD", "D_LAD", "mm"), ("D_CX", "D_LCx", "mm"))
@@ -2091,52 +2076,47 @@ def report_dominance(flow, R, cohort, boot):
     return "\n".join(L) + "\n"
 
 
-def plot_dominance(R, path, boot=2000):
+def plot_dominance(R, stem, boot=2000):
     """Strip plot of a by dominance group (median and interquartile range beside each group, as in
-    hypertension_curvature.py) with the one-sided permutation p of mean a left - right. One panel since 2026-11-25
-    (user): the D_LCx-against-D_LAD panel was dropped, the diameter differences are in the text."""
-    import matplotlib
-    matplotlib.use("Agg")
+    hypertension_curvature.py) with the one-sided permutation p of mean a left - right; stem.pdf and .png. One panel
+    since 2026-11-25 (user). 2026-12-10 (user: results figures restyled): half the text width, beside the hypertension
+    panel; no title or grid."""
+    helpers.setup_mpl()
     import matplotlib.pyplot as plt
-    thesis_rc_hypertension()
-
     R = R.copy()
     R["asym"] = pd.to_numeric(R["asym"], errors="coerce") if "asym" in R else np.nan
     ok = R[R["asym"].notna() & R["group"].isin(GROUPS_DOMINANCE)]
     free = ok["plaque_free"].astype(bool) if "plaque_free" in ok else pd.Series(True, index=ok.index)
     split = free.nunique() > 1
     rng = np.random.default_rng(0)
-
-    fig, ax = plt.subplots(figsize=(5.6, 4.4))
+    fig, ax = plt.subplots(figsize=(helpers.FIG_W / 2, 2.6), constrained_layout=True)
     for i, g in enumerate(ORDER):
         d, f = ok[ok["group"] == g], free[ok["group"] == g]
         x = i + rng.uniform(-0.18, 0.18, len(d))
         for m, hollow in ((f, False), (~f, True)):
             if m.any():
-                ax.scatter(x[m.to_numpy()], d.loc[m, "asym"], s=12, alpha=0.7, linewidths=1,
+                ax.scatter(x[m.to_numpy()], d.loc[m, "asym"], s=6, alpha=0.6, linewidths=0.6,
                            facecolors="none" if hollow else COLOR_DOMINANCE[g], edgecolors=COLOR_DOMINANCE[g])
         if len(d) >= 2:
             q1, med, q3 = np.percentile(d["asym"].to_numpy(float), [25, 50, 75])
-            ax.errorbar(i + 0.3, med, yerr=[[med - q1], [q3 - med]], fmt="o", color=INK, ms=6, capsize=3, lw=1.5)
-    ax.axhline(0, color=INK2, lw=1, ls="--")
-    ax.set_xticks(range(len(ORDER)), [f"{GROUP_LABEL_DOMINANCE[g]}\n($n$ = {int((ok['group'] == g).sum())})" for g in ORDER])
+            ax.errorbar(i + 0.32, med, yerr=[[med - q1], [q3 - med]], fmt="o", color=INK, ms=4, capsize=2, lw=1.0)
+    ax.axhline(0, color=INK2, lw=0.7, ls="--")
+    short = {"right": "Right", "co-dominant": "Co-dominant", "left": "Left"}  # half-width panel; the caption says dominance
+    ax.set_xticks(range(len(ORDER)), [f"{short[g]}\n($n$ = {int((ok['group'] == g).sum())})" for g in ORDER])
     ax.set_xlim(-0.6, len(ORDER) - 0.4)
-    ax.set_ylabel(r"Asymmetry, $a = \ln(D_{\mathrm{LCx}} / D_{\mathrm{LAD}})$")  # cmr10 has no underscore
-    ax.set_title("LAD/LCx asymmetry by dominance", fontsize=10, color=INK)  # black marker (median, IQR): caption
+    ax.set_ylabel(r"$a = \ln(D_{\mathrm{LCx}} / D_{\mathrm{LAD}})$", fontsize=8, color=INK2)  # cmr10 has no underscore
+    lo, hi = ax.get_ylim()
+    ax.set_ylim(lo, hi + 0.12 * (hi - lo))  # room for the p above the dots
     x, y = (ok.loc[ok["group"] == g, "asym"].to_numpy(float) for g in ("left", "right"))
     if min(len(x), len(y)) >= 2:
-        ax.text(0.02, 0.98, "Left vs right: " + p_text(diff_ci(x, y, boot)[2]), transform=ax.transAxes,
-                ha="left", va="top", fontsize=8.5, color=INK,
-                bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1.5))
+        ax.text(0.03, 0.97, "Left vs right, " + p_text(diff_ci(x, y, boot)[2]), transform=ax.transAxes,
+                ha="left", va="top", fontsize=7.5, color=INK,
+                bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1.0))
     if split:
-        ax.scatter([], [], s=12, facecolors="none", edgecolors=INK2, label="hollow: plaque at baseline")
-        ax.legend(frameon=False, fontsize=8, loc="lower right")
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.tick_params(colors=INK2, labelsize=8)
-    ax.grid(color=GRID, lw=0.5)
-    fig.tight_layout()
-    fig.savefig(path, dpi=300)
-    plt.close(fig)
+        ax.scatter([], [], s=6, facecolors="none", edgecolors=INK2, label="hollow: plaque at baseline")
+        ax.legend(frameon=False, fontsize=7, loc="lower right")
+    helpers.style(ax)
+    return helpers.save(fig, Path(stem))
 
 
 # ---------------------------------------------------------------- checks
@@ -2168,8 +2148,7 @@ def check_dominance():
     assert "| co-dominant | 8 | 0 (0%) |" in text and "| left | 12 | hidden (100%) |" in text, text
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
-        plot_dominance(R, Path(tmp) / "p.png", 100)
-        assert (Path(tmp) / "p.png").stat().st_size > 0
+        assert all(f.stat().st_size > 0 for f in plot_dominance(R, Path(tmp) / "p", 100))
         flow = Counter({"BL participants": 60, "with tracer centerlines": 60})
         R.loc[0, "raw"] = None
         save_rows(flow, R, tmp, "all")
@@ -2202,10 +2181,9 @@ def main_dominance():
         save_rows(flow, R, rows, args.cohort)
     text = report_dominance(flow, R, args.cohort, args.boot)
     Path(args.out).write_text(text, encoding="utf-8")
-    png = rows / f"dominance_scatter_{args.cohort}.png"
-    plot_dominance(R, png, args.boot)
+    files = plot_dominance(R, rows / f"dominance_scatter_{args.cohort}", args.boot)
     print(text)
-    print(f"written to {args.out}; plot in {png}")
+    print(f"written to {args.out}; plot in {files[0]}")
 
 
 # ====================================================================================================

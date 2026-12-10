@@ -2673,7 +2673,7 @@ def main_extremes():
     for seg in (SEG_EXTREMES if args.segment == "all" else (args.segment,)):
         R, X = profile_rows(curv, G, seg)
         files += extremes_figures(X, list(R["id"]), seg, comps, geo_of, folder, args.sd, args.options, readings)
-    md = Path(__file__).resolve().parent / "results" / "profile_extremes.md"
+    md = (Path(args.out).parent if args.out else Path(__file__).resolve().parent / "results") / "profile_extremes.md"
     md.write_text(extremes_report(readings), encoding="utf-8")
     print("written:", ", ".join(str(f) for f in files), md)
 
