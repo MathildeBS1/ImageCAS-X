@@ -2269,6 +2269,18 @@ def _ordinal_nll(theta, X, Z, g, K):
     return -float(np.log(P).sum()), -grad
 
 
+def _ordinal_checks(r, S, grad):
+    """What the "ok" flag of an ordinal fit merges, kept apart (2026-12-11, user: "add code that checks" which severity
+    fit warns): the optimiser's own verdict and message, the largest absolute gradient at the solution (near zero at a
+    maximum, whatever the verdict), and the rows whose cumulative probabilities cross, per pair of cut points (k, k + 1):
+    their number and the largest excess P(grade >= k + 1) - P(grade >= k). In the GLMM the gap between two cut points
+    does not depend on the random intercept, so S at b = 0 shows every crossing."""
+    d = np.diff(S, axis=1)
+    cross = {k + 1: (int((d[:, k] > 1e-12).sum()), float(max(d[:, k].max(), 0.0))) for k in range(d.shape[1])}
+    return {"converged": bool(r.success), "message": str(r.message), "max_grad": float(np.abs(grad).max()),
+            "crossing": cross}
+
+
 def _hessian_cov(fun, theta, args, h=1e-5):
     """Inverse of the Hessian from central differences of the analytic gradient."""
     H = np.array([(fun(theta + h * e, *args)[1] - fun(theta - h * e, *args)[1]) / (2 * h)
@@ -2290,7 +2302,9 @@ def fit_ordinal(X, g, free=()):
     cov = _hessian_cov(_ordinal_nll, r.x, (X, Z, g, K))
     S = expit(_ordinal_eta(r.x, X, Z, K))
     ok = bool(np.all(np.diff(S, axis=1) <= 1e-12))  # cumulative probabilities do not cross
-    return {"theta": r.x, "cov": cov, "ll": -r.fun, "K": K, "p": X.shape[1], "free": list(free), "ok": ok}
+    checks = _ordinal_checks(r, S, _ordinal_nll(r.x, X, Z, g, K)[1])
+    return {"theta": r.x, "cov": cov, "ll": -r.fun, "K": K, "p": X.shape[1], "free": list(free), "ok": ok,
+            "checks": checks}
 
 
 def _ordinal_glmm_nll(theta, X, Z, g, K, starts, row_person, x, logw):
@@ -2331,8 +2345,9 @@ def fit_ordinal_glmm(X, g, ids, nodes=30, free=()):
     cov = _hessian_cov(_ordinal_glmm_nll, r.x, args)
     S = expit(_ordinal_eta(r.x[:-1], X, Z, K))
     ok = bool(r.success) and bool(np.all(np.diff(S, axis=1) <= 1e-12))
+    checks = _ordinal_checks(r, S, _ordinal_glmm_nll(r.x, *args)[1])
     return {"theta": r.x[:-1], "cov": cov[:-1, :-1], "sigma": float(np.exp(r.x[-1])), "ll": -r.fun, "K": K,
-            "p": X.shape[1], "free": list(free), "ok": ok, "args": args, "theta_full": r.x}
+            "p": X.shape[1], "free": list(free), "ok": ok, "args": args, "theta_full": r.x, "checks": checks}
 
 
 def slope(f, j, k):

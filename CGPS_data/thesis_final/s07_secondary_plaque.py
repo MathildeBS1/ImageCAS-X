@@ -1399,6 +1399,7 @@ def fit_severity(X, names, g, terms, ids=None, nodes=30):
     out["test geometry"] = (*helpers.lr_test(f0, fp, 3 * len(cols)), 3 * len(cols))
     out["test partial"] = (*helpers.lr_test(f1, fp, 2 * len(cols)), 2 * len(cols))
     out["ok"] = bool(f0["ok"] and f1["ok"] and fp["ok"])
+    out["fits"] = {"base": f0, "proportional odds": f1, "partial proportional odds": fp}
     if ids is not None:
         out["sigma"] = f1["sigma"]
     return out
@@ -1422,6 +1423,28 @@ def run_severity(C, P, B, nodes=30, followup=True):
     return res
 
 
+def fit_warnings(r):
+    """One line per fit of one fit_severity result that fails the ok check (2026-12-11, user: "add code that checks"):
+    which fit (base, proportional odds, partial proportional odds), whether the optimiser converged (its message and
+    the largest absolute gradient), and between which cut points the cumulative probabilities cross, with the number of
+    rows (helpers.count: 1-4 shown as <5) and the largest excess."""
+    lines = []
+    for name, f in r.get("fits", {}).items():
+        if f["ok"]:
+            continue
+        c, parts = f["checks"], []
+        if not c["converged"]:
+            # BFGS often reports precision loss at the maximum: the gradient says whether it is one
+            parts.append(f"optimiser did not report convergence ({c['message']}; largest |gradient| "
+                         f"{c['max_grad']:.1e})")
+        for k, (n, worst) in c["crossing"].items():
+            if n:
+                parts.append(f"P({CUT_LABELS[k + 1]}) above P({CUT_LABELS[k]}) in {helpers.count(n)} rows "
+                             f"(largest excess {worst:.1e})")
+        lines.append(f"{name} fit: " + ("; ".join(parts) or "flagged, no reason found"))
+    return lines or ["a fit did not converge or its cumulative probabilities cross"]
+
+
 def severity_tables(res, design=()):
     """(rows per grade, ORs, LR tests) of one run_severity result as markdown lines; design: leading cells of every
     row (the design column of cross)."""
@@ -1440,7 +1463,7 @@ def severity_tables(res, design=()):
             lr, p, q = r[key]
             tests.append((*design, m, nm, f"{lr:.2f}", q, helpers.fmt_p(p)))
         if not r["ok"]:
-            tests.append((*design, m, "warning: a fit did not converge or its cumulative probabilities cross", "", "", ""))
+            tests += [(*design, m, f"warning: {w}", "", "", "") for w in fit_warnings(r)]
     return (helpers.md_table([*head, "model", "participants", *LEVELS], counts),
             helpers.md_table([*head, "model", "term", *(f"at {v}" for v in CUT_LABELS.values()),
                               "proportional odds (comparison)"], rows),
