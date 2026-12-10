@@ -3,9 +3,9 @@
     python CGPS_data/thesis_final/s06_association_prediction.py <command> [options]   # see <command> --help
     python CGPS_data/thesis_final/s06_association_prediction.py --check               # every check of this section, no data
 
-Rerun of the main models and the profile figures (profile_beta, profile_components) on the rows of an earlier run, one
-line to copy (S=CGPS_data/thesis_final; R=<rows folder of the run>; D=<output folder>):
-    python $S/s06_association_prediction.py models --rows $R/cohort_tables --profiles $R/profile_grids --folds 10 --repeats 50 --out $D/association_models.md
+Rerun of the main models and the profile figures (profile_beta, profile_components) on the rows of the run of
+2026-12-10, one line to copy and run from ImageCAS-X (change the date for another run):
+    mkdir -p CGPS_data/thesis_final/results/2026-12-10_rerun && python CGPS_data/thesis_final/s06_association_prediction.py models --rows /home/s254124/thesis/data_exploration/results/2026-12-10/cohort_tables --profiles /home/s254124/thesis/data_exploration/results/2026-12-10/profile_grids --folds 10 --repeats 50 --out CGPS_data/thesis_final/results/2026-12-10_rerun/association_models.md
 
 Commands (each was a script of its own until 2026-12-06; its docstring is DOC_<COMMAND> below):
   models                 The two association models of Methods §Statistical Analysis (04_statistical_model.tex), with their
