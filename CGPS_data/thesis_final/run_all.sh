@@ -13,8 +13,8 @@
 # outcome; secondary analyses severity and cross-sectional; the plaque-at-baseline cohort and the s06 variants
 # removed). 2026-12-10 (user: "place the results in a new folder with todays date", "only computes what is needed for
 # the thesis, so no old experiments"): dated folders; s01 label_counts dropped (a probe); s03 Medis examples, known
-# groups and data_chapter outcome_counts (the segment Sankey of Results) added; s05 extremes only the figure of the
-# thesis (pLAD, component 1); s05 profiles the LAD only; s06 without the interaction, LM length and LM + D1 models.
+# groups and data_chapter outcome_counts (the segment Sankey of Results) added; s05 extremes only the figures of the
+# thesis (component 1; pLAD and mLAD, 3 options x every view since 2026-12-10, user); s05 profiles the LAD only; s06 without the interaction model.
 # What each step feeds is named in its step line.
 
 set -euo pipefail
@@ -48,9 +48,9 @@ python $S/data_chapter.py outcome_counts --ct-rows $R/cohort_tables --out $D/out
 step "s05 profiles: pLAD and mLAD curves (sec:method-fpca)"
 python $S/s05_curvature_profile.py profiles --rows $R/profile_grids --ct-rows $R/cohort_tables --out $D/profile_grids.md
 
-step "s05 extremes: pLAD component 1 near +2 and -2 SD (fig:results-fpca-plad; ids printed here only)"
+step "s05 extremes: component 1 near +2 and -2 SD, pLAD and mLAD, 3 options x every view to choose from (fig:results-fpca-extremes; ids printed here only)"
 python $S/s05_curvature_profile.py extremes --rows $R/cohort_tables --profiles $R/profile_grids \
-    --segment plad --component 1 --out $D/profile_extremes
+    --segment plad mlad --component 1 --options 3 --views all --out $D/profile_extremes
 
 step "s03 medis: CoronaryExplorer against Medis, Bland-Altman plots (tab:results-medis, fig:results-medis-ba)"
 python $S/s03_reliability.py medis --rows $R/medis_compare --out $D/medis_compare.md
@@ -100,8 +100,8 @@ step "done"
 echo "Reports and every thesis figure: $D/"
 echo "Rows (server only): $R/"
 echo "Thesis figures to copy after the data rules are checked:"
-echo "  $D/association_forest.pdf, profile_beta.pdf, profile_modes.pdf, severity.pdf, cross_sectional.pdf, cross_sectional_severity.pdf -> results/figures/models/"
+echo "  $D/association_forest.pdf, profile_beta.pdf, profile_components.pdf, severity.pdf, cross_sectional.pdf, cross_sectional_severity.pdf -> results/figures/models/"
 echo "  $D/segment_grades_plaque_free.pdf -> results/figures/cohort/"
-echo "  $D/profile_extremes/ (pLAD component 1) -> results/figures/fpca/"
+echo "  $D/profile_extremes/: the chosen pLAD and mLAD figure, renamed profile_extremes_LAD_{proximal,mid}_pc1.png -> results/figures/fpca/"
 echo "  $D/bland_altman.pdf, examples_*.png, hypertension_curvature_*.pdf, dominance_scatter_clean.pdf"
 echo "    -> results/figures/reliability/"

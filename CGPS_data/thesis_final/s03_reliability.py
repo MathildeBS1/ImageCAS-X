@@ -630,6 +630,12 @@ def darken(hex_, a=0.3):
     return tuple((1 - a) * np.array(to_rgb(hex_)) + a * np.array(to_rgb(INK)))
 
 
+# The fourth and fifth colours of the Results figures after the thesis yellow, pink and purple (2026-12-10, user: "the
+# fourth color should be the green/blue from the feature models in methodology and use a pretty blue that goes
+# together as the fifth"): the green of the angle in angle_steps_figure.py and a clear mid blue of the same strength.
+GREEN, BLUE = PALETTE[2], "#3f8fdc"
+
+
 def artery_colours():
     """LAD purple, LCx dark pink, LM grey: the colours of the Methods figures (angle_steps_figure.py); the RCA,
     which they do not show, dark yellow. Used by the Bland-Altman figure and the *_view.py scripts."""
@@ -647,7 +653,7 @@ def thesis_rc_medis():
 def ba_panel(ax, title, D, ct, cm, unit, scale=1.0, colour=None):
     """One Bland-Altman panel: difference tracer - Medis against the mean of the two, bias solid, limits of agreement
     (bias +- 1.96 SD) dashed, zero dotted. Dots coloured by artery when D has one (artery_colours), else in colour. Values
-    are multiplied by scale (curvature in 10^-3 mm^-1, the unit of tab:results-medis-curvature). Dot size, fonts and
+    are multiplied by scale (curvature in degrees per mm since 2026-12-10, DEG_PER_MM). Dot size, fonts and
     the n box as in the Results figures (hypertension_curvature.panel, dominance_check.plot), 2026-11-25."""
     helpers.style(ax)  # 2026-12-10 (user: results figures restyled): no title or grid; the caption names the panels
     if not len(D) or ct not in D or cm not in D:
@@ -678,30 +684,54 @@ def ba_panel(ax, title, D, ct, cm, unit, scale=1.0, colour=None):
     ax.set_ylabel("Difference" + u, fontsize=8, color=INK2)  # CoronaryExplorer - Medis: the caption says so
 
 
-def plots(A, P, out):
-    """bland_altman.pdf/png (Results fig:results-medis-ba): curvature over the shared stretch (by artery), the angle
-    and |a| (the model feature), one dot per pair, no ids (draw_bland_altman)."""
+DEG_PER_MM = 180 / np.pi  # curvature in degrees per mm in the Results figures, as tab:results-features (2026-12-10)
+
+
+def ba_panels(A, P):
+    """The panels of bland_altman: the angle and |a| (the model feature), then curvature over the shared stretch, one
+    panel per artery, in degrees per mm. Angle, asymmetry, curvature: the order of the features in Methods (2026-12-10,
+    user). Later that day (user: "fix all of them"): one panel per artery in place of one panel coloured by artery,
+    whose dots hid each other, and degrees per mm in place of 10^-3 mm^-1."""
     absa = P.assign(abs_t=P["asym_tracer"].abs(), abs_m=P["asym_medis"].abs()) if "asym_tracer" in P else P
-    return draw_bland_altman([("Curvature", shared_pairs(A), "T_shared_tracer", "T_shared_medis",
-                               r"$10^{-3}$ mm$^{-1}$", 1e3),
-                              ("Angle", P, "theta_tracer", "theta_medis", "degrees", 1.0),
-                              (r"$|a|$", absa, "abs_t", "abs_m", "", 1.0)], Path(out) / "bland_altman")
+    S = shared_pairs(A)
+    colour = artery_colours()  # 2026-12-10 (user: "a couple more colours"): angle green as angle_steps_figure.py,
+    # |a| blue, each artery in its colour of the Methods figures, in place of every dot purple
+    return [("Angle", P, "theta_tracer", "theta_medis", "degrees", 1.0, GREEN),
+            (r"$|a|$", absa, "abs_t", "abs_m", "", 1.0, BLUE)] + \
+        [(f"Curvature, {NAME[a]}", S[S["artery"] == a].drop(columns="artery") if len(S) else S, "T_shared_tracer",
+          "T_shared_medis", "degrees/mm", DEG_PER_MM, colour[a]) for a in ARTERIES]
+
+
+def plots(A, P, out):
+    """bland_altman.pdf/png (Results fig:results-medis-ba): one dot per pair, no ids (ba_panels -> draw_bland_altman)."""
+    return draw_bland_altman(ba_panels(A, P), Path(out) / "bland_altman")
 
 
 def draw_bland_altman(panels, stem):
-    """One figure, the panels side by side (ba_panel): until 2026-12-10 one 4.8 in PNG per feature, the angle in dark
-    pink and |a| in dark yellow; since then (user: one clean style, purple for one colour) one 6.3 in PDF, the angle
-    and |a| in purple, curvature by artery with the artery key below."""
+    """One figure: until 2026-12-10 one 4.8 in PNG per feature; then (user: one clean style, purple for one colour)
+    one 6.3 in PDF; later that day (user: "fix all of them") two rows, the first two panels (angle and |a|) on top and
+    the rest (curvature per artery) underneath, every dot purple; since 2026-12-10 one colour per panel (ba_panels)."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(1, len(panels), figsize=(helpers.FIG_W, 2.5), squeeze=False)
-    for ax, panel in zip(axes[0], panels):
+    top, bottom = panels[:2], panels[2:]
+    if not bottom:
+        fig, axes = plt.subplots(1, len(top), figsize=(helpers.FIG_W, 2.5), squeeze=False)
+        axes = list(axes[0])
+    else:
+        n = len(bottom)
+        fig = plt.figure(figsize=(helpers.FIG_W, 4.9))
+        gs = fig.add_gridspec(2, 2 * n)
+        w = 2 * n // len(top)
+        axes = [fig.add_subplot(gs[0, i * w:(i + 1) * w]) for i in range(len(top))] + \
+            [fig.add_subplot(gs[1, 2 * i:2 * i + 2]) for i in range(n)]
+    for ax, panel in zip(axes, panels):
         ba_panel(ax, *panel)
-    h, l = axes[0, 0].get_legend_handles_labels()
-    if h:
-        fig.legend(h, l, loc="lower center", ncol=len(h), frameon=False, fontsize=7.5, markerscale=1.6,
-                   bbox_to_anchor=(0.2, 0.0), handletextpad=0.1, columnspacing=1.0)  # under the curvature panel
-    fig.tight_layout(rect=(0, 0.05 if h else 0, 1, 1), w_pad=1.0)
+    if len(bottom) > 1:  # one y scale for the arteries, so their limits of agreement compare at a glance
+        lo = min(ax.get_ylim()[0] for ax in axes[len(top):])
+        hi = max(ax.get_ylim()[1] for ax in axes[len(top):])
+        for ax in axes[len(top):]:
+            ax.set_ylim(lo, hi)
+    fig.tight_layout(w_pad=1.0, h_pad=1.2)
     return helpers.save(fig, stem)
 
 
@@ -1554,7 +1584,10 @@ GROUP_LABEL_HYPERTENSION = {"normotensive": "Normotensive", "hypertension": "Lon
 TITLE = {"LAD": "LAD", "CX": "LCx", "RCA": "RCA", "avg": "LAD, LCx and RCA combined"}
 
 
-COLOR_HYPERTENSION = dict(zip(GROUPS_HYPERTENSION, (helpers.TWO, helpers.ONE)))  # pink, purple (2026-12-10, user: no faint yellow dots)
+# shades of the thesis purple, light to dark (2026-12-10, user: no faint yellow dots; later that day "fix all of them":
+# pink only for a second series in the Results)
+# 2026-12-10 (user: "a couple more colours"): blue and magenta in place of the two purples
+COLOR_HYPERTENSION = dict(zip(GROUPS_HYPERTENSION, (GREEN, BLUE)))  # the fourth and fifth thesis colours (2026-12-10)
 
 
 HTN_SYS, HTN_DIA = 140, 90
@@ -1749,6 +1782,11 @@ def thesis_rc_hypertension():
                          "text.color": INK, "pdf.fonttype": 42})
 
 
+def dot_alpha(n):
+    """Lighter dots in a large group, so they do not merge into one block (2026-12-10, user: clearer figures)."""
+    return 0.7 if n <= 500 else 0.5
+
+
 def panel_hypertension(ax, R, col):
     """One panel: BL curvature by group, the median and IQR beside each group, the one-sided p of the adjusted OR."""
     d = R[R[col].notna()]
@@ -1756,14 +1794,14 @@ def panel_hypertension(ax, R, col):
     for i, g in enumerate(GROUPS_HYPERTENSION):
         dg = d[d["group"] == g]
         x = i + rng.uniform(-0.18, 0.18, len(dg))
-        ax.scatter(x, dg[col], s=6, alpha=0.6, color=COLOR_HYPERTENSION[g], linewidths=0)
+        ax.scatter(x, dg[col], s=6, alpha=dot_alpha(len(dg)), color=COLOR_HYPERTENSION[g], linewidths=0)
         if len(dg) >= 2:
             q1, med, q3 = np.percentile(dg[col], [25, 50, 75])
             ax.errorbar(i + 0.32, med, yerr=[[med - q1], [q3 - med]], fmt="o", color=INK, ms=4, capsize=2, lw=1.0)
     short = {"normotensive": "Normotensive", "hypertension": "Hypertension"}  # narrow panels; the caption says long-standing
     ax.set_xticks(range(len(GROUPS_HYPERTENSION)), [f"{short[g]}\n($n$ = {int((d['group'] == g).sum())})" for g in GROUPS_HYPERTENSION])
     ax.set_xlim(-0.6, len(GROUPS_HYPERTENSION) - 0.4)
-    ax.set_ylabel("Mean curvature ($z$-score)" if col == "avg" else "Mean curvature (mm$^{-1}$)", fontsize=8,
+    ax.set_ylabel("Mean curvature (SD units)" if col == "avg" else "Mean curvature (mm$^{-1}$)", fontsize=8,
                   color=INK2)
     # 2026-12-10 (user: results figures restyled): no title or grid; the artery is named only in the per-artery figure
     o = adjusted_or(d, col)
@@ -1918,7 +1956,10 @@ ORDER = ("right", "co-dominant", "left")
 GROUP_LABEL_DOMINANCE = {"right": "Right-dominant", "co-dominant": "Co-dominant", "left": "Left-dominant"}
 
 
-COLOR_DOMINANCE = dict(zip(ORDER, (helpers.darken(SERIES[0], 0.15), SERIES[1], SERIES[2])))  # yellow darkened for dots
+# right-dominant in the RCA colour, left-dominant in the LCx colour (artery_colours), co-dominant light blue
+# (2026-12-10, user: "a couple more colours"; were three shades of purple)
+# yellow, pink and purple of the thesis, darkened as for the arteries (2026-12-10, user: "use thesis color")
+COLOR_DOMINANCE = dict(zip(ORDER, (artery_colours()["RCA"], artery_colours()["CX"], artery_colours()["LAD"])))
 
 
 COLS = (("asym", "a = ln(D_LCx / D_LAD)", ""), ("abs", "abs(a)", ""), ("D_LAD", "D_LAD", "mm"), ("D_CX", "D_LCx", "mm"))
@@ -2095,7 +2136,7 @@ def plot_dominance(R, stem, boot=2000):
         x = i + rng.uniform(-0.18, 0.18, len(d))
         for m, hollow in ((f, False), (~f, True)):
             if m.any():
-                ax.scatter(x[m.to_numpy()], d.loc[m, "asym"], s=6, alpha=0.6, linewidths=0.6,
+                ax.scatter(x[m.to_numpy()], d.loc[m, "asym"], s=6, alpha=dot_alpha(len(d)), linewidths=0.6,
                            facecolors="none" if hollow else COLOR_DOMINANCE[g], edgecolors=COLOR_DOMINANCE[g])
         if len(d) >= 2:
             q1, med, q3 = np.percentile(d["asym"].to_numpy(float), [25, 50, 75])

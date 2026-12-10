@@ -2249,8 +2249,9 @@ DOC_EXTREMES = """Each component of the curvature profile model shown by two par
 and the one closest to -2 SD: a 3D view of each one's LAD with its curve of the segment underneath (server only: the
 figure shows single participants).
 
-    python CGPS_data/thesis_final/s05_curvature_profile.py extremes [--rows DIR] [--profiles DIR] [--segment all]
-                                                         [--component all] [--sd 2] [--options 1] [--out DIR]
+    python CGPS_data/thesis_final/s05_curvature_profile.py extremes [--rows DIR] [--profiles DIR] [--segment all|plad mlad ...]
+                                                         [--component all] [--sd 2] [--options 1]
+                                                         [--views lao40] [--out DIR]
     python CGPS_data/thesis_final/s05_curvature_profile.py extremes --check   # made-up arteries, needs no data
 
 Moved here from figures_exploratory.py (extremes) on 2026-12-07 (user: show with two arteries what each component
@@ -2270,6 +2271,9 @@ Participants: per segment and component the score closest to +--sd and the one c
 option r with the r-th closest to +SD and to -SD (choose_options), files _opt<r>; the thesis figure is then the
 chosen option (choose by how clear the view is, not by how well the curve matches the mode: that is the check). The ids and
 scores are printed to the terminal only; the figure and file names hold no id.
+--views (2026-12-10, user: "different shots of the same, so I can choose what view best to see that segment in"): one
+figure per camera view in VIEWS (or all), files _<view> after _opt<r>; the participants and curves are the same in
+every view. The default lao40 is the view of Figure 1.1; the thesis caption names the view chosen.
 
 Each view: the renderer and view of Figure 1.1 (intro_question_figures.render and TREE, 40 degrees left anterior
 oblique, head up), zoomed on the segment plus MARGIN mm (render_mpl, frame segment); the CoronaryExplorer lumen
@@ -2299,6 +2303,37 @@ WINDOW = (1400, 1400)
 
 
 MARGIN = 8.0
+
+
+LAO_DEG = 40.0
+
+
+def angled(lao, cranial=0.0):
+    """(forward, up) in LPS mm of a C-arm view: lao degrees left anterior oblique (negative: right anterior oblique),
+    cranial degrees towards the head (negative: caudal), head up; lao 0, cranial 0 looks from the front."""
+    a, c = np.radians(lao), np.radians(cranial)
+    return np.array([-np.sin(a) * np.cos(c), np.cos(a) * np.cos(c), -np.sin(c)]), np.array([0.0, 0.0, 1.0])
+
+
+VIEWS = {  # name: (forward, up), or "plane" for the plane of the shown segment
+    "lao40": angled(LAO_DEG),             # Figure 1.1 (intro_question_figures.TREE)
+    "lao40_cranial25": angled(LAO_DEG, 25),
+    "ap_cranial30": angled(0, 30),
+    "rao30": angled(-30),
+    "rao30_cranial25": angled(-30, 25),
+    "lateral": angled(90),
+    "plane": "plane",                     # along the normal of the plane the segment lies in, seen from the front
+}
+
+
+def view_basis(name, Y):
+    """(forward, up) of view name for the centerline points Y of the shown segment."""
+    if VIEWS[name] != "plane":
+        return VIEWS[name]
+    _, _, W = np.linalg.svd(Y - Y.mean(axis=0), full_matrices=False)
+    f = W[2] if W[2][1] >= 0 else -W[2]  # viewer on the anterior side
+    up = np.array([0.0, 0.0, 1.0]) if abs(f[2]) < 0.9 else np.array([0.0, -1.0, 0.0])
+    return f, up
 
 
 def choose(z, pick="sd", sd=2.0):
@@ -2398,12 +2433,12 @@ def scan_like(geo):
     return SimpleNamespace(tree=geo["tree"], V=V, F=F, normal=n * np.where(out < 0, -1.0, 1.0)[:, None], centroid=c)
 
 
-def render_mpl(geo, out, part=None, kappa=None, cmap=None, norm=None, frame="segment", zoom=0):
+def render_mpl(geo, out, part=None, kappa=None, cmap=None, norm=None, frame="segment", zoom=0, view="lao40"):
     """The view of Figure 1.1 (fig:intro-design): the renderer of intro_question_figures (faces towards the viewer,
     key light from the upper left with a specular highlight, painted back to front, the centerline over its own
     lumen) and its view TREE, 40 degrees left anterior oblique with the head up. frame 'segment': segment zoom
     (0, 1, 2) of the chosen artery plus MARGIN mm fills the view, the rest of the tree around it as context;
-    'artery': the whole chosen artery; 'tree': the whole tree."""
+    'artery': the whole chosen artery; 'tree': the whole tree. view: a name of VIEWS (default the view of Figure 1.1)."""
     import matplotlib.pyplot as plt
 
     sys.path.insert(0, str(INTRO))
@@ -2411,7 +2446,7 @@ def render_mpl(geo, out, part=None, kappa=None, cmap=None, norm=None, frame="seg
 
     sc = scan_like(geo)
     vcol = vertex_colours(sc.V, geo["Y"], geo["s"], geo["pm"], geo["md"], geo["others"], part, kappa, cmap, norm)
-    B = iq.basis(*iq.TREE)
+    B = iq.basis(*view_basis(view, geo["Y"][segment_of(geo["s"], geo["pm"], geo["md"]) == zoom]))
     fig = plt.figure(figsize=(WINDOW[0] / 200, WINDOW[1] / 200), dpi=200)
     ax = fig.add_axes((0, 0, 1, 1))
     iq.render(ax, sc, vcol, B, lw=0.4)
@@ -2566,11 +2601,12 @@ def extremes_report(readings):
     return "\n".join(L)
 
 
-def extremes_figures(X, ids, seg, comps, geo_of, folder, sd=2.0, options=1, readings=None):
+def extremes_figures(X, ids, seg, comps, geo_of, folder, sd=2.0, options=1, readings=None, views=("lao40",)):
     """The figures of one segment (plad, mlad, dlad): FPCA of its grid rows X (helpers.fpca, K = helpers.K); for each
     component in comps (0-based) the participants whose scores are closest to +sd and -sd. With options > 1, one
     figure per option r (suffix _opt<r>) with the r-th closest to +sd and to -sd, to choose from. readings (a list):
-    the extremes_reading of each participant of option 1 is appended to it."""
+    the extremes_reading of each participant of option 1 is appended to it. views: names of VIEWS, one figure each
+    (suffix _<view> when more than one)."""
     part = PARTS_EXTREMES[SEG_EXTREMES[seg]]
     mu, V, lam, fve, Z = helpers.fpca(X, helpers.K)
     Path(folder).mkdir(parents=True, exist_ok=True)
@@ -2579,12 +2615,14 @@ def extremes_figures(X, ids, seg, comps, geo_of, folder, sd=2.0, options=1, read
     for comp, opt, (hi, lo) in pairs:
         print(f"{seg}, component {comp + 1} (FVE {100 * fve[comp]:.1f}%), option {opt}: +{sd:g} SD id {ids[hi]} "
               f"({Z[hi, comp]:+.2f}), -{sd:g} SD id {ids[lo]} ({Z[lo, comp]:+.2f})")
-        stem = f"profile_extremes_LAD_{SEG_EXTREMES[seg]}_pc{comp + 1}" + (f"_opt{opt}" if options > 1 else "")
-        views = [render_mpl(geo_of(ids[r]), Path(folder) / f"{stem}_{n}.png", frame="segment", zoom=part)
-                 for r, n in ((hi, "high"), (lo, "low"))]
+        base = f"profile_extremes_LAD_{SEG_EXTREMES[seg]}_pc{comp + 1}" + (f"_opt{opt}" if options > 1 else "")
         labels = [f"Component {comp + 1} score ${Z[r, comp]:+.1f}$ SD" for r in (hi, lo)]
-        files += figure(views, [X[hi], X[lo]], [Z[hi, comp], Z[lo, comp]], (mu, V, lam), comp, labels, part, "LAD",
-                        folder, stem, avg=float(X.mean()))
+        for view in views:
+            stem = base + (f"_{view}" if len(views) > 1 else "")
+            shots = [render_mpl(geo_of(ids[r]), Path(folder) / f"{stem}_{n}.png", frame="segment", zoom=part,
+                                view=view) for r, n in ((hi, "high"), (lo, "low"))]
+            files += figure(shots, [X[hi], X[lo]], [Z[hi, comp], Z[lo, comp]], (mu, V, lam), comp, labels, part,
+                            "LAD", folder, stem, avg=float(X.mean()))
         if readings is not None and opt == 1:
             readings += [{"seg": seg, "comp": comp, "fve": fve[comp], "side": f"{'+' if r == hi else '-'}{sd:g} SD",
                           "cohort": float(X.mean()), **extremes_reading(X[r], Z[r, comp], mu, V, comp)} for r in (hi, lo)]
@@ -2631,6 +2669,12 @@ def check_extremes():
     assert choose_options(z, 2.0, 3) == [(0, 1), (2, 3), (4, 5)] and choose_options(z, 2.0, 1)[0] == choose(z)
     opts = extremes_figures(X, list(g["id"]), seg, (0,), lambda pid: made[pid][0], out, options=3)
     assert {f.stem for f in opts} == {f"profile_extremes_LAD_distal_pc1_opt{r}" for r in (1, 2, 3)}, opts
+    shots = extremes_figures(X, list(g["id"]), seg, (0,), lambda pid: made[pid][0], out, options=2, views=tuple(VIEWS))
+    assert {f.stem for f in shots} == {f"profile_extremes_LAD_distal_pc1_opt{r}_{v}" for r in (1, 2) for v in VIEWS}
+    f, up = view_basis("lao40", Y)
+    assert np.allclose(f, [-np.sin(np.radians(40)), np.cos(np.radians(40)), 0]), "lao40 is the view of Figure 1.1"
+    f, _ = view_basis("plane", Yc)
+    assert abs(f[0]) > 0.99 and f[1] >= 0, "plane: along the normal of the segment's plane"
     assert len(files) == len(SEG_EXTREMES) * 2 * helpers.K and all(f.stat().st_size > 0 for f in files)
     assert {f.stem for f in files} >= {"profile_extremes_LAD_proximal_pc1", "profile_extremes_LAD_mid_pc3",
                                        "profile_extremes_LAD_distal_pc3"}
@@ -2642,11 +2686,13 @@ def main_extremes():
     ap.add_argument("--check", action="store_true", help="made-up arteries, no data")
     ap.add_argument("--rows", default=None, help="folder of the saved feature rows (s04_statistical_model.py cohort --rows)")
     ap.add_argument("--profiles", default=None, help="folder of profile_grids.csv (s05 profiles)")
-    ap.add_argument("--segment", default="all", choices=("all",) + tuple(SEG_EXTREMES))
+    ap.add_argument("--segment", nargs="+", default=["all"], choices=("all",) + tuple(SEG_EXTREMES))
     ap.add_argument("--component", default="all", choices=("all",) + tuple(str(k + 1) for k in range(helpers.K)))
     ap.add_argument("--sd", type=float, default=2.0, help="the scores closest to +SD and -SD")
     ap.add_argument("--options", type=int, default=1, help="figures per component to choose from: the r-th closest "
                     "to +SD and -SD, r = 1..N (files _opt<r>)")
+    ap.add_argument("--views", nargs="+", default=["lao40"], choices=("all",) + tuple(VIEWS),
+                    help="camera views, one figure each (files _<view>); all: every view")
     ap.add_argument("--out", default=None, help="folder of the figures (default <OUT_DIR>/profile_extremes)")
     args = ap.parse_args()
     if args.check:
@@ -2670,9 +2716,10 @@ def main_extremes():
 
     comps = range(helpers.K) if args.component == "all" else (int(args.component) - 1,)
     files, readings = [], []
-    for seg in (SEG_EXTREMES if args.segment == "all" else (args.segment,)):
+    for seg in (SEG_EXTREMES if "all" in args.segment else args.segment):
         R, X = profile_rows(curv, G, seg)
-        files += extremes_figures(X, list(R["id"]), seg, comps, geo_of, folder, args.sd, args.options, readings)
+        files += extremes_figures(X, list(R["id"]), seg, comps, geo_of, folder, args.sd, args.options, readings,
+                                  tuple(VIEWS) if "all" in args.views else tuple(args.views))
     md = (Path(args.out).parent if args.out else Path(__file__).resolve().parent / "results") / "profile_extremes.md"
     md.write_text(extremes_report(readings), encoding="utf-8")
     print("written:", ", ".join(str(f) for f in files), md)

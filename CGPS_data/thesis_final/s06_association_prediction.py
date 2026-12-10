@@ -61,7 +61,7 @@ coefficient (the exposure). Logit link in both models.
     extended  + angle (centred, per SD) + |a| / SD(|a|) (not centred, zero = equal diameters)  10    LR test q = 2
   Removed 2026-12-10 (user: "remove the bifurcation [interaction] model entirely"; run_all.sh "only computes what is
   needed for the thesis"; in git history): the bifurcation interaction model (angle x signed a; bif_design keeps
-  'signed' for bifurcation_questions.py), the LM length model and the bifurcation GLMM (LM + D1).
+  'signed' for bifurcation_questions.py).
   Curvature model (GLMM, nine segment rows per participant, person random intercept b ~ N(0, s^2))
     base      9 segment intercepts + 6 risk factors + log follow-up                          16 coefficients
     extended  + curvature T (centred and divided by its SD within each segment)              17    LR test q = 1
@@ -91,7 +91,8 @@ one logistic GLM each for the pLAD and the mLAD (PROFILE_SEGS), on the curvature
   beta(t) = sum_k psi_k phi_k(t) / sqrt(lambda_k) on the grid, scaled so that sum_j (x - mu)(t_j) beta(t_j) dt equals
   the score terms (dt = 1/50); its SE from the covariance of the psi_k with the eigenfunctions held fixed, and a band
   beta +- sqrt(chi2_{K,0.95}) SE that holds at all t together (app:fpca-model). Figures (2026-12-10, user: results figures
-  restyled): profile_beta.pdf, beta(t) of the segments side by side (Results), and profile_modes.pdf (Appendix); before: per segment the K
+  restyled): profile_beta.pdf, beta(t) of the segments side by side (Results), and profile_modes.pdf (Results, as the modes figure of
+  the Technical Background); before: per segment the K
   modes mu(t) +- 2 sqrt(lambda_k) phi_k(t) and beta(t) with its band. Stability of each component
   (helpers.fpca_stability, app:fpca-model): FPCA repeated on 200 bootstrap samples of the curves, median over the
   samples of the largest |cos| between the component and the first 2K components of the sample; stable when >= 0.9.
@@ -500,18 +501,25 @@ def profile_report(prof):
 
 
 def profile_plot_rows(prof):
-    """{segment label: tidy dict} of the fitted profile models, the input of draw_beta and draw_modes."""
-    return {helpers.SEG_LABEL[seg]: {k: r[k] for k in ("mu", "V", "lam", "fve", "beta", "band")}
+    """{segment label: tidy dict} of the fitted profile models, the input of draw_beta, draw_modes and
+    draw_components."""
+    return {helpers.SEG_LABEL[seg]: {k: r[k] for k in ("mu", "V", "lam", "fve", "beta", "band", "psi", "se", "wald_p",
+                                                        "test")}
             for seg, r in prof.items() if "test" in r}
 
 
 def plot_profiles(prof, folder, suffix=""):
-    """profile_beta<suffix> (Results fig:results-beta) and profile_modes<suffix> (Appendix app:fpca-model)."""
+    """profile_beta<suffix> (Results fig:results-beta), profile_components<suffix> (Results
+    fig:results-fpca-components) and profile_modes<suffix> (the modes, kept to choose from)."""
     rows = profile_plot_rows(prof)
     if not rows:
         return []
     return draw_beta(rows, Path(folder) / f"profile_beta{suffix}") + \
+        draw_components(rows, Path(folder) / f"profile_components{suffix}") + \
         draw_modes(rows, Path(folder) / f"profile_modes{suffix}")
+
+
+T_LABEL = "Position $t$, proximal (0) to distal (1)"  # which end is which (2026-12-10, user: clearer figures)
 
 
 def draw_beta(rows, stem):
@@ -527,36 +535,126 @@ def draw_beta(rows, stem):
         ax.plot(t, r["beta"], color=helpers.ONE, lw=1.2)
         ax.axhline(0, color=helpers.INK2, lw=0.7)
         ax.text(0.03, 0.97, lab, transform=ax.transAxes, ha="left", va="top", fontsize=8.5, color=helpers.INK)
-        ax.set_xlabel("Position $t$ along the segment", fontsize=8.5, color=helpers.INK2)
+        ax.set_xlabel(T_LABEL, fontsize=8.5, color=helpers.INK2)
         ax.set_xlim(0, 1)
         helpers.style(ax)
-    axes[0, 0].set_ylabel(r"$\beta(t)$", fontsize=9, color=helpers.INK2)
+    axes[0, 0].set_ylabel(r"$\beta(t)$ (log odds scale)", fontsize=8.5, color=helpers.INK2)
     return helpers.save(fig, stem)
 
 
 def draw_modes(rows, stem):
-    """The K modes mu(t) +- 2 sqrt(lambda_k) phi_k(t) of each segment (rows) and component (columns), component k in
-    its role colour (SERIES[k], darkened as s05 extremes draws it); + solid, - dashed, mu(t) grey. rows: {segment
-    label: {"mu", "V", "lam", "fve"}}."""
+    """The K modes mu(t) +- 2 sqrt(lambda_k) phi_k(t) of each segment (rows) and component (columns), Results
+    fig:results-fpca-modes (2026-12-10, user: the modes in Results as in the Technical Background, then "optimise for
+    easy understanding ... so it matches the rest of the result section"). One y-scale for every panel, so the width of
+    each band shows how much the curves vary along its component; the band between the modes tinted, mu(t) a thin grey
+    reference line, + solid, - dashed, explained once in a key under the figure. Colours: each component in its colour
+    of draw_components (component_colours), in both rows (2026-12-10, user; until then shades of purple in the first
+    row and of pink in the second, which gave the same component two colours across the two figures). Inside each panel, top left as in draw_beta, the
+    share of the variation and, when the row holds "psi", "se" and "wald_p", the score's OR per SD with its Wald 95% CI
+    and Wald p (user: "add the odds ratio, the CI and the p value in the plots of each component").
+    rows: {segment label: {"mu", "V", "lam", "fve"[, "psi", "se", "wald_p"]}}."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    from matplotlib.ticker import MultipleLocator
     k = max(len(r["lam"]) for r in rows.values())
-    fig, axes = plt.subplots(len(rows), k, figsize=(helpers.FIG_W, 1.7 * len(rows) + 0.4), sharex=True, sharey="row",
+    fig, axes = plt.subplots(len(rows), k, figsize=(helpers.FIG_W, 1.8 * len(rows) + 0.6), sharex=True, sharey=True,
                              constrained_layout=True, squeeze=False)
+    dash = (0, (3, 2.5))
+    lo = min((r["mu"] - 2 * np.sqrt(r["lam"][j]) * np.abs(r["V"][j])).min() for r in rows.values()
+             for j in range(len(r["lam"])))
+    hi = max((r["mu"] + 2 * np.sqrt(r["lam"][j]) * np.abs(r["V"][j])).max() for r in rows.values()
+             for j in range(len(r["lam"])))
     for i, (lab, r) in enumerate(rows.items()):
         t = np.linspace(0, 1, len(r["mu"]))
         for j in range(len(r["lam"])):
-            ax, c = axes[i, j], helpers.darken(helpers.SERIES[j % 3], 0.15)
+            ax = axes[i, j]
+            c = component_colours()[j % 3]
             d = 2 * np.sqrt(r["lam"][j]) * r["V"][j]
-            ax.plot(t, r["mu"], color=helpers.MUTED, lw=0.9)
-            ax.plot(t, r["mu"] + d, color=c, lw=1.1, label=r"$+2\sqrt{\lambda_k}$")
-            ax.plot(t, r["mu"] - d, color=c, lw=1.1, ls="--", label=r"$-2\sqrt{\lambda_k}$")
-            ax.set_title(f"Component {j + 1} ({100 * r['fve'][j]:.0f}%)", loc="left", fontsize=8, color=helpers.INK,
-                         pad=3)
+            ax.fill_between(t, r["mu"] - d, r["mu"] + d, color=helpers.tint(c, 0.75), lw=0, zorder=1)
+            ax.plot(t, r["mu"], color=helpers.INK2, lw=0.9, zorder=3)
+            ax.plot(t, r["mu"] + d, color=c, lw=1.3, zorder=2)
+            ax.plot(t, r["mu"] - d, color=c, lw=1.3, ls=dash, zorder=2)
+            ax.text(0.03, 0.97, f"Component {j + 1}, {100 * r['fve'][j]:.0f}%", transform=ax.transAxes, ha="left",
+                    va="top", fontsize=8.5, color=helpers.INK)
+            if "psi" in r:
+                b, se, pv = r["psi"][j], r["se"][j], r["wald_p"][j]
+                ptxt = "$p < 0.001$" if pv < 0.001 else f"$p = {pv:.2f}$" if pv >= 0.01 else f"$p = {pv:.3f}$"
+                ax.text(0.03, 0.83, f"OR {np.exp(b):.2f} ({np.exp(b - 1.96 * se):.2f} to "
+                        f"{np.exp(b + 1.96 * se):.2f}), " + ptxt, transform=ax.transAxes, ha="left", va="top",
+                        fontsize=7.5, color=helpers.INK2)
+            ax.set_xlim(0, 1)
+            ax.xaxis.set_major_locator(MultipleLocator(0.5))
             helpers.style(ax)
-            if i == len(rows) - 1:
-                ax.set_xlabel("$t$", fontsize=8.5, color=helpers.INK2)
         axes[i, 0].set_ylabel(f"{lab}\n" + r"shifted curvature ($^\circ$/mm)", fontsize=8, color=helpers.INK2)
+    axes[0, 0].set_ylim(lo - 0.05 * (hi - lo), hi + 0.45 * (hi - lo))  # room for the text at the top
+    axes[0, 0].set_yticks([v for v in axes[0, 0].get_yticks() if lo <= v <= hi])  # no ticks in the text room
+    axes[-1, k // 2].set_xlabel(T_LABEL, fontsize=8.5, color=helpers.INK2)
+    key = [Line2D([], [], color=helpers.INK2, lw=0.9), Line2D([], [], color=helpers.INK, lw=1.3),
+           Line2D([], [], color=helpers.INK, lw=1.3, ls=dash)]
+    fig.legend(key, [r"mean $\mu(t)$", "score $+2$ SD", "score $-2$ SD"], loc="outside lower center", ncol=3,
+               frameon=False, fontsize=8, handlelength=2.4)
+    return helpers.save(fig, stem)
+
+
+def component_colours():
+    """Yellow, pink and purple of the thesis, deepened so the three components are told apart at a glance (2026-12-10,
+    user: "make the differences in colors a bit stronger")."""
+    return (helpers.darken(helpers.SERIES[0], 0.12), "#d63a86", helpers.darken(helpers.SERIES[2], 0.3))
+
+
+def draw_components(rows, stem):
+    """One row per segment (2026-12-10, user: as the older baseline_fpca_scores figure, components on the left on top
+    of each other and the OR per SD and p on the right on top of each other): left, the K eigenfunctions phi_k(t)
+    overlaid, each in its own colour (component_colours); right, the OR per SD of each score with its Wald 95% CI in
+    the colour of its component, under each component its name and share of the variation (in its colour, the key of
+    the left panel) and the OR, CI and Wald p, and the LR test of the K scores (q = K) above the panel when the row
+    holds "test". Later on 2026-12-10 (user: "fix all of them"): the legend of the left panel moved to the coloured
+    labels on the right, which no longer run together.
+    rows: {segment label: {"V", "fve", "psi", "se", "wald_p"[, "test"]}}."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    cols = component_colours()
+    fig, axes = plt.subplots(len(rows), 2, figsize=(helpers.FIG_W, 2.85 * len(rows) + 0.2), squeeze=False,
+                             width_ratios=(1.2, 1), constrained_layout=True)
+    lo = min(np.exp(r["psi"] - 1.96 * r["se"]).min() for r in rows.values())
+    hi = max(np.exp(r["psi"] + 1.96 * r["se"]).max() for r in rows.values())
+    for i, (lab, r) in enumerate(rows.items()):
+        ax = axes[i, 0]
+        t = np.linspace(0, 1, r["V"].shape[1])
+        ax.axhline(0, color=helpers.INK2, lw=0.5, ls=":")
+        for j in range(len(r["fve"])):
+            ax.plot(t, r["V"][j], color=cols[j % 3], lw=1.6)
+        ax.set_xlim(0, 1)
+        ax.set_ylabel(r"Eigenfunction $\phi_k(t)$", fontsize=8.5, color=helpers.INK2)
+        ax.set_title(lab, fontsize=9, color=helpers.INK, loc="left")
+        helpers.style(ax)
+        ax = axes[i, 1]
+        x = np.arange(len(r["psi"]))
+        for j in x:
+            b, se = r["psi"][j], r["se"][j]
+            ax.errorbar([j], [np.exp(b)], yerr=[[np.exp(b) - np.exp(b - 1.96 * se)], [np.exp(b + 1.96 * se) - np.exp(b)]],
+                        fmt="o", ms=5, lw=1.6, capsize=0, color=cols[j % 3])
+        ax.set_xlim(-0.55, len(x) - 0.45)
+        ax.set_ylim(min(lo, 0.8) / 1.15, max(hi, 1.25) * 1.15)
+        helpers.or_axis(ax, "y")
+        ax.set_xticks(x, [""] * len(x))
+        ax.tick_params(axis="x", length=0)
+        for j in x:
+            b, se = r["psi"][j], r["se"][j]
+            ax.annotate(f"Component {j + 1}\n{100 * r['fve'][j]:.0f}%", (j, 0), xycoords=("data", "axes fraction"),
+                        xytext=(0, -4), textcoords="offset points", ha="center", va="top", fontsize=7,
+                        color=helpers.darken(cols[j % 3], 0.15), linespacing=1.1)
+            ax.annotate(f"OR {np.exp(b):.2f}\n({np.exp(b - 1.96 * se):.2f} to {np.exp(b + 1.96 * se):.2f})\n"
+                        f"{p_text(r['wald_p'][j])}", (j, 0), xycoords=("data", "axes fraction"), xytext=(0, -24),
+                        textcoords="offset points", ha="center", va="top", fontsize=6.5, color=helpers.INK2,
+                        linespacing=1.15)
+        ax.set_ylabel("Odds ratio per SD (95% CI)", fontsize=8.5, color=helpers.INK2)
+        if "test" in r:
+            ax.set_title(f"LR test of the {len(x)} scores: {p_text(r['test'][1])}", fontsize=8, color=helpers.INK2,
+                         loc="left")
+        helpers.style(ax)
+    axes[-1, 0].set_xlabel(T_LABEL, fontsize=8.5, color=helpers.INK2)
     return helpers.save(fig, stem)
 
 
@@ -849,43 +947,48 @@ def geometry_ors(out):
     return {k: helpers.or_ci(b, se) for k, (b, se) in geometry_estimates(out).items()}
 
 
-MODEL_LABEL = {"bifurcation": "Bifurcation", "curvature": "Curvature"}
-TERM_LABEL = {"angle (per SD)": "Angle", "|a| (per SD)": "$|a|$", "curvature (per SD)": "Curvature"}
+MODEL_LABEL = {"bifurcation": "Bifurcation model", "curvature": "Curvature model"}
+TERM_LABEL = {"angle (per SD)": "Bifurcation angle", "|a| (per SD)": "LAD/LCx asymmetry $|a|$",
+              "curvature (per SD)": "Curvature"}
 
 
 def forest_rows(outs):
     """Tidy rows of the forest plot from {series label: run_models output}: (rows, heads). rows: (model, term, series,
-    log OR, SE); heads: {model: (note, LR p)} from the first series (the note gives the participants and events)."""
+    log OR, SE); heads: {model: {series: (note, LR p)}}, the note giving the participants or segments and how many
+    developed plaque. The profile models get a heading only, no score rows (2026-12-10, user: the score ORs are in
+    fig:results-fpca-components beside their eigenfunctions). 2026-12-10 (user: clearer figures): model and feature
+    names written out, "with plaque" for "events", the counts and LR p of every series."""
     rows, heads = [], {}
-    for i, (w, out) in enumerate(outs.items()):
+    for w, out in outs.items():
         for (m, term), (b, se) in geometry_estimates(out).items():
-            model = MODEL_LABEL.get(m) or "Profile, " + m[0].lower() + m[1:].replace(" profile", "")
-            label = TERM_LABEL.get(term, term.replace(" (per SD)", "").capitalize())
-            rows.append((model, label, w, b, se))
-            if i or model in heads:
+            model = MODEL_LABEL.get(m) or "Profile model, " + m[0].lower() + m[1:].replace(" profile", "")
+            if m in MODEL_LABEL:
+                label = TERM_LABEL.get(term, term.replace(" (per SD)", "").capitalize())
+                rows.append((model, label, w, b, se))
+            if w in heads.get(model, {}):
                 continue
             counts = out["n"].get("main", out["n"])  # s07 fit_design keeps the counts one level up
             if m == "bifurcation":
                 n, e = counts["bifurcation"]
-                note, test = f"{n:,} participants, {e:,} events", out["tests"].get("main bifurcation")
+                note, test = f"{n:,} participants, {e:,} with plaque", out["tests"].get("main bifurcation")
             elif m == "curvature":
                 n, e = counts["curvature"][1:3]
-                note, test = f"{n:,} segments, {e:,} events", out["tests"].get("main curvature")
+                note, test = f"{n:,} segments, {e:,} with plaque", out["tests"].get("main curvature")
             else:
                 seg = next(s for s in out["profile"] if helpers.SEG_LABEL[s] in m)
                 n, e = out["profile"][seg]["n"]
-                note, test = f"{n:,} participants, {e:,} events", out["tests"].get(f"profile {seg}")
-            heads[model] = (note, test[1] if test else np.nan)
+                note, test = f"{n:,} participants, {e:,} with plaque", out["tests"].get(f"profile {seg}")
+            heads.setdefault(model, {})[w] = (note, test[1] if test else np.nan)
     return rows, heads
 
 
 def plot_forest(outs, folder, name="association_forest"):
-    """Forest plot of the geometry ORs per SD (forest_rows -> draw_forest): the main result (one series, with the
-    text column) or s07 cross (two series)."""
+    """Forest plot of the geometry ORs per SD (forest_rows -> draw_forest): the main result (one series) or s07
+    cross (two series)."""
     rows, heads = forest_rows(outs)
     if not rows:
         return []
-    return draw_forest(rows, heads, Path(folder) / name, text_column=len(outs) == 1)
+    return draw_forest(rows, heads, Path(folder) / name)
 
 
 def p_text(p):
@@ -893,34 +996,61 @@ def p_text(p):
                                           f"$p$ = {p:.2f}")
 
 
-def draw_forest(rows, heads, stem, text_column=True):
-    """ORs per SD with Wald 95% CI, one line per term under a bold model heading (with its participants and events
-    and, with the text column, the LR p of the model); a second series is drawn beside the first in TWO, with a
-    legend. Log OR axis. 2026-12-10 (user): one clean style, purple for one series, numbers beside the plot so the
-    figure replaces tab:results-association; no title (the caption carries it)."""
+OR_RANGE = (0.5, 2.0)  # the least OR axis of every forest plot, so the main and the cross-sectional ones share a scale
+
+
+def draw_forest(rows, heads, stem):
+    """ORs per SD with Wald 95% CI, one line per term under a bold model heading, with the participants or segments
+    and how many developed plaque under it; beside the plot the OR (95% CI) of each row and the LR p of each model.
+    A second series is drawn beside the first in TWO (its numbers too, in its colour), with a legend; each series
+    then has its own count line and LR p. A model in heads with no rows (the profile models) is listed under the
+    axis, one line with its counts and LR p (2026-12-10, user: the empty rows looked "weirdly empty"). Log OR axis, at least OR_RANGE. A term may be a tuple (feature, row label): the feature
+    is then a sub-heading over its rows. heads: {model: {series: (note, LR p)}} (or {model: (note, LR p)} for one
+    series). 2026-12-10 (user): one clean style, purple for one series, numbers beside the plot so the figure replaces
+    tab:results-association; no title (the caption carries it). Later that day (user: "fix all of them"): every series
+    gets its numbers, the models without rows get a line, one OR range."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
     from matplotlib.transforms import blended_transform_factory
     series = list(dict.fromkeys(r[2] for r in rows))
-    colour = dict(zip(series, (helpers.ONE, helpers.TWO, helpers.darken(helpers.SERIES[0], 0.2))))
-    lines, y = [], 0.0  # (y, text, kind): kind head, note or term
-    ypos = {}
+    colour = dict(zip(series, (helpers.ONE, helpers.darken(helpers.TWO, 0.25), helpers.darken(helpers.SERIES[0], 0.2))))
+    heads = {m: (h if isinstance(h, dict) else {series[0]: h}) for m, h in heads.items()}
+    many = len(series) > 1
+    step, gap = (1.0, 0.0) if not many else (1.5, 0.6)  # two series: the rows further apart, the two lines 0.6 apart
+    off = {w: (i - (len(series) - 1) / 2) * gap for i, w in enumerate(series)}
+    lines, y = [], 0.0  # (y, text, kind, series): kind head, note, empty, sub, term, subterm
+    ypos, pval = {}, []
+    extra = [m for m in heads if m not in {r[0] for r in rows}]  # heading only (profile models): under the axis
     for model in dict.fromkeys(r[0] for r in rows):
-        lines.append((y, model, "head"))
+        lines.append((y, model, "head", None))
+        if not many and model in heads and series[0] in heads[model]:
+            pval.append((y, heads[model][series[0]][1], series[0]))
         y += 0.75
-        if text_column and model in heads:  # counts of the first series only, so not with a second series
-            lines.append((y, heads[model][0], "note"))
-            y += 0.85
-        for term in dict.fromkeys(r[1] for r in rows if r[0] == model):
-            lines.append((y, term, "term"))
+        for w in series:
+            if w in heads.get(model, {}):
+                note, p = heads[model][w]
+                lines.append((y, f"{w}: {note}" if many else note, "note", w))
+                if many:
+                    pval.append((y, p, w))
+                y += 0.85
+        sub = None
+        terms = list(dict.fromkeys(r[1] for r in rows if r[0] == model))
+        for term in terms:
+            label, kind = term, "term"
+            if isinstance(term, tuple):  # (feature, row label): the feature as a sub-heading, unless it names the model
+                if term[0] != sub and term[0] != model:
+                    lines.append((y, term[0], "sub", None))
+                    y += 0.85
+                sub, label, kind = term[0], term[1], "term" if term[0] == model else "subterm"
+            y += (step - 1) / 2
+            lines.append((y, label, kind, None))
             ypos[(model, term)] = y
-            y += 1
+            y += 1 + (step - 1) / 2
         y += 0.35
-    height = 0.19 * y + 0.75
+    below = (0.6 if many else 0.42) + (0.22 + 0.2 * sum(len(heads[m]) for m in extra) if extra else 0)  # inches
+    height = 0.19 * y + 0.33 + below
     fig, ax = plt.subplots(figsize=(helpers.FIG_W, height))
-    fig.subplots_adjust(left=0.27, right=0.64 if text_column else 0.97, top=1 - 0.2 / height,
-                        bottom=(0.6 if len(series) > 1 else 0.42) / height)
-    off = {w: (i - (len(series) - 1) / 2) * 0.3 for i, w in enumerate(series)}
+    fig.subplots_adjust(left=0.31, right=0.64, top=1 - 0.2 / height, bottom=below / height)
     for w in series:
         pts = [(ypos[(m, t)] + off[w], b, se) for m, t, w_, b, se in rows if w_ == w and np.isfinite(se)]
         yy, b, se = map(np.array, zip(*pts))
@@ -928,35 +1058,46 @@ def draw_forest(rows, heads, stem, text_column=True):
                     fmt="o", ms=4, lw=1.0, capsize=0, color=colour[w], label=w)
     lo = min(np.exp(b - 1.96 * se) for *_, b, se in rows if np.isfinite(se))
     hi = max(np.exp(b + 1.96 * se) for *_, b, se in rows if np.isfinite(se))
-    ax.set_xlim(min(lo, 0.8) / 1.15, max(hi, 1.25) * 1.15)
+    ax.set_xlim(min(lo * 0.95, OR_RANGE[0]), max(hi * 1.05, OR_RANGE[1]))
     helpers.or_axis(ax, "x")
     ax.set_ylim(y - 0.2, -0.6)
     ax.set_yticks([])
-    ax.spines["left"].set_visible(False)
     helpers.style(ax)
     ax.spines["left"].set_visible(False)
     ax.set_xlabel("Odds ratio per SD (95% CI)", fontsize=8.5, color=helpers.INK2)
     tr = blended_transform_factory(fig.transFigure, ax.transData)
-    for yy, text, kind in lines:
-        ax.text(0.02 if kind == "head" else 0.04, yy, text, transform=tr, ha="left", va="center",
-                fontsize=8 if kind != "note" else 7.5, fontweight="bold" if kind == "head" else "normal",
-                color=helpers.INK if kind != "note" else helpers.INK2)
-    if text_column:
-        ax.text(0.67, -0.6, "Odds ratio (95% CI)", transform=tr, ha="left", va="bottom", fontsize=7.5,
-                color=helpers.INK2)
-        ax.text(0.985, -0.6, "LR test", transform=tr, ha="right", va="bottom", fontsize=7.5, color=helpers.INK2)
-        for m, t, w, b, se in rows:
-            if w == series[0] and np.isfinite(se):
-                ax.text(0.67, ypos[(m, t)], f"{np.exp(b):.2f} ({np.exp(b - 1.96 * se):.2f} to "
-                        f"{np.exp(b + 1.96 * se):.2f})", transform=tr, ha="left", va="center", fontsize=8,
-                        color=helpers.INK)
-        for yy, text, kind in lines:
-            if kind == "head" and text in heads:
-                ax.text(0.985, yy, p_text(heads[text][1]), transform=tr, ha="right", va="center", fontsize=8,
-                        color=helpers.INK)
-    if len(series) > 1:
+    for yy, text, kind, w in lines:
+        ax.text({"head": 0.02, "subterm": 0.06}.get(kind, 0.04), yy, text, transform=tr, ha="left", va="center",
+                fontsize=8 if kind in ("head", "sub", "term", "subterm") else 7.5,
+                fontweight="bold" if kind == "head" else "normal",
+                color=colour[w] if kind == "note" and many else helpers.INK2 if kind in ("note", "empty") else helpers.INK)
+    ax.text(0.67, -0.6, "Odds ratio (95% CI)", transform=tr, ha="left", va="bottom", fontsize=7.5, color=helpers.INK2)
+    ax.text(0.985, -0.6, "LR test", transform=tr, ha="right", va="bottom", fontsize=7.5, color=helpers.INK2)
+    for m, t, w, b, se in rows:
+        if np.isfinite(se):
+            ax.text(0.67, ypos[(m, t)] + off[w], f"{np.exp(b):.2f} ({np.exp(b - 1.96 * se):.2f} to "
+                    f"{np.exp(b + 1.96 * se):.2f})", transform=tr, ha="left", va="center",
+                    fontsize=7.5 if many else 8, color=colour[w] if many else helpers.INK)
+    for yy, p, w in pval:
+        ax.text(0.985, yy, p_text(p), transform=tr, ha="right", va="center", fontsize=7.5 if many else 8,
+                color=colour[w] if many else helpers.INK)
+    if extra:  # one line per model and series under the axis: name, counts, LR p; no plot space for rows it lacks
+        yy = below - (0.6 if many else 0.42) - 0.12
+        fig.add_artist(plt.Line2D([0.02, 0.985], [yy / height] * 2, transform=fig.transFigure, color=helpers.INK2,
+                                  lw=0.4))
+        fig.text(0.67, (yy - 0.03) / height, "Score odds ratios: beside their components", ha="left", va="top",
+                 fontsize=7, color=helpers.INK2, style="italic")
+        for m in extra:
+            for w, (note, p) in heads[m].items():
+                yy -= 0.2
+                c = colour.get(w, helpers.INK) if many else helpers.INK
+                fig.text(0.02, yy / height, m, ha="left", va="center", fontsize=8, fontweight="bold", color=helpers.INK)
+                fig.text(0.31, yy / height, f"{w}: {note}" if many else note, ha="left", va="center", fontsize=7.5,
+                         color=c if many else helpers.INK2)
+                fig.text(0.985, yy / height, p_text(p), ha="right", va="center", fontsize=7.5 if many else 8, color=c)
+    if many:
         fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=len(series), fontsize=7.5,
-                   frameon=False, bbox_to_anchor=(0.62, 0.0))
+                   frameon=False, bbox_to_anchor=(0.475, 0.0))
     return helpers.save(fig, stem)
 
 
@@ -1040,7 +1181,7 @@ def check_models():
                 "## Model checks of the extended main models", "## Added predictive value (cross-validation)",
                 "Wald p per feature"):
         assert sec in text, sec
-    for sec in ("interaction", "LM length", "GLMM (LM"):
+    for sec in ("interaction",):
         assert sec not in text, sec
     with tempfile.TemporaryDirectory() as d:
         assert all(f.stat().st_size > 0 for f in plot_forest({"Longitudinal": out}, d))
@@ -1113,7 +1254,7 @@ def check_profile_models(rng, P, C):
     assert "beta(t): the band" in text and "no curvature in the segment" in text
     import tempfile
     with tempfile.TemporaryDirectory() as d:
-        assert len(plot_profiles(prof, d)) == 4  # profile_beta and profile_modes, pdf and png
+        assert len(plot_profiles(prof, d)) == 6  # profile_beta, profile_components and profile_modes, pdf and png
 
 
 # ---------------------------------------------------------------- main

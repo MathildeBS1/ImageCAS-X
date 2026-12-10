@@ -1336,13 +1336,12 @@ DOC_SEVERITY = """Severity (sec:method-secondary): do the angle, |a| and curvatu
     python CGPS_data/thesis_final/s07_secondary_plaque.py severity --check   # simulated data, needs no data
 
 Written 2026-12-10 (user: "a secondary test ... that looks at severity, does the angle, assymetry and curvature go
-with severity of plaque (the proportional model)"; 4 grades, proportional odds and its LR test). Decided after the
-corrected outcome had been seen (the any-plaque and obstructive runs of s06, and the post hoc ordinal fit of
-bifurcation_questions.py), so it is secondary, not prespecified.
+with severity of plaque (the proportional model)"; 4 grades, proportional odds and its LR test). Secondary analysis
+(user, 2026-12-10: the note that it was decided after the outcome was linked was a mistake from the earlier outcomes).
 
 Switched from proportional odds to partial proportional odds on 2026-12-10 (user: "switch to Partial proportional
-odds for all code"), after the run of 2026-12-10 had shown the LR test of proportional odds for the geometry at
-p = 0.022 (bifurcation, q = 4) and p = 0.039 (curvature, q = 2): a decision made after seeing the results.
+odds for all code"). Not a consequence of the LR test of proportional odds (user, 2026-12-10: the earlier note
+saying so was a mistake from the earlier outcomes).
 
 Rows: those of the main models (s04 cohort rows, helpers.cohort, s06.analysis_rows): the plaque-free cohort, the same
 participants and segment rows. The grade at FU: none (0) < minimal (1) < mild (2) < moderate or worse (3).
@@ -1467,10 +1466,11 @@ def report_severity(res, script=None):
     return "\n".join(L)
 
 
-SEVERITY_TERM = {"angle (per SD)": "Angle", "|a| (per SD)": "$|a|$", "curvature (per SD)": "Curvature"}
+SEVERITY_TERM = {"angle (per SD)": "Bifurcation angle", "|a| (per SD)": "LAD/LCx asymmetry $|a|$",
+                 "curvature (per SD)": "Curvature"}  # as s06 TERM_LABEL (2026-12-10, user: clearer figures)
 
 
-def severity_rows(res):
+def severity_plot_rows(res):
     """Tidy rows of draw_severity from one run_severity result or {design label: result}: (design, term, cut, log OR,
     SE), cut 1-3 for the cut points of the partial proportional odds model and "PO" for the proportional odds OR."""
     designs = res if "curvature" not in res else {"": res}
@@ -1483,49 +1483,126 @@ def severity_rows(res):
     return rows
 
 
+SEVERITY_MODEL = {"Bifurcation angle": "Bifurcation", "LAD/LCx asymmetry $|a|$": "Bifurcation", "Curvature": "Curvature"}
+SEVERITY_UNIT = {"Bifurcation": "participants", "Curvature": "segments"}  # what n under each OR counts
+
+
+def severity_heads(res):
+    """{model: (note, LR p, proportional odds p)} of draw_severity from one run_severity result: the rows of the
+    model, the p of its partial proportional odds LR test of the geometry (q = 6 and q = 3) and the p of the LR test of
+    proportional odds (q = 4 and q = 2; user, 2026-12-10: it tests whether the OR changes with the grade)."""
+    heads = {}
+    for m, r in res.items():
+        if "po" not in r:
+            continue
+        n = r["n"] if m == "bifurcation" else sum(r["counts"])
+        unit = "participants" if m == "bifurcation" else "segments"
+        heads[m.capitalize()] = (f"{n:,} {unit}", r["test geometry"][1], r["test partial"][1])
+    return heads
+
+
+def severity_events(res):
+    """{(design, model): {cut: rows at or above the cut point}} of draw_severity from one run_severity result or
+    {design label: result}; participants in the bifurcation model, segments in the curvature model; counts below
+    MIN_CELL hidden (helpers.count)."""
+    designs = res if "curvature" not in res else {"": res}
+    return {(lab, m.capitalize()): {k: helpers.count(sum(r["counts"][k:])) for k in CUT_LABELS}
+            for lab, r_ in designs.items() for m, r in r_.items() if "po" in r}
+
+
 def plot_severity(res, folder, name="severity"):
-    """ORs per SD at each cut point (partial proportional odds) and the proportional odds OR, one panel per term
-    (severity_rows -> draw_severity). res: one run_severity result, or {design label: result} side by side."""
-    rows = severity_rows(res)
-    return draw_severity(rows, Path(folder) / name) if rows else []
+    """ORs per SD at each cut point (partial proportional odds) in one panel per feature (severity_plot_rows ->
+    draw_severity). res: one run_severity result (with the numbers and the LR p), or {design label: result} side by
+    side. 2026-12-10: severity_rows renamed severity_plot_rows here; the two functions shared a name, so the data
+    runs (main_severity, main_cross) called this one with the arguments of the other."""
+    rows = severity_plot_rows(res)
+    heads = severity_heads(res) if "curvature" in res else None
+    return draw_severity(rows, Path(folder) / name, heads, severity_events(res)) if rows else []
 
 
-def draw_severity(rows, stem):
-    """One panel per geometric feature: the OR per SD (95% CI) at each cut point of the partial proportional odds
-    model, shared log y axis; a second design beside the first in TWO, with a legend. 2026-12-10 (user): one clean
-    style, purple for one series, no titles; the feature names the panel at its top left. The proportional odds OR
-    ("PO" rows) is left out of the figure (user, 2026-12-10: it is the comparison model, kept in the table and the
-    report only)."""
-    helpers.setup_mpl()
+def draw_severity(rows, stem, heads=None, events=None):
+    """One panel per feature, the three cut points of the partial proportional odds model along the x axis and the
+    OR per SD (95% CI) on a log y axis, so a rise or fall with the grade reads left to right (no line joins the points:
+    there is no grade between the cut points; user, 2026-12-10); the OR (95% CI) of each point under its cut point, in
+    the colour of its design. Above the panels of a model one heading over them with its rows and, on the next lines,
+    the p of its LR test of the geometry and of the test of proportional odds, each named (heads, one design only; none
+    without heads, the panel titles name the features). A second design is drawn beside the first in dark pink, with a
+    legend above the panels. 2026-12-10 (user: "it is to show that it rises or falls with the grades"; "keep the style
+    with having the values in the plot"): replaces the forest plot of earlier that day (in git history). The
+    proportional odds OR ("PO" rows) is left out (user, 2026-12-10: the comparison model, in the text and the report
+    only). events ({(design, model): {cut: n}}, severity_events): n at or above each cut point under its OR (user,
+    2026-12-10), since it sets the width of the CI; what n counts (participants or segments) at the top right of each
+    panel. Later on 2026-12-10
+    (user: "fix all of them"): cut points written out ("Mild or worse"), the two p values named, the unit of n, the
+    second design's numbers darker and the legend above."""
     import matplotlib.pyplot as plt
+    from matplotlib.transforms import blended_transform_factory
+    import s06_association_prediction as s06
+    helpers.setup_mpl()
+    heads, events = heads or {}, events or {}
+    rows = [r for r in rows if r[2] != "PO" and np.isfinite(r[4])]
     designs = list(dict.fromkeys(r[0] for r in rows))
     terms = list(dict.fromkeys(r[1] for r in rows))
-    colour = dict(zip(designs, (helpers.ONE, helpers.TWO)))
-    rows = [r for r in rows if r[2] != "PO"]
-    xpos = {1: 0, 2: 1, 3: 2}
-    fig, axes = plt.subplots(1, len(terms), figsize=(helpers.FIG_W, 2.4 + 0.25 * (len(designs) > 1)), sharey=True,
-                             constrained_layout=True, squeeze=False)
-    off = {d: (i - (len(designs) - 1) / 2) * 0.22 for i, d in enumerate(designs)}
-    lo, hi = np.inf, 0
-    for ax, t in zip(axes[0], terms):
-        for d in designs:
-            for k, b, se in ((k, b, se) for d_, t_, k, b, se in rows if d_ == d and t_ == t and np.isfinite(se)):
-                l, u = np.exp(b - 1.96 * se), np.exp(b + 1.96 * se)
-                lo, hi = min(lo, l), max(hi, u)
-                ax.errorbar(xpos[k] + off[d], np.exp(b), yerr=[[np.exp(b) - l], [u - np.exp(b)]], fmt="o", ms=4,
-                            lw=1.0, capsize=0, color=colour[d], label=d if k == 1 else None)
-        ax.set_xticks(list(xpos.values()), ["Minimal", "Mild", "Moderate"], fontsize=7.5)
-        ax.set_xlabel("Cut point (grade or worse)", fontsize=8, color=helpers.INK2)
-        ax.set_xlim(-0.5, 2.5)
-        ax.text(0.03, 0.97, t, transform=ax.transAxes, ha="left", va="top", fontsize=8.5, color=helpers.INK)
+    colour = dict(zip(designs, (helpers.ONE, helpers.darken(helpers.TWO, 0.25))))
+    off = {d: (i - (len(designs) - 1) / 2) * 0.18 for i, d in enumerate(designs)}
+    cuts = sorted(CUT_LABELS)
+    lines = 3 if events else 2  # OR, CI and n under each cut point
+    block = 0.36 if lines == 2 else 0.44  # inches per design
+    table = block * len(designs) + 0.25  # under the axis: the two-line cut point labels, then the values
+    legend = 0.28 if len(designs) > 1 else 0
+    top = (1.0 if heads else 0.4) + legend
+    height = 1.25 + top + table
+    fig, axes = plt.subplots(1, len(terms), figsize=(helpers.FIG_W, height), sharey=True)
+    axes = np.atleast_1d(axes)
+    fig.subplots_adjust(left=0.08, right=0.99, wspace=0.12, top=1 - top / height, bottom=(0.1 + table) / height)
+    for ax, t in zip(axes, terms):
+        tr = blended_transform_factory(ax.transData, ax.transAxes)
+        model = SEVERITY_MODEL.get(t, t)
+        for i, d in enumerate(designs):
+            est = {k: (b, se) for d_, t_, k, b, se in rows if d_ == d and t_ == t}
+            x = np.array([cuts.index(k) for k in cuts if k in est]) + off[d]
+            b, se = map(np.array, zip(*(est[k] for k in cuts if k in est)))
+            ax.errorbar(x, np.exp(b), yerr=[np.exp(b) - np.exp(b - 1.96 * se), np.exp(b + 1.96 * se) - np.exp(b)],
+                        fmt="o", ms=4, lw=1.0, capsize=0, color=colour[d], label=d, zorder=3)
+            n = events.get((d, model), {})
+            for xx, k in zip(x - off[d], (k for k in cuts if k in est)):
+                b_, se_ = est[k]
+                text = f"{np.exp(b_):.2f}\n({np.exp(b_ - 1.96 * se_):.2f} to {np.exp(b_ + 1.96 * se_):.2f})"
+                if k in n:  # "<5" in math mode: cmr10 draws "<" as an inverted exclamation mark
+                    text += f"\n$n$ = {n[k]:,}" if isinstance(n[k], int) else \
+                        "\n$n " + str(n[k]).replace("<", "< ") + "$"
+                ax.annotate(text, (xx, 0), xycoords=tr, xytext=(0, -26 - 72 * block * i),
+                            textcoords="offset points", ha="center", va="top", fontsize=6.5, color=colour[d],
+                            linespacing=1.15)
+        ax.set_title(t, fontsize=8.5, loc="left", pad=4)
+        if events:  # what n counts, once per panel (too wide to repeat under every OR)
+            ax.annotate(f"$n$: {SEVERITY_UNIT.get(model, 'rows')}", (1, 1), xycoords="axes fraction", xytext=(0, 16),
+                        textcoords="offset points", ha="right", va="bottom", fontsize=6.5, color=helpers.INK2)
+        ax.set_xticks(range(len(cuts)))
+        ax.set_xticklabels([CUT_LABELS[k].capitalize().replace(" or", "\nor") for k in cuts], fontsize=7,
+                           linespacing=1.0)
+        ax.set_xlim(-0.5, len(cuts) - 0.5)
         helpers.style(ax)
-    axes[0, 0].set_ylim(min(lo, 0.8) / 1.15, max(hi, 1.25) * 1.3)
-    for ax in axes[0]:
+    lo = min(np.exp(b - 1.96 * se) for *_, b, se in rows)
+    hi = max(np.exp(b + 1.96 * se) for *_, b, se in rows)
+    axes[0].set_ylim(min(lo, 0.8) / 1.1, max(hi, 1.25) * 1.1)
+    for ax in axes:
         helpers.or_axis(ax, "y")
-    axes[0, 0].set_ylabel("Odds ratio per SD (95% CI)", fontsize=8.5, color=helpers.INK2)
+    axes[0].set_ylabel("Odds ratio per SD (95% CI)", fontsize=8, color=helpers.INK2)
+    fig.canvas.draw()
+    for model in [m for m in dict.fromkeys(SEVERITY_MODEL.get(t, t) for t in terms) if m in heads]:  # one heading
+        group = [ax for ax, t in zip(axes, terms) if SEVERITY_MODEL.get(t, t) == model]
+        x0, x1 = group[0].get_position().x0, group[-1].get_position().x1
+        y = group[0].get_position().y1 + 0.36 / height
+        tests = f"LR test of the geometry: {s06.p_text(heads[model][1])}"
+        if len(heads[model]) > 2:
+            tests += f"\ntest of proportional odds: {s06.p_text(heads[model][2])}"
+        fig.text(x0, y + 0.03 / height, f"{model} model, {heads[model][0]}\n{tests}", ha="left", va="bottom",
+                 fontsize=7.5, color=helpers.INK2, linespacing=1.3)
+        fig.add_artist(plt.Line2D([x0, x1], [y, y], transform=fig.transFigure, color=helpers.INK2, lw=0.5))
     if len(designs) > 1:
-        fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="outside lower center", ncol=len(designs),
-                   fontsize=7.5, frameon=False)
+        fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=len(designs), fontsize=7.5,
+                   frameon=False, bbox_to_anchor=(0.53, 1.0))
     return helpers.save(fig, stem)
 
 
@@ -1609,8 +1686,8 @@ most of the literature uses, beside the longitudinal main models.
 
 Written 2026-12-10 (user: "my secondary analysis will be to test cross [sectional] ... the test that the literature
 most do, to see any implications of where the plaque remodelling skew the result"); replaces the refit in the
-plaque-at-baseline cohort. Decided after the corrected outcome had been seen (curvature_questions.py and
-bifurcation_questions.py had fitted cross-sectional settings), so it is secondary, not prespecified.
+plaque-at-baseline cohort. Secondary analysis
+(user, 2026-12-10: the note that it was decided after the outcome was linked was a mistake from the earlier outcomes).
 
 Rows: every BL scan plaque-free or with plaque (minimal or worse) in at least one of the nine segments, with BL tracer
 files and the six risk factors (helpers.groups, rank 1). Features of every such participant (feature_rows: the saved
@@ -1626,7 +1703,7 @@ s04 rows where they exist, the rest computed; saved in --rows as cross_features.
                 geometry (q = 6 bifurcation, q = 3 curvature) and ORs per cut point; the proportional odds ORs and
                 the LR test of proportional odds (q = 4, q = 2) for comparison. Until 2026-12-10 the proportional odds
                 LR test (q = 2, q = 1) was the test here (user, 2026-12-10: "a prespecified test of the
-                cross-sectional comparison"); it was switched with the severity command after the 2026-12-10 run.
+                cross-sectional comparison"); it was switched with the severity command.
                 Fitted only when every grade holds at least MIN_CELL rows.
 Standardisation over the cross-sectional rows. The longitudinal models (s06, any plaque at FU, plaque-free cohort,
 the s04 rows) and their severity models (as the severity command) are refitted here so that the report and the

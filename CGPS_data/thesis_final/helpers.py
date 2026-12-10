@@ -1988,9 +1988,7 @@ MODERATE = 3
 
 def participant(pid):
     """Feature row of one participant: curvature T_<seg> (1/mm) and length L_<seg> (mm) of the nine segments, the
-    angle, a, D_LAD and D_CX, and the reason behind every missing value. One task of the pool. The LM length and the
-    D1 features (exploratory, 2026-12-07) were removed on 2026-12-10 (user: the pipeline computes only what the thesis
-    needs; in git history)."""
+    angle, a, D_LAD and D_CX, and the reason behind every missing value. One task of the pool."""
 
     out = {"id": pid, **{f"{k}_{s}": np.nan for s in SEGS for k in ("T", "L")},
            "angle": np.nan, "asym": np.nan, "D_LAD": np.nan, "D_CX": np.nan}
@@ -2473,7 +2471,7 @@ def or_axis(ax, axis="x"):
     lo, hi = getattr(ax, f"get_{axis}lim")()
     a = getattr(ax, f"{axis}axis")
     ticks = [v for v in OR_TICKS if lo <= v <= hi]
-    if len(ticks) > 7:  # a wide axis keeps the round ticks only
+    if len(ticks) > 7 or hi / lo > 3:  # a wide axis keeps the round ticks only (0.7 and 0.8 collided, 2026-12-10)
         ticks = [v for v in ticks if v not in (0.8, 1.25)]
     a.set_major_locator(FixedLocator(ticks))
     a.set_minor_locator(NullLocator())
