@@ -6,8 +6,9 @@
 # Run from the repository root on the server. Each run writes to folders named by the date it starts:
 #   $S/results/<date>/   the .md reports and the aggregate figures (forest, severity, cross-sectional, beta(t),
 #                        profile extremes, Sankey) that may leave the server after the data rules are checked;
-#   $R/<date>/           the individual rows and the plots with one dot per participant (server only; the known-groups
-#                        and Medis plots are copied to the thesis by hand, user 2026-11-25).
+#   $R/<date>/           the individual rows and the plots with one dot per participant (server only); the thesis plots
+#                        among them (Medis and known groups, allowed off the server, user 2026-11-25) are copied to
+#                        $S/results/<date>/ at the end, so that folder holds every report and every thesis figure.
 # Written 2026-12-07 (user: "do option 1", one command instead of six). 2026-12-10 (user: any plaque is the only
 # outcome; secondary analyses severity and cross-sectional; the plaque-at-baseline cohort and the s06 variants
 # removed). 2026-12-10 (user: "place the results in a new folder with todays date", "only computes what is needed for
@@ -75,26 +76,32 @@ step "s07 cross: cross-sectional beside longitudinal (sec:method-cross; BL featu
 python $S/s07_secondary_plaque.py cross --workers 8 --rows $R/cross_sectional --ct-rows $R/cohort_tables \
     --out $D/cross_sectional.md
 
-step "models_report.md: every report of this run in one file"
+step "models_report.md: every report of this run in one file (the one to paste back)"
 {
     echo "<!-- run_all.sh, $DATE. Outcome: any plaque (minimal or worse). -->"
     echo
     cat $D/association_models.md
     echo
     echo "Forest plots: forest.pdf (main models), cross_sectional.pdf; severity.pdf."
-    for f in severity cross_sectional outcome_counts medis_compare hypertension_curvature dominance_check \
-             profile_grids cohort_tables; do
+    for f in severity cross_sectional outcome_counts plaque_location profile_extremes medis_compare \
+             hypertension_curvature dominance_check profile_grids cohort_tables; do
         echo
         sed 's/^#/##/' $D/$f.md
     done
 } > $D/models_report.md
 
+step "thesis figures with one dot per participant, copied beside the reports (allowed off the server, user 2026-11-25)"
+cp $R/medis_compare/bland_altman_{curvature,angle,asymmetry}.png \
+   $R/medis_compare/examples_{curvature,angle,asymmetry}.png \
+   $R/hypertension_curvature/hypertension_curvature_{combined,arteries}.png \
+   $R/dominance_check/dominance_scatter_clean.png "$D/"
+
 step "done"
-echo "Reports and aggregate figures: $D/"
-echo "Rows and per-participant plots (server only): $R/"
+echo "Reports and every thesis figure: $D/"
+echo "Rows (server only): $R/"
 echo "Thesis figures to copy after the data rules are checked:"
 echo "  $D/forest.pdf, profile_beta_plad.pdf, profile_beta_mlad.pdf, severity.pdf, cross_sectional.pdf -> results/figures/models/"
 echo "  $D/segment_sankey_plaque_free.pdf -> results/figures/cohort/"
 echo "  $D/profile_extremes/ (pLAD component 1) -> results/figures/fpca/"
-echo "  $R/medis_compare/bland_altman_*.png, examples_*.png, $R/hypertension_curvature/*.png,"
-echo "  $R/dominance_check/dominance_scatter_clean.png -> results/figures/reliability/"
+echo "  $D/bland_altman_*.png, examples_*.png, hypertension_curvature_*.png, dominance_scatter_clean.png"
+echo "    -> results/figures/reliability/"
