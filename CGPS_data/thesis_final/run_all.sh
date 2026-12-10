@@ -82,7 +82,7 @@ step "models_report.md: every report of this run in one file (the one to paste b
     echo
     cat $D/association_models.md
     echo
-    echo "Forest plots: forest.pdf (main models), cross_sectional.pdf; severity.pdf."
+    echo "Forest plots: forest.pdf (main models), cross_sectional.pdf; severity.pdf, cross_sectional_severity.pdf."
     for f in severity cross_sectional outcome_counts plaque_location profile_extremes medis_compare \
              hypertension_curvature dominance_check profile_grids cohort_tables; do
         echo
@@ -100,7 +100,7 @@ step "done"
 echo "Reports and every thesis figure: $D/"
 echo "Rows (server only): $R/"
 echo "Thesis figures to copy after the data rules are checked:"
-echo "  $D/forest.pdf, profile_beta_plad.pdf, profile_beta_mlad.pdf, severity.pdf, cross_sectional.pdf -> results/figures/models/"
+echo "  $D/forest.pdf, profile_beta_plad.pdf, profile_beta_mlad.pdf, severity.pdf, cross_sectional.pdf, cross_sectional_severity.pdf -> results/figures/models/"
 echo "  $D/segment_sankey_plaque_free.pdf -> results/figures/cohort/"
 echo "  $D/profile_extremes/ (pLAD component 1) -> results/figures/fpca/"
 echo "  $D/bland_altman_*.png, examples_*.png, hypertension_curvature_*.png, dominance_scatter_clean.png"
