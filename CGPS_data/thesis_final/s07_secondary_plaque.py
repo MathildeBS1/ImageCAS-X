@@ -1487,20 +1487,6 @@ SEVERITY_MODEL = {"Bifurcation angle": "Bifurcation", "LAD/LCx asymmetry $|a|$":
 SEVERITY_UNIT = {"Bifurcation": "participants", "Curvature": "segments"}  # what n under each OR counts
 
 
-def severity_heads(res):
-    """{model: (note, LR p, proportional odds p)} of draw_severity from one run_severity result: the rows of the
-    model, the p of its partial proportional odds LR test of the geometry (q = 6 and q = 3) and the p of the LR test of
-    proportional odds (q = 4 and q = 2; user, 2026-12-10: it tests whether the OR changes with the grade)."""
-    heads = {}
-    for m, r in res.items():
-        if "po" not in r:
-            continue
-        n = r["n"] if m == "bifurcation" else sum(r["counts"])
-        unit = "participants" if m == "bifurcation" else "segments"
-        heads[m.capitalize()] = (f"{n:,} {unit}", r["test geometry"][1], r["test partial"][1])
-    return heads
-
-
 def severity_events(res):
     """{(design, model): {cut: rows at or above the cut point}} of draw_severity from one run_severity result or
     {design label: result}; participants in the bifurcation model, segments in the curvature model; counts below
@@ -1516,8 +1502,9 @@ def plot_severity(res, folder, name="severity"):
     side. 2026-12-10: severity_rows renamed severity_plot_rows here; the two functions shared a name, so the data
     runs (main_severity, main_cross) called this one with the arguments of the other."""
     rows = severity_plot_rows(res)
-    heads = severity_heads(res) if "curvature" in res else None
-    return draw_severity(rows, Path(folder) / name, heads, severity_events(res)) if rows else []
+    # no heading above the panels (user, 2026-12-10: "remove the top of figure 7.9 and put in a table instead"); the
+    # rows and the two p are in tab:results-severity (severity.md)
+    return draw_severity(rows, Path(folder) / name, None, severity_events(res)) if rows else []
 
 
 def draw_severity(rows, stem, heads=None, events=None):
@@ -1531,8 +1518,8 @@ def draw_severity(rows, stem, heads=None, events=None):
     with having the values in the plot"): replaces the forest plot of earlier that day (in git history). The
     proportional odds OR ("PO" rows) is left out (user, 2026-12-10: the comparison model, in the text and the report
     only). events ({(design, model): {cut: n}}, severity_events): n at or above each cut point under its OR (user,
-    2026-12-10), since it sets the width of the CI; what n counts (participants or segments) at the top right of each
-    panel. Later on 2026-12-10
+    2026-12-10), since it sets the width of the CI; what n counts (participants or segments) under the values of each
+    panel, and the legend of two designs under the figure (user, 2026-12-10). Later on 2026-12-10
     (user: "fix all of them"): cut points written out ("Mild or worse"), the two p values named, the unit of n, the
     second design's numbers darker and the legend above."""
     import matplotlib.pyplot as plt
@@ -1548,13 +1535,15 @@ def draw_severity(rows, stem, heads=None, events=None):
     cuts = sorted(CUT_LABELS)
     lines = 3 if events else 2  # OR, CI and n under each cut point
     block = 0.36 if lines == 2 else 0.44  # inches per design
-    table = block * len(designs) + 0.25  # under the axis: the two-line cut point labels, then the values
-    legend = 0.28 if len(designs) > 1 else 0
-    top = (1.0 if heads else 0.4) + legend
-    height = 1.25 + top + table
+    unit = 0.18 if events else 0  # what n counts, under the values (user, 2026-12-10)
+    table = block * len(designs) + 0.25 + unit  # under the axis: the cut point labels, the values, what n counts
+    legend = 0.28 if len(designs) > 1 else 0  # under everything (user, 2026-12-10)
+    top = 1.0 if heads else 0.3
+    height = 1.25 + top + table + legend
     fig, axes = plt.subplots(1, len(terms), figsize=(helpers.FIG_W, height), sharey=True)
     axes = np.atleast_1d(axes)
-    fig.subplots_adjust(left=0.08, right=0.99, wspace=0.12, top=1 - top / height, bottom=(0.1 + table) / height)
+    fig.subplots_adjust(left=0.08, right=0.99, wspace=0.12, top=1 - top / height,
+                        bottom=(0.1 + table + legend) / height)
     for ax, t in zip(axes, terms):
         tr = blended_transform_factory(ax.transData, ax.transAxes)
         model = SEVERITY_MODEL.get(t, t)
@@ -1575,9 +1564,10 @@ def draw_severity(rows, stem, heads=None, events=None):
                             textcoords="offset points", ha="center", va="top", fontsize=6.5, color=colour[d],
                             linespacing=1.15)
         ax.set_title(t, fontsize=8.5, loc="left", pad=4)
-        if events:  # what n counts, once per panel (too wide to repeat under every OR)
-            ax.annotate(f"$n$: {SEVERITY_UNIT.get(model, 'rows')}", (1, 1), xycoords="axes fraction", xytext=(0, 16),
-                        textcoords="offset points", ha="right", va="bottom", fontsize=6.5, color=helpers.INK2)
+        if events:  # what n counts, once per panel under the values (too wide to repeat under every OR)
+            ax.annotate(f"$n$: {SEVERITY_UNIT.get(model, 'rows')}", (0.5, 0), xycoords="axes fraction",
+                        xytext=(0, -20 - 72 * block * len(designs)), textcoords="offset points", ha="center",
+                        va="top", fontsize=6.5, color=helpers.INK2)
         ax.set_xticks(range(len(cuts)))
         ax.set_xticklabels([CUT_LABELS[k].capitalize().replace(" or", "\nor") for k in cuts], fontsize=7,
                            linespacing=1.0)
@@ -1601,8 +1591,8 @@ def draw_severity(rows, stem, heads=None, events=None):
                  fontsize=7.5, color=helpers.INK2, linespacing=1.3)
         fig.add_artist(plt.Line2D([x0, x1], [y, y], transform=fig.transFigure, color=helpers.INK2, lw=0.5))
     if len(designs) > 1:
-        fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=len(designs), fontsize=7.5,
-                   frameon=False, bbox_to_anchor=(0.53, 1.0))
+        fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=len(designs), fontsize=7.5,
+                   frameon=False, bbox_to_anchor=(0.53, 0.0))
     return helpers.save(fig, stem)
 
 
