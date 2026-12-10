@@ -598,9 +598,11 @@ def draw_modes(rows, stem):
 
 
 def component_colours():
-    """Yellow, pink and purple of the thesis, deepened so the three components are told apart at a glance (2026-12-10,
-    user: "make the differences in colors a bit stronger")."""
-    return (helpers.darken(helpers.SERIES[0], 0.12), "#d63a86", helpers.darken(helpers.SERIES[2], 0.3))
+    """Yellow (deepened, so thin lines show on white), purple and green (2026-12-10, user, for
+    fig:results-fpca-components): of the five thesis colours the three most apart, also under simulated red-green
+    colour blindness (smallest pairwise CIELAB difference 57, against 26 for purple, green and blue, which they replaced
+    the same day; before that a deepened yellow, pink and purple)."""
+    return (helpers.darken(helpers.SERIES[0], 0.12), helpers.ONE, helpers.PALETTE[2])
 
 
 def draw_components(rows, stem):
