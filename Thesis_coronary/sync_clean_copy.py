@@ -52,7 +52,11 @@ def tex_files():
 def graphics(texts):
     files = {p.relative_to(SRC) for p in (SRC / "figures").glob("*") if p.is_file()}
     for body in texts:
-        for name in re.findall(r"\\includegraphics\*?(?:\[[^\]]*\])?\{([^}]+)\}", body):
+        names = re.findall(r"\\includegraphics\*?(?:\[[^\]]*\])?\{([^}]+)\}", body)
+        # \resultfigure[width]{real}{mock} shows the real file if it exists, else the mock.
+        for real, mock in re.findall(r"\\resultfigure(?:\[[^\]]*\])?\{([^}]+)\}\{([^}]+)\}", body):
+            names.append(real if (SRC / real).is_file() else mock)
+        for name in names:
             if name.startswith("\\") or "#" in name or name in EXTERNAL:
                 continue
             for base in (SRC, SRC / "figures"):
