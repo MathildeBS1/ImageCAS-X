@@ -519,6 +519,9 @@ def solve(geo, tau_ref=TAU_REF, u_lat=0.05, steps=80_000, device="auto", dtype=n
             u_old = u
             if not np.isfinite(umax):
                 raise RuntimeError("diverged")
+            if it % (10 * CHECK_EVERY) == 0:
+                print(f"    step {it:,} of at most {steps:,}, change {change:.1e} (stops below {tol:.0e}), "
+                      f"{time.time() - t0:.0f} s", flush=True)
             if it > RAMP and change < tol:
                 converged = True
                 break
@@ -801,6 +804,16 @@ def check():
 
 # ---------------------------------------------------------------- run
 
+def progress(done, total, t0, width=30):
+    """One line per finished run: a bar, the runs done, the time so far and the time left at the mean pace."""
+    el = time.time() - t0
+    left = el / done * (total - done) if done else float("nan")
+    hm = lambda s: "?" if not np.isfinite(s) else f"{int(s // 3600)}h{int(s % 3600 // 60):02d}m"
+    fill = int(width * done / max(total, 1))
+    print(f"[{'#' * fill}{'.' * (width - fill)}] {done}/{total} runs, {hm(el)} so far, about {hm(left)} left",
+          flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="synthetic tubes on the CPU, no data")
@@ -831,8 +844,12 @@ def main():
         ids = list(pool.sample(min(args.n, len(pool)), random_state=args.seed))
     xp, dev = array_module(args.device)
     print(f"{len(ids)} participants, device {dev}")
+    total = len(ids) + min(args.conv, len(ids))  # the convergence reruns count as runs too
+    t_all = time.time()
+    progress(0, total, t_all)
     rows, fails = [], {}
-    for pid in ids:
+    for n, pid in enumerate(ids, 1):
+        print(f"participant {n} of {len(ids)}", flush=True)
         try:
             save = rows_dir / f"wall_{pid}.npz" if args.save_wall else None
             r = run_case(pid, args.dx, args.u_lat, args.steps, args.device, save)
@@ -843,12 +860,16 @@ def main():
             why = str(ex) if isinstance(ex, RuntimeError) else f"error:{type(ex).__name__}"
             fails[why] = fails.get(why, 0) + 1
             print(f"failed: {why}", flush=True)
+        progress(n, total, t_all)
     conv = []
-    for r in rows[:args.conv]:
+    total = len(ids) + min(args.conv, len(rows))  # fewer reruns when participants failed
+    for n, r in enumerate(rows[:args.conv], 1):
+        print(f"convergence rerun {n} of {min(args.conv, len(rows))} (dx / 1.5)", flush=True)
         try:
             conv.append((r, run_case(r["id"], args.dx / 1.5, args.u_lat, args.steps, args.device)))
         except Exception as ex:  # noqa: BLE001 - reported as not run
             print(f"convergence rerun failed: {type(ex).__name__}: {ex}", flush=True)
+        progress(len(ids) + n, total, t_all)
     pd.DataFrame(rows).to_csv(rows_dir / "wss_pilot_cases.csv", index=False)
     if conv:
         pd.DataFrame([b for _, b in conv]).to_csv(rows_dir / "wss_pilot_convergence.csv", index=False)
