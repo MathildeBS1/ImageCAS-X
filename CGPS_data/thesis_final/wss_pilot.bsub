@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# LSF job for the wall shear stress pilot (wss_pilot.py) on one GPU.
+#
+#   mkdir -p logs && bsub < CGPS_data/thesis_final/wss_pilot.bsub
+#
+# Submit from the repository root (the job runs in the folder it was submitted from). Check the queue name with
+# `bqueues` and the job with `bjobs`; the output is in logs/wss_pilot_<jobid>.out. Set CT_ROWS to the folder of the
+# s04 cohort rows (cohort_features.csv) of the run to use. Written 2026-12-12 (user: "make a bsub script").
+
+#BSUB -J wss_pilot
+#BSUB -q gpuv100
+#BSUB -gpu "num=1:mode=exclusive_process"
+#BSUB -n 4
+#BSUB -R "span[hosts=1]"
+#BSUB -R "rusage[mem=8GB]"
+#BSUB -W 24:00
+#BSUB -o logs/wss_pilot_%J.out
+#BSUB -e logs/wss_pilot_%J.err
+
+set -euo pipefail
+
+# source ~/venv/bin/activate     # the Python environment with numpy, pandas and cupy-cuda12x, if not the default
+
+DATE=$(date +%F)
+S=CGPS_data/thesis_final
+D=$S/results/$DATE                                    # report
+R=/home/s254124/thesis/data_exploration/results/$DATE  # per-participant rows (server only)
+CT_ROWS=/home/s254124/thesis/data_exploration/results/cohort_tables
+mkdir -p "$D" "$R"
+
+nvidia-smi
+python $S/wss_pilot.py --device gpu --ct-rows "$CT_ROWS" --rows "$R/wss_pilot" --out "$D/wss_pilot.md"
