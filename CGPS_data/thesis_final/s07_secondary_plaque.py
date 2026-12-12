@@ -1349,15 +1349,17 @@ participants and segment rows. The grade at FU: none (0) < minimal (1) < mild (2
                 risk factors (and segment intercepts, log follow-up) in x with one slope, and the geometry in z with its
                 own slope at each cut point (OR at minimal or worse, mild or worse, moderate or worse). LR test of the
                 geometry against the risk factors, q = 3 per geometry term.
-  Bifurcation   the worst grade of the pLAD and pLCx (both graded, as bif_y), helpers.fit_ordinal, x = the
-                covariates of the bifurcation model (s06.bif_design; the cut points take the intercept), z = angle and
-                |a|: LR test q = 6, ORs per SD at each cut point.
+  Bifurcation   the worst grade of the pLAD and pLCx (both graded, as bif_y), with mild and moderate or worse merged
+                (BIF_TOP; three levels, two cut points), helpers.fit_ordinal, x = the covariates of the bifurcation
+                model (s06.bif_design; the cut points take the intercept), z = angle and |a|: LR test q = 4, ORs per
+                SD at each cut point. Merged on 2026-12-11 (user), after the run: with 9 participants at moderate or
+                worse, the partial fit gave P(moderate or worse) above P(mild or worse) in 8 rows (excess up to 0.26).
   Curvature     the grade of each of the nine segments, the same model with a person random intercept
                 (helpers.fit_ordinal_glmm, Gauss-Hermite, --nodes), x = the curvature model's covariates (s06.curv_design;
                 the first segment intercept dropped, the cut points take it), z = curvature: LR test q = 3, ORs per SD
                 at each cut point conditional on the random intercept.
   For comparison   the proportional odds model (one geometry OR over all cut points) and the LR test of proportional
-                odds (partial against proportional, q = 4 and q = 2; the likelihood ratio form of Brant's test, for
+                odds (partial against proportional, q = 2 and q = 2; the likelihood ratio form of Brant's test, for
                 the geometry terms only).
 An OR above 1 means a higher grade per SD. Fitted only when every grade holds at least MIN_CELL rows. Writes
 severity.md and severity.pdf/png (ORs per cut point beside the proportional odds OR) in results/: aggregates only.
@@ -1365,6 +1367,7 @@ severity.md and severity.pdf/png (ORs per cut point beside the proportional odds
 
 LEVELS = ("none", "minimal", "mild", "moderate or worse")
 CUT_LABELS = {1: "minimal or worse", 2: "mild or worse", 3: "moderate or worse"}
+BIF_TOP = 2  # bifurcation: mild and moderate or worse merged (2026-12-11, user; DOC_SEVERITY)
 SEV_TERMS = {"bifurcation": ("angle (per SD)", "|a| (per SD)"), "curvature": ("curvature (per SD)",)}
 
 
@@ -1380,13 +1383,15 @@ def severity_rows(bl, fu, ct_rows):
     return C.dropna(subset=["grade"]).reset_index(drop=True), P, B.dropna(subset=["grade"])
 
 
-def fit_severity(X, names, g, terms, ids=None, nodes=30):
+def fit_severity(X, names, g, terms, ids=None, nodes=30, top=len(LEVELS) - 1):
     """Partial proportional odds fit of one model (the analysis), with its base and the proportional odds fit for
     comparison: counts per grade, the geometry ORs, and the LR tests. X holds the extended covariates without an
-    intercept column."""
+    intercept column. top: the highest grade fitted, the grades above it merged into it (cut points 1..top); counts
+    stay per grade of LEVELS."""
     g = np.asarray(g, int)
-    out = {"counts": [int((g == v).sum()) for v in range(len(LEVELS))]}
-    if min(out["counts"]) < MIN_CELL:
+    out = {"counts": [int((g == v).sum()) for v in range(len(LEVELS))], "top": top}
+    g = np.minimum(g, top)
+    if min(int((g == v).sum()) for v in range(top + 1)) < MIN_CELL:
         return out
     cols = [names.index(t) for t in terms]
     base = [j for j in range(len(names)) if j not in cols]
@@ -1395,9 +1400,9 @@ def fit_severity(X, names, g, terms, ids=None, nodes=30):
     f0, f1 = fit(X[:, base]), fit(X)
     fp = fit(X, free=cols)
     out["po"] = {t: helpers.slope(f1, j, 1) for t, j in zip(terms, cols)}
-    out["cuts"] = {t: {k: helpers.slope(fp, j, k) for k in CUT_LABELS} for t, j in zip(terms, cols)}
-    out["test geometry"] = (*helpers.lr_test(f0, fp, 3 * len(cols)), 3 * len(cols))
-    out["test partial"] = (*helpers.lr_test(f1, fp, 2 * len(cols)), 2 * len(cols))
+    out["cuts"] = {t: {k: helpers.slope(fp, j, k) for k in range(1, top + 1)} for t, j in zip(terms, cols)}
+    out["test geometry"] = (*helpers.lr_test(f0, fp, top * len(cols)), top * len(cols))
+    out["test partial"] = (*helpers.lr_test(f1, fp, (top - 1) * len(cols)), (top - 1) * len(cols))
     out["ok"] = bool(f0["ok"] and f1["ok"] and fp["ok"])
     out["fits"] = {"base": f0, "proportional odds": f1, "partial proportional odds": fp}
     if ids is not None:
@@ -1413,7 +1418,7 @@ def run_severity(C, P, B, nodes=30, followup=True):
     X, names = (X, names) if followup else _drop_followup(X, names)
     k = names.index("intercept")
     res["bifurcation"] = fit_severity(np.delete(X, k, axis=1), names[:k] + names[k + 1:], B["grade"],
-                                      SEV_TERMS["bifurcation"])
+                                      SEV_TERMS["bifurcation"], top=BIF_TOP)
     res["bifurcation"]["n"] = len(B)
     X, names = s06.curv_design(C, P, "extended")
     X, names = (X, names) if followup else _drop_followup(X, names)
@@ -1457,7 +1462,8 @@ def severity_tables(res, design=()):
             rows.append((*design, m, "not fitted (a grade below MIN_CELL)", "", "", "", ""))
             continue
         for t, (b, se) in r["po"].items():
-            rows.append((*design, m, t, *(or_ci(*r["cuts"][t][k]) for k in CUT_LABELS), or_ci(b, se)))
+            rows.append((*design, m, t, *(or_ci(*r["cuts"][t][k]) if k in r["cuts"][t] else
+                                          f"merged into {CUT_LABELS[r['top']]}" for k in CUT_LABELS), or_ci(b, se)))
         for key, nm in (("test geometry", "geometry, partial proportional odds vs risk factors"),
                         ("test partial", "proportional odds of the geometry (partial vs proportional)")):
             lr, p, q = r[key]
@@ -1478,6 +1484,7 @@ def report_severity(res, script=None):
          f"Aggregates only; counts 1-4 shown as <{MIN_CELL}. Script sha256 {code}. Plaque-free cohort, rows of the "
          "main models. Partial proportional odds (cumulative logit, the geometry with its own OR at each cut point), "
          "OR per SD > 1: a higher grade. Bifurcation: worst grade of the pLAD and pLCx, one row per participant. "
+         "Bifurcation: mild and moderate or worse merged (two cut points, LR q = 4). "
          "Curvature: grade per segment, person random intercept (OR conditional on it).\n",
          "## Rows per grade\n", *counts,
          "## Odds ratios per SD (Wald 95% CI)\n",
@@ -1501,7 +1508,7 @@ def severity_plot_rows(res):
     for lab, r_ in designs.items():
         for m, r in r_.items():
             for t in r.get("po", {}) if isinstance(r, dict) else ():
-                rows += [(lab, SEVERITY_TERM.get(t, t), k, *r["cuts"][t][k]) for k in CUT_LABELS]
+                rows += [(lab, SEVERITY_TERM.get(t, t), k, *r["cuts"][t][k]) for k in r["cuts"][t]]
                 rows.append((lab, SEVERITY_TERM.get(t, t), "PO", *r["po"][t]))
     return rows
 
@@ -1711,10 +1718,11 @@ s04 rows where they exist, the rest computed; saved in --rows as cross_features.
   Bifurcation   one row per participant, y = pLAD or pLCx minimal or worse in the same BL scan (both graded; 0 for a
                 plaque-free scan). The bifurcation model of s06 without log follow-up: LR test q = 2, ORs per SD.
   Severity      the severity models of the severity command on the BL grade of the same rows (none < minimal < mild
-                < moderate or worse; the worst of the pLAD and pLCx for the bifurcation, each segment for curvature),
-                without log follow-up (run_severity, followup=False): partial proportional odds LR test of the
-                geometry (q = 6 bifurcation, q = 3 curvature) and ORs per cut point; the proportional odds ORs and
-                the LR test of proportional odds (q = 4, q = 2) for comparison. Until 2026-12-10 the proportional odds
+                < moderate or worse; the worst of the pLAD and pLCx for the bifurcation, mild and moderate or worse
+                merged as in the severity command (BIF_TOP, 2026-12-11), each segment for curvature), without log
+                follow-up (run_severity, followup=False): partial proportional odds LR test of the geometry (q = 4
+                bifurcation, q = 3 curvature) and ORs per cut point; the proportional odds ORs and the LR test of
+                proportional odds (q = 2, q = 2) for comparison. Until 2026-12-10 the proportional odds
                 LR test (q = 2, q = 1) was the test here (user, 2026-12-10: "a prespecified test of the
                 cross-sectional comparison"); it was switched with the severity command.
                 Fitted only when every grade holds at least MIN_CELL rows.
@@ -1827,8 +1835,8 @@ def report_cross(outs, script=None, sev=None):
         merged_ = [parts[0][i][:-1] + [ln for p in parts[1:] for ln in p[i][2:-1]] + [""] for i in range(3)]
         L += ["## Severity: partial proportional odds on the grade in both designs\n",
               "Grade none < minimal < mild < moderate or worse, in the same BL scan (cross-sectional) or at FU "
-              "(longitudinal, as severity.md). The models of the tables above with the grade as the outcome. OR per SD "
-              "> 1: a higher grade.\n", "### Rows per grade\n", *merged_[0],
+              "(longitudinal, as severity.md). The models of the tables above with the grade as the outcome; in the "
+              "bifurcation model mild and moderate or worse merged (two cut points). OR per SD > 1: a higher grade.\n", "### Rows per grade\n", *merged_[0],
               "### Odds ratios per SD (Wald 95% CI)\n",
               "Partial proportional odds: the OR at each cut point. Proportional odds, for comparison: one OR over all "
               "cut points.\n",
@@ -1880,6 +1888,8 @@ def check_cross():
     sev = run_severity(C, P, B, nodes=10, followup=False)
     assert abs(sev["curvature"]["po"]["curvature (per SD)"][0] - 0.5) < 0.15, sev["curvature"]["po"]
     assert sev["bifurcation"]["po"]["angle (per SD)"][0] > 0.1 and sev["curvature"]["test partial"][1] > 0.001
+    assert sev["bifurcation"]["test geometry"][2] == 4 and sev["bifurcation"]["test partial"][2] == 2
+    assert set(sev["bifurcation"]["cuts"]["angle (per SD)"]) == {1, 2} and sev["curvature"]["test geometry"][2] == 3
     text = report_cross({"long": out, "cross": out}, sev={"long": sev, "cross": sev})
     for s in ("## Participants and events", CROSS_TITLES["cross"], "| curvature | curvature (per SD) |",
               "| main curvature | LR", "## Severity: partial proportional odds", f"| {CROSS_TITLES['cross']} | curvature | "
