@@ -1,3 +1,6 @@
+% 2026-12-12 (user: "rewrite A.1 to be more concise"): app:angle-origin cut from four paragraphs and two tables to two
+%   paragraphs and one table; tab:app-angle-tilt cut (its 2 and 10 mm values kept in the text, 63.0 at 5 mm dropped);
+%   the definition of O (stated in Methods 02a) cut. Facts and numbers otherwise unchanged.
 % 2026-12-10 (user: bifurcation interaction model removed from the thesis): its model-check sentence and \todonote cut.
 % 2026-12-10 (user: any plaque the only outcome): "obstructive plaque" -> "plaque" (CV strata, tab:app-segment-events);
 %   counts stay mock until the rerun.
@@ -7,6 +10,8 @@
 %   depend on the outcome (cohort flow, model sizes, missing counts, FVE, stability) are written plain.
 %   The VIFs do not depend on the outcome and are plain; segment events under five derived from the shares of
 %   tab:results-missing (they sum to the 56 of the report).
+% 2026-12-10 (user: results figures restyled): tab:results-association of Results 03 moved to app:coefficients as
+%   tab:app-association; the forest plot fig:results-association replaces it in the main text.
 % 2026-12-07 (user: "make a text ready for the result section with all the models_report.md will bring back ... only
 %   report results"; plan synchronous-waddling-brook): app:model-fitting gains the results of the checks
 %   (quadrature sentence, tab:app-model-checks) and a new section Coefficients of the Main Models (app:coefficients:
@@ -68,31 +73,14 @@
 \section{Placement of the Bifurcation Point}
 \label{app:angle-origin}
 
-The bifurcation angle of Section~\ref{sec:method-angle} is measured from the bifurcation point $O$, the last centerline point shared by the LAD and the LCx.
-This point can only be placed approximately.
-Where the two lumens merge, the centerline runs through the middle of the widened confluence, so the point at which the paths of the two arteries separate depends on the segmentation and on how CoronaryExplorer joins them rather than on a sharp anatomical landmark.
-An error in $O$ of a millimetre or more is therefore plausible.
+The bifurcation point $O$ can only be placed approximately, since the centerline runs through the middle of the widened confluence of the two lumens, so an error of a millimetre or more is plausible.
+Such an error tilts a line drawn from $O$ to a point on an artery, and the tilt shrinks as the point lies further from $O$.
+For two straight arteries 75 degrees apart with $O$ placed 1\,mm upstream of the true split, the angle between such lines reads 50.4 degrees to points 2\,mm along the arteries and 68.5 degrees to points 10\,mm along.
 
-Such an error matters most for directions measured close to $O$.
-If the direction of an artery is taken as the line from $O$ to a point on it, a misplaced $O$ tilts that line, and the tilt shrinks as the point moves further away.
-Table~\ref{tab:app-angle-tilt} shows this for two straight arteries 75 degrees apart with $O$ placed 1\,mm upstream of the true split: measured to points 2\,mm along the arteries, the angle reads 50.4 degrees, and measured to points 10\,mm along, 68.5 degrees.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Angle between the lines from a bifurcation point placed 1\,mm upstream of the true split to points on two straight arteries 75 degrees apart, by the distance of the points from the true split.}
-  \label{tab:app-angle-tilt}
-  \begin{tabular}{lccc}
-    \hline
-    Distance from the true split (mm) & 2 & 5 & 10 \\
-    Measured angle (degrees) & 50.4 & 63.0 & 68.5 \\
-    \hline
-  \end{tabular}
-\end{table}
-
-Two choices keep the angle of this thesis from depending on $O$.
-The arteries are represented only from 5\,mm onwards, and the direction of each is a straight line fitted through its points between 5 and 10\,mm, which does not pass through $O$.
-Moving $O$ then only shifts the fitted stretch slightly along the artery.
-On the same two straight arteries, the fitted angle stays at 75 degrees for every position of $O$ up to 3\,mm upstream, whereas the angle between the lines from $O$, averaged over the same depths, falls to 43.7 degrees (Table~\ref{tab:app-angle-offset}).
+The line fitted through the points 5 to 10\,mm from $O$ (Section~\ref{sec:method-angle}) does not pass through $O$, so moving $O$ only shifts the fitted stretch along the artery.
+On the same two arteries, the fitted angle stays at 75 degrees with $O$ up to 3\,mm upstream, while the angle between lines from $O$, averaged over the same depths, falls to 43.7 degrees (Table~\ref{tab:app-angle-offset}).
+In return, a bend within the stretch enters the angle, so two arteries that leave 60 degrees apart and curve away from each other on circles of 30\,mm radius give a fitted angle of 88.6 degrees and an averaged angle from $O$ of 74.3 degrees.
+The interval follows Medrano-Gracia et al., who chose it because the angle varies little with depth there \cite{medranogracia2016atlas}.
 
 \begin{table}[htbp]
   \centering
@@ -106,10 +94,6 @@ On the same two straight arteries, the fitted angle stays at 75 degrees for ever
     \hline
   \end{tabular}
 \end{table}
-
-The cost of the fitted line is that a bend within the 5 to 10\,mm stretch enters the angle.
-For two arteries that leave the bifurcation 60 degrees apart and curve away from each other on circles of 30\,mm radius, the fitted angle is 88.6 degrees and the averaged angle from $O$ 74.3 degrees.
-The interval itself follows Medrano-Gracia et al., who chose it because the angle varies little with depth there \cite{medranogracia2016atlas}.
 
 \section{Cross-Sections of the Lumen}
 \label{app:cross-sections}
@@ -184,8 +168,8 @@ For age, systolic blood pressure, total and HDL cholesterol, the log follow-up t
 Collinearity was assessed by the variance inflation factor of each covariate.
 Both checks were reported, and the covariates were kept linear.
 
-Between 30 and 60 nodes, the coefficients of the extended curvature model differed by at most \mock{$5.3 \times 10^{-5}$}, the SD of the random intercept by \mock{$9.8 \times 10^{-5}$} and the log-likelihood by \mock{$1.1 \times 10^{-4}$}.
-The likelihood ratio statistics of the spline terms lay between \mock{0.00} and \mock{3.47}, and the variance inflation factors between 1.02 and 1.32 (Table~\ref{tab:app-model-checks}).
+Between 30 and 60 nodes, the coefficients of the extended curvature model differed by at most $1.8 \times 10^{-4}$, the SD of the random intercept by $2.7 \times 10^{-5}$ and the log-likelihood by $4.5 \times 10^{-4}$.
+The likelihood ratio statistics of the spline terms lay between 0.01 and 5.16, and the variance inflation factors between 1.03 and 1.77 (Table~\ref{tab:app-model-checks}).
 
 \begin{table}[!htb]
   \centering
@@ -198,16 +182,16 @@ The likelihood ratio statistics of the spline terms lay between \mock{0.00} and 
     \cmidrule(lr){2-4} \cmidrule(l){5-7}
     Covariate & Spline LR & $p$ & VIF & Spline LR & $p$ & VIF \\
     \midrule
-    Age & \mock{0.34} & \mock{0.56} & 1.19 & \mock{3.23} & \mock{0.072} & 1.18 \\
-    Systolic blood pressure & \mock{0.44} & \mock{0.51} & 1.14 & \mock{1.97} & \mock{0.16} & 1.13 \\
-    Total cholesterol & \mock{3.42} & \mock{0.064} & 1.15 & \mock{0.15} & \mock{0.70} & 1.14 \\
-    HDL cholesterol & \mock{2.10} & \mock{0.15} & 1.32 & \mock{0.09} & \mock{0.76} & 1.30 \\
-    Male sex & & & 1.28 & & & 1.23 \\
-    Current smoking & & & 1.02 & & & 1.02 \\
-    Log follow-up & \mock{1.55} & \mock{0.21} & 1.05 & \mock{2.49} & \mock{0.12} & 1.05 \\
-    Bifurcation angle & \mock{0.28} & \mock{0.60} & 1.12 & & & \\
-    $|a|$ & \mock{3.47} & \mock{0.063} & 1.04 & & & \\
-    Curvature & & & & \mock{0.00} & \mock{0.96} & 1.02 \\
+    Age & 1.04 & 0.31 & 1.77 & 0.01 & 0.92 & 1.71 \\
+    Systolic blood pressure & 0.02 & 0.90 & 1.62 & 2.33 & 0.13 & 1.55 \\
+    Total cholesterol & 0.13 & 0.72 & 1.21 & 0.72 & 0.40 & 1.19 \\
+    HDL cholesterol & 0.24 & 0.62 & 1.31 & 0.02 & 0.90 & 1.30 \\
+    Male sex & & & 1.25 & & & 1.21 \\
+    Current smoking & & & 1.07 & & & 1.07 \\
+    Log follow-up & 5.16 & 0.023 & 1.05 & 2.85 & 0.091 & 1.05 \\
+    Bifurcation angle & 0.26 & 0.61 & 1.10 & & & \\
+    $|a|$ & 0.92 & 0.34 & 1.04 & & & \\
+    Curvature & & & & 3.27 & 0.071 & 1.03 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -215,8 +199,35 @@ The likelihood ratio statistics of the spline terms lay between \mock{0.00} and 
 \section{Coefficients of the Main Models}
 \label{app:coefficients}
 
-The curvature model held 7,660 segment rows, and the segments with plaque were spread over the nine segments as in Table~\ref{tab:app-segment-events}.
+The curvature model held 7,638 segment rows, and the segments with plaque were spread over the nine segments as in Table~\ref{tab:app-segment-events}.
 The odds ratios of all covariates of the bifurcation and the curvature model are given in Tables~\ref{tab:app-coef-bif} and~\ref{tab:app-coef-curv}.
+The likelihood ratio tests of the four main tests and the odds ratios of their geometric features, shown in Figures~\ref{fig:results-association} and~\ref{fig:results-fpca-components}, are given in Table~\ref{tab:app-association}.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Likelihood ratio tests and odds ratios per SD of the geometric features in the four main tests. Events are participants who developed plaque in the outcome of the model, and in the curvature model segments with plaque. The curvature odds ratio is per within-segment SD and conditional on the participant random intercept, and each score is per SD of its own scores.}
+  \label{tab:app-association}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llrrlcc@{}}
+    \toprule
+    Model & Participants & Events & Feature & Odds ratio per SD (95\% CI) & LR ($q$) & $p$ \\
+    \midrule
+    Bifurcation & 797 & 213 & Angle & 1.08 (0.91 to 1.28) & 1.27 (2) & 0.53 \\
+     & & & $|a|$ & 1.05 (0.89 to 1.24) & & \\
+    \addlinespace
+    Curvature & 954 & 737 & Curvature & 0.87 (0.78 to 0.98) & 5.59 (1) & 0.018 \\
+    \addlinespace
+    Profile, proximal LAD & 599 & 159 & Score 1 & 1.12 (0.92 to 1.37) & 11.39 (3) & 0.0098 \\
+     & & & Score 2 & 0.81 (0.67 to 1.00) & & \\
+     & & & Score 3 & 0.79 (0.65 to 0.97) & & \\
+    \addlinespace
+    Profile, mid LAD & 782 & 150 & Score 1 & 0.91 (0.74 to 1.12) & 8.51 (3) & 0.037 \\
+     & & & Score 2 & 0.76 (0.62 to 0.94) & & \\
+     & & & Score 3 & 0.89 (0.73 to 1.08) & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \begin{table}[!htb]
   \centering
@@ -227,15 +238,15 @@ The odds ratios of all covariates of the bifurcation and the curvature model are
     \toprule
     Segment & Rows & Plaque \\
     \midrule
-    Proximal LAD & 835 & \mock{14} \\
-    Mid LAD & 876 & \mock{12} \\
-    Distal LAD & 870 & \mock{12} \\
-    Proximal LCx & 717 & \mock{2} \\
-    Mid LCx & 807 & \mock{1} \\
-    Distal LCx & 765 & \mock{3} \\
-    Proximal RCA & 927 & \mock{2} \\
-    Mid RCA & 941 & \mock{6} \\
-    Distal RCA & 922 & \mock{4} \\
+    Proximal LAD & 833 & 202 \\
+    Mid LAD & 875 & 160 \\
+    Distal LAD & 869 & 63 \\
+    Proximal LCx & 715 & 65 \\
+    Mid LCx & 805 & 28 \\
+    Distal LCx & 765 & 10 \\
+    Proximal RCA & 923 & 76 \\
+    Mid RCA & 935 & 101 \\
+    Distal RCA & 918 & 32 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -249,17 +260,17 @@ The odds ratios of all covariates of the bifurcation and the curvature model are
     \toprule
     & Base & Extended \\
     \midrule
-    Age & \mock{1.52 (0.89 to 2.57)} & \mock{1.55 (0.91 to 2.65)} \\
-    Systolic blood pressure & \mock{1.70 (1.03 to 2.79)} & \mock{1.72 (1.06 to 2.78)} \\
-    Total cholesterol & \mock{1.27 (0.74 to 2.16)} & \mock{1.24 (0.72 to 2.15)} \\
-    HDL cholesterol & \mock{0.48 (0.24 to 0.98)} & \mock{0.46 (0.22 to 0.96)} \\
-    Male sex & \mock{1.26 (0.39 to 4.06)} & \mock{1.15 (0.34 to 3.90)} \\
-    Current smoking & \mock{0.93 (0.12 to 7.45)} & \mock{0.83 (0.10 to 6.87)} \\
-    Log follow-up & \mock{1.11 (0.04 to 33.58)} & \mock{1.69 (0.05 to 58.64)} \\
-    Bifurcation angle & & \mock{1.15 (0.68 to 1.93)} \\
-    $|a|$ & & \mock{1.60 (1.07 to 2.38)} \\
+    Age & 1.46 (1.17 to 1.82) & 1.45 (1.17 to 1.81) \\
+    Systolic blood pressure & 1.09 (0.89 to 1.33) & 1.09 (0.89 to 1.34) \\
+    Total cholesterol & 1.20 (1.01 to 1.44) & 1.20 (1.00 to 1.43) \\
+    HDL cholesterol & 0.99 (0.83 to 1.19) & 1.00 (0.83 to 1.20) \\
+    Male sex & 1.74 (1.21 to 2.50) & 1.69 (1.16 to 2.45) \\
+    Current smoking & 1.06 (0.58 to 1.92) & 1.05 (0.58 to 1.92) \\
+    Log follow-up & 3.53 (1.27 to 9.83) & 3.60 (1.29 to 10.06) \\
+    Bifurcation angle & & 1.08 (0.91 to 1.28) \\
+    $|a|$ & & 1.05 (0.89 to 1.24) \\
     \addlinespace
-    Log-likelihood & \mock{$-63.57$} & \mock{$-61.07$} \\
+    Log-likelihood & $-433.38$ & $-432.75$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -273,17 +284,17 @@ The odds ratios of all covariates of the bifurcation and the curvature model are
     \toprule
     & Base & Extended \\
     \midrule
-    Age & \mock{1.76 (1.24 to 2.50)} & \mock{1.81 (1.26 to 2.59)} \\
-    Systolic blood pressure & \mock{1.61 (1.14 to 2.28)} & \mock{1.67 (1.17 to 2.38)} \\
-    Total cholesterol & \mock{1.19 (0.83 to 1.70)} & \mock{1.22 (0.84 to 1.76)} \\
-    HDL cholesterol & \mock{0.69 (0.45 to 1.05)} & \mock{0.69 (0.45 to 1.06)} \\
-    Male sex & \mock{2.56 (1.20 to 5.45)} & \mock{2.44 (1.13 to 5.26)} \\
-    Current smoking & \mock{1.04 (0.29 to 3.79)} & \mock{1.07 (0.29 to 4.01)} \\
-    Log follow-up & \mock{1.62 (0.19 to 13.76)} & \mock{1.60 (0.18 to 14.25)} \\
-    Curvature & & \mock{0.68 (0.47 to 0.98)} \\
+    Age & 1.84 (1.48 to 2.28) & 1.86 (1.50 to 2.31) \\
+    Systolic blood pressure & 1.29 (1.06 to 1.56) & 1.29 (1.06 to 1.57) \\
+    Total cholesterol & 1.19 (1.01 to 1.42) & 1.20 (1.01 to 1.43) \\
+    HDL cholesterol & 0.88 (0.73 to 1.05) & 0.88 (0.73 to 1.06) \\
+    Male sex & 2.51 (1.76 to 3.59) & 2.51 (1.75 to 3.58) \\
+    Current smoking & 1.14 (0.63 to 2.07) & 1.15 (0.64 to 2.08) \\
+    Log follow-up & 11.07 (4.02 to 30.49) & 11.16 (4.05 to 30.75) \\
+    Curvature & & 0.87 (0.78 to 0.98) \\
     \addlinespace
-    SD of the random intercept & \mock{1.63 (1.12 to 2.38)} & \mock{1.70 (1.17 to 2.46)} \\
-    Log-likelihood & \mock{$-281.04$} & \mock{$-278.53$} \\
+    SD of the random intercept & 1.70 (1.50 to 1.92) & 1.69 (1.50 to 1.91) \\
+    Log-likelihood & $-1{,}842.21$ & $-1{,}839.42$ \\
     \bottomrule
   \end{tabular}
 \end{table}

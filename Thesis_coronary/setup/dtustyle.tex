@@ -158,7 +158,9 @@
   \begingroup
   \dtuheadfont\fontsize{8.5}{15.3}\selectfont
   \setlength{\parindent}{0pt}
-  \vspace*{45pt}
+  % 2026-12-11 (user: keep the info page on one page): top space 45pt -> 15pt; gaps between people 15.3pt -> 7.65pt
+  %   (project.tex \thesisauthor, \thesissupervisor), so Cover photo and Published by stay on this page.
+  \vspace*{15pt}
   {\bfseries\projecttitle}\par
   \course\par
   \thesisperiod\par

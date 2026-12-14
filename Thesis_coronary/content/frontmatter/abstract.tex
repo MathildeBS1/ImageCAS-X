@@ -1,5 +1,154 @@
+% 2026-12-11 (user: "reading the introduction and result extra carefully, write the abstract", industry standard;
+%   plan mossy-wandering-snail): written after a read of the whole thesis. Order background -> aim -> methods ->
+%   results -> conclusion, no citations, no references, every abbreviation spelled out,
+%   trimmed the same day: reliability method, artery names, bifurcation outcome.
+% Sources of the numbers (run_all.sh 2026-12-10, results/models_report_final.md):
+%   962 cohort, median follow-up 10.1 y, 391 (40.6%): results/01_cohort.tex (sec:results-cohort).
+%   ICC 0.92 angle, 0.68 |a| (31 pairs), 0.94-0.95 curvature: results/02_reliability.tex (tab:results-medis).
+%   Bifurcation LR p = 0.53; curvature OR 0.87 (0.78 to 0.98), p = 0.018; profile p = 0.0098 (pLAD), 0.037 (mLAD);
+%   Delta C -0.0069 to 0.0061: results/03_models.tex (tab:app-association, tab:results-added-value).
+%   Cross-sectional curvature OR 1.00 (0.90 to 1.11): results/04_plaque_cohort.tex (sec:results-cross).
+% Left out (until later the same day): the severity results (open \clarify: a fit did not converge or gave crossing probabilities); the
+%   cross-sectional counts (still \mock); the score ORs and beta(t); "prognostic factor" (open, ask the supervisor).
+% Conclusion taken from the Discussion opening paragraph and sec:disc-relevance (former sec:disc-findings and sec:disc-statistics) (Conclusion chapter still empty).
+% CHECK: every number must follow any rerun of s04/s06/s07.
+% 2026-12-11 (user: "higher academically phrased than the rest of the thesis, while not using wierd phrases like
+%   that of as bindings"): rewritten in a formal journal register (prevalent disease, incremental predictive value,
+%   discrimination, inversely associated) with no "that of", "as" or "such as" constructions. Same facts and numbers.
+%   "Independently developed extraction" = Medis (Methods sec:method-medis-agreement: developed independently).
+% 2026-12-11 (user: "trim it to about 280 words", after comparing with Aida's abstract of about 215 words): cut
+%   the agreement sentence (ICCs), the profile p-values (0.0098, 0.037), the C-statistic change (at most 0.007), the
+%   same-scan OR 1.00 (the sentence keeps "no association"), the prediction part of the aim; background merged into one
+%   sentence; the curvature profile kept in the conclusion. (Earlier word counts here dropped numbers and were too low; 469 tokens by wc after the last cuts.)
+% 2026-12-11 (user: FPCA of curvature is the thesis's own contribution and was significant; the cross-sectional
+%   versus longitudinal comparison showed opposite directions of curvature, a measurement artefact): FPCA named as
+%   proposed here (Intro: "this thesis proposes treating the curvature ... as a function"; not "novel", FPCA itself
+%   is established, sangalli2009aneurisk); profile p-values and the beta(t) region back (Results sec:results-fpca-components:
+%   band above zero for t 0.27 to 0.47 in the pLAD,
+%   written "the second quarter of the segment"). CAREFUL: for any plaque the cross-sectional OR is 1.00, null, not
+%   opposite; the opposite direction is in severity at moderate or worse (longitudinal 0.46 on 40 segments, cross-sectional
+%   1.27; sec:results-cross, fig:results-cross-severity). CHECK: Results 04 has an open \clarify that one cross-sectional
+%   curvature severity fit did not converge or gave crossing probabilities; confirm before submission. "Artefact" is
+%   written as a possibility ("may distort"), as in Discussion sec:disc-curvature, which also names selection.
+% 2026-12-11 (user: "it is not significant the other way but it goes in completely different direction with severity.
+%   that is the result I want to report"): any-plaque cross-sectional OR 1.00 (p = 0.99) kept as null; the severity
+%   result added: partial proportional odds, curvature OR 0.88 -> 0.83 -> 0.46 on the FU grade (LR q = 3, p = 0.0035)
+%   and 1.01 -> 1.16 -> 1.27 on the BL grade (p = 0.031); results/04_plaque_cohort.tex sec:results-severity,
+%   sec:results-cross. Only the two end cut points are written. Severity added to the methods paragraph.
+% 2026-12-11 (user: "also report severity and assymetry"): bifurcation severity LR q = 6, p = 0.038; |a| OR 1.05 ->
+%   1.24 -> 1.86, with 9 participants moderate or worse (results/04_plaque_cohort.tex sec:results-severity); the mild
+%   cut point is not written. CHECK: Results 04 \clarify, one bifurcation severity fit did not converge or gave crossing
+%   probabilities with only 9 at moderate or worse; confirm which fit before submission.
+% 2026-12-11 (user: "yes make those cuts", second time): cut the any-plaque cross-sectional OR 1.00 (p = 0.99; in
+%   Results sec:results-cross), merged the cross-sectional and severity methods sentences, cut "although few participants
+%   developed moderate or worse stenosis" from the conclusion (the nine participants stay in the results).
+% 2026-12-11 (user: "yes make those cuts"): cut the CAD-mortality clause, the prediction parts (cross-validation, no
+%   improved discrimination; Delta C -0.0069 to 0.0061 is in Results tab:results-added-value) and the mid LAD p = 0.037.
+% 2026-12-11 (user: keep the beta(t) sentence, "tighten the wording inside sentences then"): every result kept;
+%   words cut inside sentences only ("approximately", "the local", "the shape of", repeated subjects). "Any plaque"
+%   for minimal or worse (Methods sec:method-population: plaque of any grade). Body 469 -> about 410 tokens by wc.
+% 2026-12-11 (user's wording "at geometric low wall shear stress regions", "individual geometric shapes"): opening
+%   rewritten so sentence 1 names the regions and where they form (bends, bifurcations; Intro P2, asakura1990flow) and
+%   sentence 2 links back with "this geometry" and "individual differences".
+%   Same day (user: "at geometric distrinctive sites, where wall shear stress is low"): taken, as "geometrically
+%   distinctive coronary sites"; shorter. Then (user: "the link is not clear"): sentence 2 "this geometry" ->
+%   "the geometry of these sites", so it names what sentence 1 introduced.
+% 2026-12-11 (user: "make the cuts", to fit one page): "Over a median 10.1 years"; "serial CCTA" dropped from the
+%   cohort name (the methods say cross-sectional vs longitudinal); final sentence shortened to "unadjusted for
+%   multiplicity ... independent replication". Still two lines over, so also: the model sentence without "assessed by
+%   likelihood ratio tests" (the p-values imply the tests); "in only nine participants"; "plaque present at scanning may
+%   distort the association".
+% 2026-12-11 (user: "write what the problem is with prevalent disease"): "where plaque may already have altered it"
+%   Then (user: "can it be written better for an abstract"): split in two; "in whom ... remodelled the artery"
+%   (Glagov's term; "it" was ambiguous, "where" after patients wrong). (Intro P4, han2022plaque; Lit sec:lit-risk, glagov1987remodeling: geometry may be a consequence of plaque).
+% 2026-12-11 (user: "we dont know what branches"): asymmetry names the LAD and left circumflex; LAD defined there.
+%   To fit one page: "on the baseline scans" cut (cross-sectionally says it); "its LAD profile" in the conclusion.
+% 2026-12-11 (user: "more technical and computer science way of describing like the introduction does, remebering
+%   kits note"; research_notes/Kit feedback on introduction, comment 5: "geometric representations", "shape modelling",
+%   "in-house"): methods now as in the Introduction (geometric representation, 3D centerline and lumen surface,
+%   features derived automatically, curvature profile as a function decomposed by FPCA); beta(t) as "the coefficient
+%   function" (Intro: "the estimated coefficient function then locates where"). Band above zero for t 0.27 to 0.47.
+%   To fit one page: the two curvature severity sentences merged (the numbers show the opposite directions; the
+%   conclusion names them), and the first two conclusion sentences merged; extraction and feature sentences merged ("represented the coronary
+%   arteries as ..."); "(nine participants)"; the design sentence names curvature and the two designs again. The methods sentence on severity cut; the results sentence says
+%   "ordinal severity" and "longitudinally"/"cross-sectionally".
+%   To fit one page (same day): the conclusion's asymmetry clause cut; the asymmetry severity result stays in the
+%   results paragraph (p = 0.038, OR 1.05 -> 1.86, nine participants).
+% 2026-12-11 (user): aim "geometry measured on" (not "on") and "about 10 years later" (outcome read once at FU).
+%   To fit: "mostly examined patients with prevalent disease" (geometry is named in the sentence before).
+% 2026-12-11 (user, plan mossy-wandering-snail: "rewrite the abstract using a similar writing style" of the Bach
+%   article abstract, Ebdrup and Sorensen): one paragraph; funnel importance -> "However" -> "In this thesis" ->
+%   data and model named -> results with value (CI), p -> "while" for the contrast -> "In conclusion"; keywords line.
+%   Not copied: "we"/"our" (no first person), "leveraged", "significantly outperforming", its typos. Same facts and
+%   numbers as before. "Risk assessment rests on systemic risk factors alone": Intro P3 (score2_2021), uncited here.
+%   The CHECKs on the severity fits above still hold.
+%   Then (user: "this line does not work"): the "However" sentence joined two unrelated points; it now carries the gap
+%   (geometry of these sites beyond established risk factors unknown), and the prevalent-disease reason is its own sentence. To fit with the keywords: "from four unadjusted tests,
+%   require replication" (multiplicity in the sense of the tests, sec:disc-relevance); "curvature" for "coronary curvature".
+% 2026-12-11 (user: "what does it mean unadjusted?"): "four unadjusted tests" could read as not adjusted for risk
+%   factors; now "without correction for multiple testing" (each at 0.05; Bonferroni 0.0125, sec:disc-relevance).
+% 2026-12-11 (user: "more easily understood final sentence", "just state general copenhagen population study"):
+%   cohort as "the Copenhagen General Population Study" (Herlev-Oesterbro name dropped here); last sentence split:
+%   "The four main tests were not corrected for multiple testing, so the findings need to be confirmed in another cohort."
+% 2026-12-11 (user: "not corrected for multiple testing, but high light geometry"): closing on what geometry adds
+%   (prognostic framing, root CLAUDE.md: geometry carries information the risk factors do not); "suggest", not "show";
+%   "the shape of its curvature in particular": the pLAD profile p = 0.0098 is the only test below Bonferroni 0.0125
+%   (sec:disc-relevance). "Highlight" not used (thesis-style banned word). To fit and avoid repeating
+%   "beyond established risk factors": the conclusion's first sentence merged into the curvature and design sentence.
+% 2026-12-11 (user: "information on plaque development important for ???"): "on who develops plaque and where" (root
+%   CLAUDE.md: who = the question, where = read descriptively from the curvature model). Not "for prediction" or
+%   "risk stratification": no added predictive value (Delta C at most 0.007) and not a risk model.
+% 2026-12-11 (user: "shows signs of being important", end on what the results can be used for): "shows promise as a
+%   marker ... which warrants its evaluation for risk assessment in independent cohorts". A future use, not a claim of
+%   use now: no added predictive value here (Delta C at most 0.007), no external validation (root CLAUDE.md framing).
+% 2026-12-11 (user: "make the lines go in like aida"): four paragraphs as in Aida's abstract (background and aim,
+%   methods, results, conclusion), first line indented from the second paragraph on, no space between paragraphs;
+%   set locally (the thesis uses parskip and no indent elsewhere).
+% 2026-12-11 (user: close to "what parts of the shape responsible"; "it is not where it develops ... just what parts of
+%   the shape were above 0"): beta(t) gives the positions along the segment whose bending is associated with the
+%   segment outcome, not where the plaque lies; "associated with", not "responsible" (no causal wording).
+%   To fit: aim sentence "Here, geometry measured on ... is related to incident plaque".
+% 2026-12-12 (user): "incident plaque" -> "incident coronary plaque" (the outcome name of Methods 04); results
+%   sentence "diameter asymmetry" -> "LAD/LCx asymmetry" (root CLAUDE.md name), LCx defined in the methods sentence.
+% 2026-12-11 (user): keywords line removed (not usual in a DTU MSc abstract; Aida's has none).
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
+\begingroup
+\setlength{\parindent}{1.5em}\setlength{\parskip}{0pt}
 
-% One page. The problem, what you did, what you found. Write it last.
-Write the abstract here.
+Coronary artery disease is the leading cause of death worldwide, and atherosclerotic plaque develops preferentially
+at geometrically distinctive coronary sites, where wall shear stress is low.
+However, whether individual differences in the geometry of these sites are associated with plaque development
+beyond established risk factors is unknown.
+Previous studies mostly examined patients with prevalent disease, in whom plaque may already have remodelled the
+artery.
+Here, geometry measured on plaque-free coronary computed tomography angiography (CCTA) is related to incident
+coronary plaque about 10 years later in 962 participants of the
+Copenhagen General Population Study.
+
+The in-house deep learning model CoronaryExplorer represented the arteries as three-dimensional centerlines and lumen
+surfaces, from which the left main bifurcation angle, the diameter asymmetry between the left anterior descending
+(LAD) and left circumflex (LCx) arteries and the average curvature of nine segments were derived automatically.
+To model the shape of curvature beyond its average, this thesis proposes treating the curvature profile of the
+proximal and mid LAD as a function, decomposed by functional principal component analysis.
+Logistic models were adjusted for the six SCORE2 risk factors and follow-up time.
+
+Over a median 10.1 years, 391 participants (40.6\%) developed plaque.
+Segmental curvature was inversely associated with incident coronary plaque (odds ratio 0.87 per standard deviation, 95\%
+confidence interval 0.78 to 0.98, $p = 0.018$), and the profile shape was associated with plaque in the proximal
+($p = 0.0098$) and mid LAD, with the coefficient function locating higher odds in the second quarter of the proximal
+LAD.
+The bifurcation angle and LAD/LCx asymmetry were not associated with incident coronary plaque ($p = 0.53$) but were
+associated with its severity ($p = 0.038$), with the asymmetry odds ratio rising from 1.05 for any plaque to 1.86 for
+moderate or worse stenosis (nine participants).
+With ordinal severity as the outcome, the curvature odds ratio fell from 0.88 to 0.46 longitudinally ($p = 0.0035$),
+while it rose from 1.01 to 1.27 when geometry and plaque were taken from the same baseline scan ($p = 0.031$).
+
+In conclusion, greater curvature was associated with lower odds, contrary to the wall shear stress
+hypothesis, and the opposite severity associations in the two designs suggest that plaque present at scanning may
+distort the association.
+Although the four main tests were not corrected for multiple testing, coronary geometry, particularly its curvature
+profile, shows promise as a marker of who develops plaque, with the coefficient function indicating which parts of
+the shape are associated with it.
+
+\endgroup

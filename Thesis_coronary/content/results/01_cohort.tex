@@ -1,3 +1,53 @@
+% 2026-12-14 (user): sec:results-missing adds the participants of the bifurcation model with the pLAD (110, 13.8%) and
+%   the pLCx (181, 22.7%) under 10 mm, from results/bifurcation_window.md (bifurcation_window.py, part 1; length from O
+%   to the proximal/mid boundary of helpers.split). For the Discussion (sec:disc-bifurcation).
+% 2026-12-10 (user: "have the chapter opening be at the top, remove this: Before the data ..."): the cohort and
+%   model paragraphs now open the section above fig:results-flow; the pre-delivery sentence and its \clarify removed.
+%   Still open for Kit: the number excluded before delivery for each reason, and whether the exclusions follow the
+%   design of the CGPS serial CCTA study. Layout: the \FloatBarriers after tab:results-missing and before 7.1.3 removed (half-empty pages); the chart
+%   is [H] with tighter spacing so it fits under the first paragraph; the models paragraph follows it.
+%   fig:results-location and tab:results-features defined above their paragraphs, so they can share a page with text.
+% 2026-12-10 (user: "should I just go from what I have?", "make the change"): fig:results-flow starts at the 2,103
+%   delivered; the top box and "Excluded before delivery" ([n] unknown, ask Kit) removed, and the pre-delivery
+%   exclusions are stated in the text without a count. Kit's note of 2,987 with a study id and both scan dates is not
+%   used until Kit confirms where the angina/MI/PCI exclusions were made.
+% 2026-12-10 (user: "fill out the result with the real values"): every value from models_report_final.md (run_all.sh
+%   2026-12-10, sheets of 2,103, any plaque). Still \mock: the participants with both scans and those excluded before
+%   delivery (not in the report; ask Kit). Counts 1-4 kept as <5 (MIN_CELL). The 36 curvature segments that failed with
+%   a KeyError have no reason row in tab:results-missing (129 + ... + 44 = 1,020 = 417 + 477 + 90 + 36).
+% 2026-12-10 (user: "make the other design switch"): in fig:results-flow each model's exclusion box now comes before its
+%   purple model box, so the chart ends on the three model counts (STROBE/CONSORT order).
+% 2026-12-10 (user: "change the name of analysed cohort it is slightly misleading"): "analysed cohort" -> "study cohort"
+%   in fig:results-flow and the text, the name Methods sec:method-population already gives the 966 (no model uses all of them).
+% 2026-12-10 (user: "can there be one line in the top of page 1 while still keeping the figure"): one sentence pointing
+%   to fig:results-flow above the chart, which stays on the chapter's first page.
+% 2026-12-10 (user: "make figure 7.1 cleaner more up to industry standard"; colours kept): fig:results-flow in the
+%   STROBE/CONSORT form: every count as (n = ...) after its label, exclusion boxes headed "Excluded", one reason per line;
+%   each model's left-out participants in a pink box below it; equal box widths and model heights. Stage bands
+%   (Enrolment, Selection, Analysis) tried and dropped: the chart no longer fit the chapter's first page. Counts and \mock{} unchanged.
+%   Same day (user): models ordered bifurcation, curvature, curvature profile (left to right), as in the Methods.
+% 2026-12-10 (user: "have the figure be on the first page. split up the introduction text. make a bit more room"): the
+%   flow chart moved before the text, right under the section heading; the opening split into three paragraphs; more
+%   space between the boxes. To fit the chapter's first page the main path sits on the left with wider exclusion boxes
+%   on the right, and the three models sit side by side, each with the participants it left out inside its box (the
+%   profile model counted from the analysed cohort: 966 - 601 = 365, 966 - 782 = 184, old sheets).
+% 2026-12-10 (user: "update the figure to explain stuff with the clinical. should we start from the centerlines?"):
+%   fig:results-flow starts from the Herlev-Osterbro participants with both scans ([n], ask Kit), then the exclusion
+%   made before delivery (unstable angina, MI, PCI or chest pain at baseline; technical reasons; Kit 2026-12-10, counts
+%   not known), then the 2,103 of the corrected sheets. Not started from the 1,797 centerlines: eligibility and the
+%   outcome come from the sheets, and the participants without centerlines (557 of the sheets, sheet_coverage.md,
+%   2026-12-10) are a loss the reader must see ("No CoronaryExplorer output", [n] after the rerun). The 251 with
+%   centerlines but no sheet row are not in the flow (they were never delivered). Every count below 2,103 is from the
+%   old 1,801 sheets and \mock{} until s04 cohort is rerun; the model boxes below still hold the old counts.
+%   CAREFUL: the Data chapter owns the delivered data; move the exclusion sentence there once Kit's counts are in, and
+%   keep a pointer here.
+% 2026-12-10 (user: "choose the bar chart"): fig:results-location is now the stacked bar chart of the segments with plaque
+%   by follow-up grade (segment_grades_plaque_free.pdf); the segment Sankey is out of the thesis (still drawn by
+%   data_chapter.py outcome_counts).
+% 2026-12-10 (user: "extend the sankey plot from segment with any plaque to for each segment go into severity grade"):
+%   fig:results-location gains a third column, each segment into its follow-up grade (minimal, mild, moderate or worse;
+%   data_chapter.py segment_nodes, counts in outcome_counts.md), full text width; one sentence with the grade totals
+%   (\mock). \resultfigure shows the mock until the figure is copied from the server.
 % 2026-12-10 (user: "replace the location table with the segment Sankey"): tab:results-location replaced by
 %   fig:results-location (data_chapter.py outcome_counts, any plaque, analysed cohort); the two participant sentences
 %   kept, their counts from outcome_counts.md (plaque: only outside the nine segments).
@@ -104,77 +154,102 @@
 %   curvature "artery missing" and "fewer than two profile points". TO DO in s04_statistical_model.py cohort: count
 %   the curvature reasons in segments over the nine (now participants per artery); profile rows need the profile code.
 %   CAREFUL when refilling: counts 1-4 shown as <5 (MIN_CELL). "could did so" fixed to "did so".
+% 2026-12-11 (user: "is there really 74 that was graded to poor", "write graded reliably"): the 74 are excluded by
+%   helpers.cohort for FU ct_cag_uneval > 0 (a COUNT of unevaluable segments, 0-17, any of the 17 segments) or
+%   ct_cag_incomplete > 0 (codes undocumented); not a whole-scan grade. Text and flow chart say so.
+% 2026-12-11 (user: "make sure the text sounds natural", Where Plaque Developed moved above Missing Values): prose
+%   reworded for flow; models paragraph in Methods order (bifurcation, curvature, profile); missing-value
+%   comparisons carry their percentages from tab:results-missing; one sentence on the angle and a added to 7.1.3.
 \section{Study Cohort}
 \label{sec:results-cohort}
 
-Of the 1,801 Herlev--{\O}sterbro participants, 1,077 were free of plaque at baseline (Figure~\ref{fig:results-flow}).
-Of these, 75 were excluded since their follow-up scan was too poor to grade plaque.
-CoronaryExplorer gave no output for three more, and 33 had a missing risk factor or follow-up time.
-The remaining 966 participants formed the analysed cohort.
-Over a median follow-up of 10.1 years (IQR 9.7 to 12.8), \mock{60} (\mock{6.2\%}) of them developed plaque.
-\clarify{Every count of plaque (blue) is made up until s04 cohort and s06 models are rerun with plaque of any grade as the outcome.}
-
-The three models were fitted on different parts of this cohort.
-The curvature model held 7,660 segments of 959 participants, with plaque in \mock{56} segments.
-The bifurcation model held the 796 participants with both the bifurcation angle and the LAD/LCx asymmetry, of whom \mock{14} developed plaque in the proximal LAD or the proximal LCx.
-The curvature profile model held the 601 participants with a curve in the proximal LAD and the 782 with one in the mid LAD, of whom \mock{12} and \mock{12} developed plaque in the segment.
+Figure~\ref{fig:results-flow} shows the selection of the study cohort and of the participants in the three models.
+Of the 2,103 participants, 1,377 were free of atherosclerotic plaque at baseline.
+Of these, 74 were excluded as their follow-up scan could not be graded reliably.
+CoronaryExplorer gave no output for 311 more, and 30 had a missing risk factor or follow-up time.
+The remaining 962 participants formed the study cohort.
+Over a median follow-up of 10.1 years (IQR 9.7 to 12.8), 391 (40.6\%) of them developed plaque.
 
 \begin{figure}[H]
   \centering
   \definecolor{fpcapurple}{HTML}{9C50CC}
   \definecolor{fpcapink}{HTML}{F292B9}
   \begin{tikzpicture}[
-      font=\footnotesize,
-      box/.style={draw=fpcapurple!30, fill=fpcapurple!8, rounded corners=3pt, align=center, text width=5.6cm, inner sep=3pt},
-      excl/.style={draw=fpcapink!30, fill=fpcapink!8, rounded corners=3pt, align=left, text width=4.1cm, inner sep=3pt},
-      model/.style={box, draw=fpcapurple!60, fill=fpcapurple!16, text width=4.6cm},
+      font=\footnotesize, line width=0.5pt,
+      box/.style={draw=fpcapurple!30, fill=fpcapurple!8, rounded corners=1pt, align=center, text width=5.5cm, inner sep=4pt},
+      key/.style={box, draw=fpcapurple!60, fill=fpcapurple!16},
+      excl/.style={draw=fpcapink!40, fill=fpcapink!8, rounded corners=1pt, align=left, text width=6.2cm, inner sep=4pt},
+      model/.style={key, text width=3.85cm, minimum height=1.85cm},
+      mexcl/.style={excl, text width=3.85cm, minimum height=1.1cm},
       arr/.style={-{Stealth[length=2mm]}},
-      node distance=5mm
+      node distance=4mm
     ]
-    \node[box] (all) {Herlev--{\O}sterbro participants\\with baseline and follow-up\\CCTA, \mbox{$n = 1{,}801$}};
-    \node[box, below=of all] (free) {Plaque-free at baseline, \mbox{$n = 1{,}077$}};
-    \node[box, below=of free] (grad) {Follow-up scan gradable, \mbox{$n = 1{,}002$}};
-    \node[box, below=10mm of grad, draw=fpcapurple!60, fill=fpcapurple!16] (rf) {Analysed cohort, \mbox{$n = 966$}\\developed plaque: \mock{60}};
+    % main path on the left (x = -3), exclusions on the right of x = 0.1
+    \coordinate (ex) at (0.1, 0);
+    \node[box] (all) at (-3, 0) {Participants with visual analysis and\\patient characteristics \mbox{($n = 2{,}103$)}};
+    \node[box, below=of all] (free) {Plaque-free at baseline \mbox{($n = 1{,}377$)}};
+    \node[box, below=of free] (grad) {Follow-up scan gradable \mbox{($n = 1{,}303$)}};
+    \node[key, below=8mm of grad] (rf) {\textbf{Study cohort} \mbox{($n = 962$)}\\Developed plaque \mbox{($n = 391$)}};
 
-    \foreach \a/\b/\n/\t in {all/free/e1/{Plaque at baseline, \mbox{$n = 724$}},
-                             free/grad/e2/{Follow-up image quality\\too low, \mbox{$n = 75$}},
-                             grad/rf/e3/{No CoronaryExplorer output, \mbox{$n = 3$}\\Missing risk factor or\\follow-up time, \mbox{$n = 33$}}} {
+    \foreach \a/\b/\n/\t in {all/free/e1/{Excluded \mbox{($n = 726$)}\\Plaque at baseline},
+                             free/grad/e2/{Excluded \mbox{($n = 74$)}\\A follow-up segment could not\\be graded reliably},
+                             grad/rf/e3/{Excluded\\No CoronaryExplorer output \mbox{($n = 311$)}\\Missing risk factor or follow-up time \mbox{($n = 30$)}}} {
       \draw[arr] (\a) -- (\b);
       \coordinate (m) at ($(\a.south)!0.5!(\b.north)$);
-      \node[excl, anchor=west] (\n) at ($(m) + (3.0, 0)$) {\t};
+      \node[excl, anchor=west] (\n) at (m -| ex) {\t};
       \draw[arr] (m) -- (\n.west);
     }
 
-    \coordinate (split) at ($(rf.south) + (0, -3mm)$);
-    \node[model, anchor=north] (curv) at ($(rf.south) + (-3.2, -15.5mm)$) {Curvature model, 959 participants\\7,660 segments, \mock{56} with\\plaque};
-    \node[model, anchor=north] (bif) at ($(rf.south) + (3.2, -15.5mm)$) {Bifurcation model\\796 participants\\\mock{14} with plaque\\in the proximal LAD or LCx};
-    \node[model, anchor=north] (prof) at ($(curv.south) + (0, -12mm)$) {Curvature profile model\\proximal LAD: 601 participants,\\\mock{12} with plaque\\mid LAD: 782 participants,\\\mock{12} with plaque};
-    \draw[arr] (curv) -- (prof);
-    \coordinate (mp) at ($(curv.south)!0.5!(prof.north)$);
-    \node[excl, anchor=west, text width=3.3cm] (e7) at ($(mp) + (0.25, 0)$) {No usable curve:\\proximal LAD, \mbox{$n = 358$}\\mid LAD, \mbox{$n = 177$}};
-    \draw[arr] (mp) -- (e7.west);
-    \draw (rf.south) -- (split);
-    \foreach \b/\n/\t in {curv/e5/{No curvature in\\any segment, \mbox{$n = 7$}},
-                          bif/e6/{No angle or LAD/LCx\\asymmetry, \mbox{$n = 170$}}} {
-      \draw[arr] (split) -| (\b.north);
-      \coordinate (m) at ($(split -| \b.north)!0.5!(\b.north)$);
-      \node[excl, anchor=west, text width=3.3cm] (\n) at ($(m) + (0.25, 0)$) {\t};
-      \draw[arr] (m) -- (\n.west);
+    % the three models side by side, each after the participants it left out, so the chart ends on the model counts
+    \coordinate (s0) at ($(rf.south) + (0, -3mm)$);
+    \draw (rf.south) -- (s0);
+    \foreach \x/\n/\t/\o in {0/curv/{\textbf{Curvature model}\\\mbox{$n = 954$} participants\\7,638 segments\\737 with plaque}/{Excluded \mbox{($n = 8$)}\\Curvature could not be\\computed in any segment},
+                             4.25/prof/{\textbf{Curvature profile model}\\Proximal LAD \mbox{($n = 599$)}\\159 with plaque\\Mid LAD \mbox{($n = 782$)}\\150 with plaque}/{Excluded:\ no usable curve\\Proximal LAD \mbox{($n = 363$)}\\Mid LAD \mbox{($n = 180$)}},
+                             -4.25/bif/{\textbf{Bifurcation model}\\\mbox{$n = 797$} participants\\213 with plaque in the\\proximal LAD or LCx}/{Excluded \mbox{($n = 165$)}\\Angle or LAD/LCx asymmetry\\could not be computed}} {
+      \node[mexcl, anchor=north] (x\n) at ($(s0 -| \x, 0) + (0, -4mm)$) {\o};
+      \node[model, below=3mm of x\n] (\n) {\t};
+      \draw[arr] (x\n.south) -- (\n.north);
     }
+    \draw (s0 -| xbif.north) -- (s0 -| xprof.north);
+    \foreach \n in {curv, prof, bif} {\draw[arr] (s0 -| x\n.north) -- (x\n.north);}
+
   \end{tikzpicture}
-  \caption{Selection of the analysed cohort and of the participants in the three models.}
+  \caption{Selection of the study cohort and of the participants in the three models.}
   \label{fig:results-flow}
 \end{figure}
-\FloatBarrier
+
+Each model used the part of the cohort in which its features could be computed.
+The bifurcation model included the 797 participants with both the bifurcation angle and the LAD/LCx asymmetry, of whom 213 developed plaque in the proximal LAD or LCx.
+The curvature model included 7,638 segments of 954 participants, and plaque developed in 737 of these segments.
+The curvature profile model included the 599 participants with a usable curve in the proximal LAD and the 782 with one in the mid LAD, of whom 159 and 150 developed plaque in that segment.
+
+\subsection{Where Plaque Developed}
+\label{sec:results-location}
+
+\begin{figure}[!htb]
+  \centering
+  \resultfigure{content/results/figures/cohort/segment_grades_plaque_free.pdf}{content/results/figures/mock/segment_grades_plaque_free.pdf}
+  \caption{Segments in which plaque developed in the study cohort, in the nine segments of the LAD, the LCx and the RCA and in the other segments (the LM and the side branches), divided by their grade at follow-up. The number beside each bar is the number of segments with plaque. A participant counts once for each segment with plaque.}
+  \label{fig:results-location}
+\end{figure}
+
+Of the 391 participants who developed plaque, 371 (94.9\%) had it in at least one of the nine segments of the LAD, the LCx and the RCA.
+The other 20 (5.1\%) had it only in the LM or a side branch, so all their segments in the curvature model counted as free of plaque.
+In total, plaque developed in 1,059 segments, and most of it was minimal at follow-up (Figure~\ref{fig:results-location}).
+Of these segments, 722 were graded minimal, 273 mild and 64 moderate or worse.
+
+
 
 \subsection{Missing Values}
 \label{sec:results-missing}
 
-Of the 966 participants, 115 had no bifurcation angle and 170 no LAD/LCx asymmetry, and between 25 and 249 per segment had no curvature (Table~\ref{tab:results-missing}).
-\clarify{The directions below were read with the mislabelled follow-up outcome; check them against the rerun.}
-Participants whose LAD/LCx asymmetry could not be computed developed plaque in the proximal LAD or LCx \mock{somewhat more often} than the others.
-Participants with no bifurcation angle did so \mock{about as often}.
-For curvature, segments that could not be measured developed plaque \mock{more often in the proximal LAD and less often in the mid and distal LAD, and almost none of them did in the LCx and the RCA}.
+Of the 962 participants, the bifurcation angle could not be computed in 113 and the LAD/LCx asymmetry in 165 (Table~\ref{tab:results-missing}).
+Curvature could not be computed in 1,020 (11.8\%) of the 8,658 segments, and their distribution across the nine segments is given in Table~\ref{tab:results-missing}.
+Participants whose LAD/LCx asymmetry could not be computed developed plaque in the proximal LAD or LCx about as often as the others (25.5\% and 26.7\%).
+Those whose bifurcation angle could not be computed did so somewhat less often (22.1\% and 27.1\%).
+Of the 797 participants in the bifurcation model, 110 (13.8\%) had a proximal LAD and 181 (22.7\%) a proximal LCx shorter than 10\,mm, the far end of the stretch over which both features were measured (Section~\ref{sec:method-angle}).
+Segments in which curvature could not be computed developed plaque less often than the others in the proximal LAD and the proximal and distal LCx, and about as often or more often in the other six segments.
+Participants without a usable curve developed plaque less often than those with one, both in the proximal LAD (18.5\% and 26.5\%) and in the mid LAD (14.4\% and 19.2\%).
 
 \begin{table}[!htb]
   \centering
@@ -188,91 +263,77 @@ For curvature, segments that could not be measured developed plaque \mock{more o
     \cmidrule(l){3-4}
     & Missing, $n$ & Missing & Available \\
     \midrule
-    Bifurcation angle & 115 & \mock{2 (1.7)} & \mock{17 (2.0)} \\
-    \quad No left main label & 63 & & \\
-    \quad LAD or LCx missing & 35 & & \\
-    \quad No shared point, or an artery under 10\,mm & 14 & & \\
+    Bifurcation angle & 113 & 25 (22.1) & 230 (27.1) \\
+    \quad No left main label & 60 & & \\
+    \quad LAD or LCx missing & 34 & & \\
+    \quad No shared point, or an artery under 10\,mm & 15 & & \\
     \addlinespace
-    LAD/LCx asymmetry & 170 & \mock{5 (2.9)} & \mock{14 (1.8)} \\
-    \quad Bifurcation angle missing & 98 & & \\
-    \quad A cut without a diameter & 69 & & \\
+    LAD/LCx asymmetry & 165 & 42 (25.5) & 213 (26.7) \\
+    \quad Bifurcation angle missing & 94 & & \\
+    \quad A cut without a diameter & 67 & & \\
     \addlinespace
     \multicolumn{4}{@{}l}{\emph{Curvature, reasons over the nine segments}} \\
-    \quad Artery missing & \mock{[n]} & & \\
-    \quad Fewer than two profile points & \mock{[n]} & & \\
+    \quad No left main, LAD or LCx label & 417 & & \\
+    \quad Artery missing & 90 & & \\
+    \quad Fewer than two profile points & 477 & & \\
     \addlinespace
     \multicolumn{4}{@{}l}{\emph{Curvature}} \\
-    \quad Proximal LAD & 131 & \mock{3 (2.3)} & \mock{14 (1.7)} \\
-    \quad Mid LAD & 90 & \mock{1 (1.1)} & \mock{12 (1.4)} \\
-    \quad Distal LAD & 96 & \mock{0 (0.0)} & \mock{12 (1.4)} \\
-    \quad Proximal LCx & 249 & \mock{1 (0.4)} & \mock{2 (0.3)} \\
-    \quad Mid LCx & 159 & \mock{0 (0.0)} & \mock{1 (0.1)} \\
-    \quad Distal LCx & 201 & \mock{0 (0.0)} & \mock{3 (0.4)} \\
-    \quad Proximal RCA & 39 & \mock{0 (0.0)} & \mock{2 (0.2)} \\
-    \quad Mid RCA & 25 & \mock{0 (0.0)} & \mock{6 (0.6)} \\
-    \quad Distal RCA & 44 & \mock{0 (0.0)} & \mock{4 (0.4)} \\
+    \quad Proximal LAD & 129 & 24 (18.6) & 202 (24.2) \\
+    \quad Mid LAD & 87 & 16 (18.4) & 160 (18.3) \\
+    \quad Distal LAD & 93 & 11 (11.8) & 63 (7.2) \\
+    \quad Proximal LCx & 247 & 13 (5.3) & 65 (9.1) \\
+    \quad Mid LCx & 157 & 10 (6.4) & 28 (3.5) \\
+    \quad Distal LCx & 197 & $<$5 (0.5) & 10 (1.3) \\
+    \quad Proximal RCA & 39 & $<$5 (7.7) & 76 (8.2) \\
+    \quad Mid RCA & 27 & $<$5 (11.1) & 101 (10.8) \\
+    \quad Distal RCA & 44 & $<$5 (6.8) & 32 (3.5) \\
     \addlinespace
     \multicolumn{4}{@{}l}{\emph{Curvature profile}} \\
-    \quad Proximal LAD & \mock{[n]} & \mock{[n]} & \mock{[n]} \\
-    \qquad Curvature missing & \mock{[n]} & & \\
-    \qquad Under 10\,mm or fewer than five profile points & \mock{[n]} & & \\
-    \quad Mid LAD & \mock{[n]} & \mock{[n]} & \mock{[n]} \\
-    \qquad Curvature missing & \mock{[n]} & & \\
-    \qquad Under 10\,mm or fewer than five profile points & \mock{[n]} & & \\
+    \quad Proximal LAD & 363 & 67 (18.5) & 159 (26.5) \\
+    \qquad Curvature missing & 129 & & \\
+    \qquad Under 10\,mm or fewer than five profile points & 234 & & \\
+    \quad Mid LAD & 180 & 26 (14.4) & 150 (19.2) \\
+    \qquad Curvature missing & 87 & & \\
+    \qquad Under 10\,mm or fewer than five profile points & 93 & & \\
     \bottomrule
   \end{tabular}
 \end{table}
-\FloatBarrier
 
-\subsection{Where Plaque Developed}
-\label{sec:results-location}
 
-Of the \mock{60} participants who developed plaque, \mock{47} (\mock{78.3\%}) had it in at least one segment of the analysed arteries (the LAD, the LCx or the RCA).
-The other \mock{13} (\mock{21.7\%}) had it only in the LM or a side branch, so the curvature model counted them as not having developed plaque.
-Figure~\ref{fig:results-location} shows the segments in which plaque developed.
+% Figure from CGPS_data/thesis_final/data_chapter.py outcome_counts (draw_grade_bars, segment_grades_plaque_free,
+%   --ct-rows for the analysed cohort); copy to figures/cohort/ after the server run. Exact counts: check the data rules.
 
-% Figure from CGPS_data/thesis_final/data_chapter.py outcome_counts (segment_sankey_plaque_free, --ct-rows for the
-%   analysed cohort); copy to figures/cohort/ after the server run. Exact counts: check the data rules first.
-\begin{figure}[!htb]
-  \centering
-  \IfFileExists{content/results/figures/cohort/segment_sankey_plaque_free.pdf}{%
-    \includegraphics[width=0.75\textwidth]{content/results/figures/cohort/segment_sankey_plaque_free.pdf}}{%
-    \fbox{\parbox[c][5cm][c]{0.7\textwidth}{\centering\mock{Figure from \texttt{data\_chapter.py outcome\_counts} after the server run}}}}
-  \caption{Segments in which plaque developed in the analysed cohort, divided into the nine segments of the LAD, the LCx and the RCA and the other segments (the LM and the side branches). A participant counts once for each segment with plaque.}
-  \label{fig:results-location}
-\end{figure}
-
-\FloatBarrier
 \subsection{Geometric Features in the Cohort}
 \label{sec:results-features}
 
-Average curvature was highest in the distal LAD and the LCx, and lowest in the mid and distal RCA (Table~\ref{tab:results-features}).
-
 \begin{table}[!htb]
   \centering
-  \caption{Distribution of the geometric features in the 966 participants of the analysed cohort. Curvature in degrees per mm, the angle in degrees; $a = \ln(D_{\mathrm{LCx}}/D_{\mathrm{LAD}})$. The missing values are in Section~\ref{sec:results-missing}.}
+  \caption{Distribution of the geometric features in the 962 participants of the study cohort. Curvature is in degrees per mm, the bifurcation angle in degrees, and the LAD/LCx asymmetry is $|a| = |\ln(D_{\mathrm{LCx}}/D_{\mathrm{LAD}})|$. The missing values are in Section~\ref{sec:results-missing}.}
   \label{tab:results-features}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lc@{}}
+  \begin{tabular}{@{}lcc@{}}
     \toprule
-    & Mean (SD) \\
+    & Mean (SD) & Median (IQR) \\
     \midrule
-    Bifurcation angle & 69.2 (28.7) \\
-    $|a|$ & 0.173 (0.161) \\
-    $a$ & $-0.073$ (0.225) \\
+    Bifurcation angle & 69.3 (28.9) & 65.5 (48.1 to 87.2) \\
+    $|a|$ & 0.172 (0.160) & 0.125 (0.061 to 0.231) \\
     \addlinespace
-    \multicolumn{2}{@{}l}{\emph{Curvature}} \\
-    \quad Proximal LAD & 3.12 (1.26) \\
-    \quad Mid LAD & 3.07 (1.45) \\
-    \quad Distal LAD & 4.44 (1.92) \\
-    \quad Proximal LCx & 4.33 (2.05) \\
-    \quad Mid LCx & 4.11 (1.96) \\
-    \quad Distal LCx & 4.08 (2.04) \\
-    \quad Proximal RCA & 3.42 (1.50) \\
-    \quad Mid RCA & 2.98 (1.44) \\
-    \quad Distal RCA & 2.88 (1.31) \\
+    \multicolumn{3}{@{}l}{\emph{Curvature}} \\
+    \quad Proximal LAD & 3.15 (1.28) & 2.87 (2.31 to 3.69) \\
+    \quad Mid LAD & 3.07 (1.46) & 2.67 (2.12 to 3.63) \\
+    \quad Distal LAD & 4.45 (1.93) & 4.06 (2.90 to 5.71) \\
+    \quad Proximal LCx & 4.32 (2.07) & 3.88 (2.95 to 5.14) \\
+    \quad Mid LCx & 4.07 (1.93) & 3.47 (2.75 to 4.86) \\
+    \quad Distal LCx & 4.03 (1.99) & 3.55 (2.64 to 4.93) \\
+    \quad Proximal RCA & 3.45 (1.52) & 3.14 (2.34 to 4.24) \\
+    \quad Mid RCA & 2.96 (1.39) & 2.68 (2.13 to 3.39) \\
+    \quad Distal RCA & 2.88 (1.31) & 2.56 (2.11 to 3.29) \\
     \bottomrule
   \end{tabular}
 \end{table}
+
+The bifurcation angle had a mean of 69.3 degrees (SD 28.9), and on average the wider of the LAD and the LCx was 19\% larger in diameter than the narrower one (Table~\ref{tab:results-features}).
+Average curvature was highest in the distal LAD and the LCx, and lowest in the mid and distal RCA.
+
 \FloatBarrier

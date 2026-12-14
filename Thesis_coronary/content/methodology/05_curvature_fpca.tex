@@ -1,3 +1,12 @@
+% 2026-12-11 (user: "add this to ... the thesis", after the FPCA toy study note): the sentence before
+%   eq:method-fpca-beta now gives the reason for the division, psi_k estimated on the score divided by its SD, so the
+%   coefficient of the unscaled score is psi_k/sqrt(lambda_k). Matches s06_association_prediction.profile_beta
+%   (W = V / sqrt(lam) * G). Uncited; own algebra from eq:method-lp-fpca.
+% 2026-12-10 (user: "remove the clarification points from methodology, beside the one regarding the tracer"):
+%   \clarify on the pLAD/mLAD event counts and on unstable components removed.
+% 2026-12-10 (user, after the coefficient function moved to the Technical Background as eq:tech-fpca-beta):
+%   eq:method-fpca-beta now points to eq:tech-fpca-beta and says only that the coefficient of the unscaled score is
+%   psi_k / sqrt(lambda_k); the pointer to app:fpca-model for the derivation is cut (the appendix no longer holds it).
 % 2026-12-10 (user: any plaque the only outcome): "obstructive" removed from the outcome wording; \clarify on the
 %   event counts now asks about any plaque.
 % 2026-12-07 (user: only one curvature profile extreme plot): the check sentence now names the one figure shown,
@@ -179,7 +188,6 @@ The average curvature gives the same value to a segment with one sharp bend as t
 To test whether the shape of the bending is associated with incident coronary plaque beyond how much the segment bends, and to estimate how much it adds to predicting it, the whole curvature profile was summarised by FPCA (Section~\ref{sec:tech-fpca}) and related to the outcome in a model of its own.
 This was done in the proximal and the mid LAD, where plaque developed most often (Section~\ref{sec:results-cohort}).
 A sharp bend at the start of the proximal LAD may relate to plaque differently from the same bend in the mid LAD, so each of the two segments had its own FPCA and its own model.
-\clarify{Check against the counts of any plaque that the proximal and mid LAD are still the two segments with most events (the 2026-12-01 counts at any grade were 275 and 201).}
 
 \subsubsection{Curvature Profiles as Curves}
 
@@ -203,7 +211,6 @@ FPCA then subtracted the mean of these curves, $\mu(t)$, the bending pattern com
 
 Few participants developed plaque in each segment, so the number of components was fixed at $K = 3$ in both segments before the outcome was linked (Section~\ref{sec:tech-fpca-k}).
 Their FVE was reported, and their stability was checked by repeating FPCA on 200 bootstrap samples of the participants with a curve in the segment (Appendix~\ref{app:fpca-model}).
-\clarify{Decide before the outcome is linked what is done if a component is unstable.}
 Each component was read from its mode of variation (Eq.~\eqref{eq:tech-fpca-mode}).
 To check that the mode describes curves that occur, the participants whose scores on the first component of the proximal LAD were closest to $+2$ and $-2$ SD were also shown.
 
@@ -219,11 +226,11 @@ where $\xi_{ik}$ is the $k$th score of participant $i$ (Eq.~\eqref{eq:tech-fpca-
 The base model thus held 9 coefficients and the extended model 12.
 
 Each score describes a whole shape, not a position along the segment.
-To show where along the segment the bending mattered, the $K$ score terms were also written as one coefficient function with a coefficient at each position $t$,
+To show where along the segment the bending mattered, the $K$ score terms were also written as one coefficient function (Eq.~\eqref{eq:tech-fpca-beta}).
+The coefficient $\psi_k$ was estimated on the score divided by its standard deviation, so the coefficient of the unscaled score $\xi_{ik}$ is $\psi_k/\sqrt{\lambda_k}$ and
 \begin{equation}
-  \beta(t) = \sum_{k=1}^{K} \frac{\psi_k}{\sqrt{\lambda_k}}\, \phi_k(t)
+  \beta(t) = \sum_{k=1}^{K} \frac{\psi_k}{\sqrt{\lambda_k}}\, \phi_k(t) .
   \label{eq:method-fpca-beta}
 \end{equation}
-(Appendix~\ref{app:fpca-model}).
 A positive $\beta(t)$ means that bending more at position $t$ than the segment's own average went with higher odds of developing plaque in the segment.
 $\beta(t)$ was shown with a 95\% band that holds along the whole segment at once, so it can be read at every position (Appendix~\ref{app:fpca-model}).

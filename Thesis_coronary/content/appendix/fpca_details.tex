@@ -1,3 +1,7 @@
+% 2026-12-10 (user): CUT from app:fpca-model the two sentences on the integral form of the score terms and the
+%   functional GLM with the coefficient function in the first K eigenfunctions (wang2016fda; PDF not in papers/,
+%   claim unverified). Both now in the Technical Background, eq:tech-fpca-beta (gertheiss2024fda, read). The
+%   scaling sentence now names eq:method-fpca-beta.
 % Appendix: the mathematics of FPCA behind the word-only sec:tech-fpca (technical/04_fpca.tex).
 % Created 2026-11-26 (user: "put all with eigenvalues and vectors in appendix"). Text, equations, labels,
 % figures and cites moved unchanged from 03_fpca.tex, apart from linking sentences and "curve" ->
@@ -57,6 +61,9 @@ On the grid, FPCA is therefore a principal component analysis with the positions
 
 Functions with the same peak at different positions give a flat mean that resembles none of them, so a position must mean the same on every function \cite{wang2016fda}.
 
+% 2026-12-10 (user: results figures restyled): fig:app-fpca-modes (profile_modes.pdf, s06 models --profiles) moved here
+%   from the two beta(t) figures of Results 03; moved back to Results as fig:results-fpca-modes the same day (user: the
+%   shapes of the three components in Results, as in the Technical Background).
 % 2026-12-01: moved here from Methods sec:method-fpca (user: technical parts to the appendix). CHECK: the Scheffe
 %   multiplier sentence has no citation; source not opened (e.g. Ruppert, Wand and Carroll, Semiparametric
 %   Regression). No FPCA code yet; the text must match it when written in thesis_final/.
@@ -70,9 +77,7 @@ The cosine is 1 when the two shapes agree up to their sign.
 A component counted as stable when the median of this value over the 200 samples was at least 0.9.
 The sign of each eigenfunction was fixed so that its value at the start of the segment was positive.
 
-The $K$ score terms of Eq.~\eqref{eq:method-lp-fpca} equal $\int_0^1 \{ x_i(t) - \mu(t) \}\, \beta(t)\, \mathrm{d}t$, with $\beta(t)$ from Eq.~\eqref{eq:method-fpca-beta}.
-The model is therefore a functional generalised linear model whose coefficient function is expanded in the first $K$ eigenfunctions \cite{wang2016fda}, and $\beta(t)$ can only take shapes that these $K$ components describe.
-The division by $\sqrt{\lambda_k}$ returns $\psi_k$ to the scale of the curvature profile.
+In Eq.~\eqref{eq:method-fpca-beta}, the division by $\sqrt{\lambda_k}$ returns $\psi_k$ to the scale of the curvature profile.
 Flipping the sign of $\phi_k$ also flips $\xi_{ik}$ and $\psi_k$, so $\beta(t)$ does not depend on the sign convention.
 
 At each position, $\beta(t)$ is a weighted sum of the $\psi_k$ with the weights $\phi_k(t)/\sqrt{\lambda_k}$.

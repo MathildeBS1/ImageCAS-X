@@ -1,3 +1,5 @@
+% 2026-12-10 (user: angle, then asymmetry, then curvature everywhere in the reliability results): the curvature example
+%   figure moved after the angle and the asymmetry.
 % 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
 % Appendix to sec:results-validity (results/02_reliability.tex): additional figures on the reliability of the features.
 % 2026-11-25 (user: "put the examples in the same appendix as curvature by hypertension"): chapter widened from
@@ -5,6 +7,8 @@
 % Examples: examples_{curvature,angle,asymmetry}.png from s03_reliability.py (medis_figures), which joins the
 %   *_bad.png and *_good.png of s03_reliability.py (curvature_view), s03_reliability.py (bifurcation_view) and s03_reliability.py (asymmetry_view) --examples: (a) the pair
 %   with the largest difference, (b) the pair with the closest agreement. Copied to content/results/figures/reliability/.
+% 2026-12-10 (user: results figures restyled): the per-artery figure is now a PDF in the Results style (s03 hypertension);
+%   \resultfigure shows the mock until it is copied from the server.
 % Hypertension: figure hypertension_curvature_arteries.png made on the server by
 %   s03_reliability.py (hypertension) (plot, panel); the tree-average panel
 %   (hypertension_curvature_combined.png) belongs in the main text.
@@ -25,13 +29,6 @@ For each feature, the figures below show the pair with the largest difference be
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.9\textwidth]{content/results/figures/reliability/examples_curvature.png}
-  \caption{Average curvature from CoronaryExplorer and Medis. (a) The pair with the largest difference. (b) The pair with the closest agreement. Left: the two centerlines with their start and end. Right: the curvature profile of each centerline along the artery, with its average over the part that both centerlines cover as a horizontal line.}
-  \label{fig:app-medis-examples-curvature}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
   \includegraphics[width=0.9\textwidth]{content/results/figures/reliability/examples_angle.png}
   \caption{LM bifurcation angle from CoronaryExplorer and Medis. (a) The pair with the largest difference. (b) The pair with the closest agreement. Each panel shows the LM, LAD and LCx with the ostium and the bifurcation point $O$, the points between 5 and 10\,mm from $O$, the line fitted through them and the angle between the two lines.}
   \label{fig:app-medis-examples-angle}
@@ -43,6 +40,13 @@ For each feature, the figures below show the pair with the largest difference be
   \caption{LAD/LCx asymmetry from CoronaryExplorer and Medis. (a) The pair with the largest difference. (b) The pair with the closest agreement. Left and middle: the lumen surface of each extraction, with the cross-sections between 5 and 10\,mm from $O$ in the LAD and LCx. Right: the diameter of each cross-section, with the median of each artery as a horizontal line.}
   \label{fig:app-medis-examples-asymmetry}
 \end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{content/results/figures/reliability/examples_curvature.png}
+  \caption{Average curvature from CoronaryExplorer and Medis. (a) The pair with the largest difference. (b) The pair with the closest agreement. Left: the two centerlines with their start and end. Right: the curvature profile of each centerline along the artery, with its average over the part that both centerlines cover as a horizontal line.}
+  \label{fig:app-medis-examples-curvature}
+\end{figure}
 \FloatBarrier
 
 \section{Curvature by Hypertension in Each Artery}
@@ -50,7 +54,7 @@ For each feature, the figures below show the pair with the largest difference be
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{content/results/figures/reliability/hypertension_curvature_arteries.png}
+  \resultfigure{content/results/figures/reliability/hypertension_curvature_arteries.pdf}{content/results/figures/mock/hypertension_curvature_arteries.pdf}
   \caption{Mean baseline curvature of the whole LAD, LCx and RCA in normotensive participants and participants with long-standing hypertension, one dot per participant. The black marker shows the median and interquartile range of each group. The $p$-value is one-sided and comes from the odds ratio per SD of curvature in a logistic regression of the group on curvature, age, sex and body surface area. The test is made on the average over the three arteries (Section~\ref{sec:results-known-groups}), and the single arteries are shown as estimates beside it.}
   \label{fig:app-hypertension-arteries}
 \end{figure}

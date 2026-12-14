@@ -323,8 +323,8 @@
       \field{title}{Coronary computed tomography angiography investigation of the association between left main coronary artery bifurcation angle and risk factors of coronary artery disease}
       \field{volume}{32}
       \field{year}{2016}
-      \field{pages}{129\bibrangedash 137}
-      \range{pages}{9}
+      \field{pages}{S129\bibrangedash S137}
+      \range{pages}{-1}
       \verb{doi}
       \verb 10.1007/s10554-016-0884-2
       \endverb
@@ -354,75 +354,6 @@
       \range{pages}{16}
       \verb{doi}
       \verb 10.1093/eurheartj/ehab309
-      \endverb
-    \endentry
-    \entry{cui2017bifurcation}{article}{}
-      \name{author}{9}{}{%
-        {{hash=db69b67448ca791287a8d79842c14a40}{%
-           family={Cui},
-           familyi={C\bibinitperiod},
-           given={Yue},
-           giveni={Y\bibinitperiod}}}%
-        {{hash=51048fc699b103f16887a70a26d96fb3}{%
-           family={Zeng},
-           familyi={Z\bibinitperiod},
-           given={Wenjuan},
-           giveni={W\bibinitperiod}}}%
-        {{hash=f833275ec96740e157e5397ded247c1c}{%
-           family={Yu},
-           familyi={Y\bibinitperiod},
-           given={Jie},
-           giveni={J\bibinitperiod}}}%
-        {{hash=56a36a3757d48ad98c5d9f736c9f69d3}{%
-           family={Lu},
-           familyi={L\bibinitperiod},
-           given={Jing},
-           giveni={J\bibinitperiod}}}%
-        {{hash=34ae409c498ef892cec1a68c5e8d16da}{%
-           family={Hu},
-           familyi={H\bibinitperiod},
-           given={Yuannan},
-           giveni={Y\bibinitperiod}}}%
-        {{hash=81c44398b948e5f0b601c26ad0be4345}{%
-           family={Diao},
-           familyi={D\bibinitperiod},
-           given={Nan},
-           giveni={N\bibinitperiod}}}%
-        {{hash=12bf1706b44f91e5f2ed401e266fd2b8}{%
-           family={Liang},
-           familyi={L\bibinitperiod},
-           given={Bo},
-           giveni={B\bibinitperiod}}}%
-        {{hash=086ede4ce894b03aa58fe98e4e11b1c2}{%
-           family={Han},
-           familyi={H\bibinitperiod},
-           given={Ping},
-           giveni={P\bibinitperiod}}}%
-        {{hash=6e74feca4a10150cfc9f0f5126ffe6ae}{%
-           family={Shi},
-           familyi={S\bibinitperiod},
-           given={Heshui},
-           giveni={H\bibinitperiod}}}%
-      }
-      \strng{namehash}{53b1aecece5d6d7412e9d08e0d6b6350}
-      \strng{fullhash}{029add7e0dbf8babcd0b7aa3effcbd2b}
-      \strng{bibnamehash}{53b1aecece5d6d7412e9d08e0d6b6350}
-      \strng{authorbibnamehash}{53b1aecece5d6d7412e9d08e0d6b6350}
-      \strng{authornamehash}{53b1aecece5d6d7412e9d08e0d6b6350}
-      \strng{authorfullhash}{029add7e0dbf8babcd0b7aa3effcbd2b}
-      \field{sortinit}{9}
-      \field{sortinithash}{0a5ebc79d83c96b6579069544c73c7d4}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{journaltitle}{PLoS ONE}
-      \field{number}{3}
-      \field{title}{Quantification of left coronary bifurcation angles and plaques by coronary computed tomography angiography for prediction of significant coronary stenosis: A preliminary study with dual-source {CT}}
-      \field{volume}{12}
-      \field{year}{2017}
-      \field{pages}{e0174352}
-      \range{pages}{-1}
-      \verb{doi}
-      \verb 10.1371/journal.pone.0174352
       \endverb
     \endentry
     \entry{kashyap2022tortuosity}{article}{}
@@ -487,6 +418,144 @@
       \range{pages}{1}
       \verb{doi}
       \verb 10.1038/s41598-022-04796-w
+      \endverb
+    \endentry
+    \entry{li2011tortuosity}{article}{}
+      \name{author}{6}{}{%
+        {{hash=2af761d9bef859ea29248418adce0dd7}{%
+           family={Li},
+           familyi={L\bibinitperiod},
+           given={Yang},
+           giveni={Y\bibinitperiod}}}%
+        {{hash=39964d5b44077a5d391b940d602a6d29}{%
+           family={Shen},
+           familyi={S\bibinitperiod},
+           given={Chengxing},
+           giveni={C\bibinitperiod}}}%
+        {{hash=10cca54e482dfddd70e983dc62978ccb}{%
+           family={Ji},
+           familyi={J\bibinitperiod},
+           given={Yanan},
+           giveni={Y\bibinitperiod}}}%
+        {{hash=66339becd00ca8f499be8fdb5316f7b0}{%
+           family={Feng},
+           familyi={F\bibinitperiod},
+           given={Yi},
+           giveni={Y\bibinitperiod}}}%
+        {{hash=a86bd19b6cfc46d66c523740530ef27a}{%
+           family={Ma},
+           familyi={M\bibinitperiod},
+           given={Genshan},
+           giveni={G\bibinitperiod}}}%
+        {{hash=4773cbd3fba6df02287569e231032c59}{%
+           family={Liu},
+           familyi={L\bibinitperiod},
+           given={Naifeng},
+           giveni={N\bibinitperiod}}}%
+      }
+      \strng{namehash}{6f58cd95635bdfcb3ebf0091d0da045f}
+      \strng{fullhash}{a10c7b70b1d0aade9bef880ad1918dde}
+      \strng{bibnamehash}{a10c7b70b1d0aade9bef880ad1918dde}
+      \strng{authorbibnamehash}{a10c7b70b1d0aade9bef880ad1918dde}
+      \strng{authornamehash}{6f58cd95635bdfcb3ebf0091d0da045f}
+      \strng{authorfullhash}{a10c7b70b1d0aade9bef880ad1918dde}
+      \field{sortinit}{9}
+      \field{sortinithash}{0a5ebc79d83c96b6579069544c73c7d4}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{PLoS ONE}
+      \field{number}{8}
+      \field{title}{Clinical implication of coronary tortuosity in patients with coronary artery disease}
+      \field{volume}{6}
+      \field{year}{2011}
+      \field{pages}{e24232}
+      \range{pages}{-1}
+      \verb{doi}
+      \verb 10.1371/journal.pone.0024232
+      \endverb
+    \endentry
+    \entry{telloayala2026tortuosity}{article}{}
+      \name{author}{12}{}{%
+        {{hash=df429975b24c4fa5144999e8bfbafdfb}{%
+           family={Tello\bibnamedelima Ayala},
+           familyi={T\bibinitperiod\bibinitdelim A\bibinitperiod},
+           given={Jose\bibnamedelima Roberto},
+           giveni={J\bibinitperiod\bibinitdelim R\bibinitperiod}}}%
+        {{hash=cc0caa38e858eee4bf4f89ede90037b6}{%
+           family={Supriami},
+           familyi={S\bibinitperiod},
+           given={Kelvin},
+           giveni={K\bibinitperiod}}}%
+        {{hash=771955dcbdc2410f23444f2e534a3568}{%
+           family={Swaroop},
+           familyi={S\bibinitperiod},
+           given={Siddharth},
+           giveni={S\bibinitperiod}}}%
+        {{hash=5a432438b04bf2e2660074e733f97841}{%
+           family={Friedman},
+           familyi={F\bibinitperiod},
+           given={Samuel\bibnamedelima F.},
+           giveni={S\bibinitperiod\bibinitdelim F\bibinitperiod}}}%
+        {{hash=b3e57b80f7f5049819fea4df80cb9135}{%
+           family={Unlu},
+           familyi={U\bibinitperiod},
+           given={Ozan},
+           giveni={O\bibinitperiod}}}%
+        {{hash=0aed6bafcf314517360b8833c3d9b793}{%
+           family={Halford},
+           familyi={H\bibinitperiod},
+           given={Jennifer},
+           giveni={J\bibinitperiod}}}%
+        {{hash=e5c796f6856fb3e7bb153e8102b1949f}{%
+           family={Maddah},
+           familyi={M\bibinitperiod},
+           given={Mahnaz},
+           giveni={M\bibinitperiod}}}%
+        {{hash=f843532271f73fada966226a54577bde}{%
+           family={Abou-Karam},
+           familyi={A\bibinithyphendelim K\bibinitperiod},
+           given={Roukoz},
+           giveni={R\bibinitperiod}}}%
+        {{hash=8351d8a6894e44713924da0af18761dd}{%
+           family={Pomerantsev},
+           familyi={P\bibinitperiod},
+           given={Eugene},
+           giveni={E\bibinitperiod}}}%
+        {{hash=f66439929a95109d7912306caa769bcd}{%
+           family={Ellinor},
+           familyi={E\bibinitperiod},
+           given={Patrick\bibnamedelima T.},
+           giveni={P\bibinitperiod\bibinitdelim T\bibinitperiod}}}%
+        {{hash=b01a5e92cd39a5551d74ab2393c7b9fd}{%
+           family={Doshi-Velez},
+           familyi={D\bibinithyphendelim V\bibinitperiod},
+           given={Finale},
+           giveni={F\bibinitperiod}}}%
+        {{hash=82892d252f94a4eda5a2bf468d643bdf}{%
+           family={Fahed},
+           familyi={F\bibinitperiod},
+           given={Akl\bibnamedelima C.},
+           giveni={A\bibinitperiod\bibinitdelim C\bibinitperiod}}}%
+      }
+      \strng{namehash}{165f3bb16ee922c620c0f74bc2ae15e6}
+      \strng{fullhash}{994140dcef6f6aa0424369976ea4fa3e}
+      \strng{bibnamehash}{165f3bb16ee922c620c0f74bc2ae15e6}
+      \strng{authorbibnamehash}{165f3bb16ee922c620c0f74bc2ae15e6}
+      \strng{authornamehash}{165f3bb16ee922c620c0f74bc2ae15e6}
+      \strng{authorfullhash}{994140dcef6f6aa0424369976ea4fa3e}
+      \field{sortinit}{9}
+      \field{sortinithash}{0a5ebc79d83c96b6579069544c73c7d4}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{JACC: Advances}
+      \field{number}{6}
+      \field{title}{A Machine Learning Driven Approach to Quantifying Coronary Artery Tortuosity}
+      \field{volume}{5}
+      \field{year}{2026}
+      \field{pages}{102829}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.1016/j.jacadv.2026.102829
       \endverb
     \endentry
     \entry{han2022plaque}{article}{}
@@ -641,6 +710,7 @@
       \strng{authorbibnamehash}{eae59fbe7a28aae1a100c960d23a98df}
       \strng{authornamehash}{eae59fbe7a28aae1a100c960d23a98df}
       \strng{authorfullhash}{2491fccb79d31d046882b35163fd5edb}
+      \field{extraname}{1}
       \field{sortinit}{1}
       \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
       \field{labelnamesource}{author}
@@ -654,185 +724,6 @@
       \range{pages}{10}
       \verb{doi}
       \verb 10.7326/M22-3027
-      \endverb
-    \endentry
-    \entry{vrints2024esc}{article}{}
-      \true{moreauthor}
-      \true{morelabelname}
-      \name{author}{3}{}{%
-        {{hash=c6eb9c56862062c38881340e80980f01}{%
-           family={Vrints},
-           familyi={V\bibinitperiod},
-           given={Christiaan},
-           giveni={C\bibinitperiod}}}%
-        {{hash=0f057415d106b13608cada013ccf43ef}{%
-           family={Andreotti},
-           familyi={A\bibinitperiod},
-           given={Felicita},
-           giveni={F\bibinitperiod}}}%
-        {{hash=1eb9d5778334ed827c9c0e828df218d3}{%
-           family={Koskinas},
-           familyi={K\bibinitperiod},
-           given={Konstantinos\bibnamedelima C.},
-           giveni={K\bibinitperiod\bibinitdelim C\bibinitperiod}}}%
-      }
-      \strng{namehash}{7833468afa7f614be9a9fe7d4e32e133}
-      \strng{fullhash}{7833468afa7f614be9a9fe7d4e32e133}
-      \strng{bibnamehash}{7833468afa7f614be9a9fe7d4e32e133}
-      \strng{authorbibnamehash}{7833468afa7f614be9a9fe7d4e32e133}
-      \strng{authornamehash}{7833468afa7f614be9a9fe7d4e32e133}
-      \strng{authorfullhash}{7833468afa7f614be9a9fe7d4e32e133}
-      \field{sortinit}{1}
-      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{journaltitle}{European Heart Journal}
-      \field{number}{36}
-      \field{title}{2024 {ESC} Guidelines for the management of chronic coronary syndromes}
-      \field{volume}{45}
-      \field{year}{2024}
-      \field{pages}{3415\bibrangedash 3537}
-      \range{pages}{123}
-      \verb{doi}
-      \verb 10.1093/eurheartj/ehae177
-      \endverb
-    \endentry
-    \entry{li2011tortuosity}{article}{}
-      \name{author}{6}{}{%
-        {{hash=2af761d9bef859ea29248418adce0dd7}{%
-           family={Li},
-           familyi={L\bibinitperiod},
-           given={Yang},
-           giveni={Y\bibinitperiod}}}%
-        {{hash=39964d5b44077a5d391b940d602a6d29}{%
-           family={Shen},
-           familyi={S\bibinitperiod},
-           given={Chengxing},
-           giveni={C\bibinitperiod}}}%
-        {{hash=10cca54e482dfddd70e983dc62978ccb}{%
-           family={Ji},
-           familyi={J\bibinitperiod},
-           given={Yanan},
-           giveni={Y\bibinitperiod}}}%
-        {{hash=66339becd00ca8f499be8fdb5316f7b0}{%
-           family={Feng},
-           familyi={F\bibinitperiod},
-           given={Yi},
-           giveni={Y\bibinitperiod}}}%
-        {{hash=a86bd19b6cfc46d66c523740530ef27a}{%
-           family={Ma},
-           familyi={M\bibinitperiod},
-           given={Genshan},
-           giveni={G\bibinitperiod}}}%
-        {{hash=4773cbd3fba6df02287569e231032c59}{%
-           family={Liu},
-           familyi={L\bibinitperiod},
-           given={Naifeng},
-           giveni={N\bibinitperiod}}}%
-      }
-      \strng{namehash}{6f58cd95635bdfcb3ebf0091d0da045f}
-      \strng{fullhash}{a10c7b70b1d0aade9bef880ad1918dde}
-      \strng{bibnamehash}{a10c7b70b1d0aade9bef880ad1918dde}
-      \strng{authorbibnamehash}{a10c7b70b1d0aade9bef880ad1918dde}
-      \strng{authornamehash}{6f58cd95635bdfcb3ebf0091d0da045f}
-      \strng{authorfullhash}{a10c7b70b1d0aade9bef880ad1918dde}
-      \field{sortinit}{1}
-      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{journaltitle}{PLoS ONE}
-      \field{number}{8}
-      \field{title}{Clinical implication of coronary tortuosity in patients with coronary artery disease}
-      \field{volume}{6}
-      \field{year}{2011}
-      \field{pages}{e24232}
-      \range{pages}{-1}
-      \verb{doi}
-      \verb 10.1371/journal.pone.0024232
-      \endverb
-    \endentry
-    \entry{telloayala2026tortuosity}{article}{}
-      \name{author}{12}{}{%
-        {{hash=df429975b24c4fa5144999e8bfbafdfb}{%
-           family={Tello\bibnamedelima Ayala},
-           familyi={T\bibinitperiod\bibinitdelim A\bibinitperiod},
-           given={Jose\bibnamedelima Roberto},
-           giveni={J\bibinitperiod\bibinitdelim R\bibinitperiod}}}%
-        {{hash=cc0caa38e858eee4bf4f89ede90037b6}{%
-           family={Supriami},
-           familyi={S\bibinitperiod},
-           given={Kelvin},
-           giveni={K\bibinitperiod}}}%
-        {{hash=771955dcbdc2410f23444f2e534a3568}{%
-           family={Swaroop},
-           familyi={S\bibinitperiod},
-           given={Siddharth},
-           giveni={S\bibinitperiod}}}%
-        {{hash=5a432438b04bf2e2660074e733f97841}{%
-           family={Friedman},
-           familyi={F\bibinitperiod},
-           given={Samuel\bibnamedelima F.},
-           giveni={S\bibinitperiod\bibinitdelim F\bibinitperiod}}}%
-        {{hash=b3e57b80f7f5049819fea4df80cb9135}{%
-           family={Unlu},
-           familyi={U\bibinitperiod},
-           given={Ozan},
-           giveni={O\bibinitperiod}}}%
-        {{hash=0aed6bafcf314517360b8833c3d9b793}{%
-           family={Halford},
-           familyi={H\bibinitperiod},
-           given={Jennifer},
-           giveni={J\bibinitperiod}}}%
-        {{hash=e5c796f6856fb3e7bb153e8102b1949f}{%
-           family={Maddah},
-           familyi={M\bibinitperiod},
-           given={Mahnaz},
-           giveni={M\bibinitperiod}}}%
-        {{hash=f843532271f73fada966226a54577bde}{%
-           family={Abou-Karam},
-           familyi={A\bibinithyphendelim K\bibinitperiod},
-           given={Roukoz},
-           giveni={R\bibinitperiod}}}%
-        {{hash=8351d8a6894e44713924da0af18761dd}{%
-           family={Pomerantsev},
-           familyi={P\bibinitperiod},
-           given={Eugene},
-           giveni={E\bibinitperiod}}}%
-        {{hash=f66439929a95109d7912306caa769bcd}{%
-           family={Ellinor},
-           familyi={E\bibinitperiod},
-           given={Patrick\bibnamedelima T.},
-           giveni={P\bibinitperiod\bibinitdelim T\bibinitperiod}}}%
-        {{hash=b01a5e92cd39a5551d74ab2393c7b9fd}{%
-           family={Doshi-Velez},
-           familyi={D\bibinithyphendelim V\bibinitperiod},
-           given={Finale},
-           giveni={F\bibinitperiod}}}%
-        {{hash=82892d252f94a4eda5a2bf468d643bdf}{%
-           family={Fahed},
-           familyi={F\bibinitperiod},
-           given={Akl\bibnamedelima C.},
-           giveni={A\bibinitperiod\bibinitdelim C\bibinitperiod}}}%
-      }
-      \strng{namehash}{165f3bb16ee922c620c0f74bc2ae15e6}
-      \strng{fullhash}{994140dcef6f6aa0424369976ea4fa3e}
-      \strng{bibnamehash}{165f3bb16ee922c620c0f74bc2ae15e6}
-      \strng{authorbibnamehash}{165f3bb16ee922c620c0f74bc2ae15e6}
-      \strng{authornamehash}{165f3bb16ee922c620c0f74bc2ae15e6}
-      \strng{authorfullhash}{994140dcef6f6aa0424369976ea4fa3e}
-      \field{sortinit}{1}
-      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{journaltitle}{JACC: Advances}
-      \field{number}{6}
-      \field{title}{A Machine Learning Driven Approach to Quantifying Coronary Artery Tortuosity}
-      \field{volume}{5}
-      \field{year}{2026}
-      \field{pages}{102829}
-      \range{pages}{1}
-      \verb{doi}
-      \verb 10.1016/j.jacadv.2026.102829
       \endverb
     \endentry
     \entry{gijsen2019wss}{article}{}
@@ -948,8 +839,8 @@
       \strng{authorbibnamehash}{4d482ba52fc5c6d2fc0320528b733290}
       \strng{authornamehash}{4d482ba52fc5c6d2fc0320528b733290}
       \strng{authorfullhash}{4d482ba52fc5c6d2fc0320528b733290}
-      \field{sortinit}{2}
-      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{journaltitle}{Scientific Reports}
@@ -1092,6 +983,95 @@
       \verb 10.1002/bimj.202300363
       \endverb
     \endentry
+    \entry{khosravani2018tortuosity}{article}{}
+      \name{author}{3}{}{%
+        {{hash=d2172d5cec75b179bb44c291f04db33c}{%
+           family={Khosravani-Rudpishi},
+           familyi={K\bibinithyphendelim R\bibinitperiod},
+           given={Mohsen},
+           giveni={M\bibinitperiod}}}%
+        {{hash=539dba4f441c1019e45d5a24d4ed8648}{%
+           family={Joharimoghadam},
+           familyi={J\bibinitperiod},
+           given={Adel},
+           giveni={A\bibinitperiod}}}%
+        {{hash=765f08a4a75336f4f97f92de5a53773d}{%
+           family={Rayzan},
+           familyi={R\bibinitperiod},
+           given={Elham},
+           giveni={E\bibinitperiod}}}%
+      }
+      \strng{namehash}{3f6fee1cd36a4420b2970f4c1654cfff}
+      \strng{fullhash}{3f6fee1cd36a4420b2970f4c1654cfff}
+      \strng{bibnamehash}{3f6fee1cd36a4420b2970f4c1654cfff}
+      \strng{authorbibnamehash}{3f6fee1cd36a4420b2970f4c1654cfff}
+      \strng{authornamehash}{3f6fee1cd36a4420b2970f4c1654cfff}
+      \strng{authorfullhash}{3f6fee1cd36a4420b2970f4c1654cfff}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Journal of Cardiovascular and Thoracic Research}
+      \field{number}{4}
+      \field{title}{The significant coronary tortuosity and atherosclerotic coronary artery disease; What is the relation?}
+      \field{volume}{10}
+      \field{year}{2018}
+      \field{pages}{209\bibrangedash 213}
+      \range{pages}{5}
+      \verb{doi}
+      \verb 10.15171/jcvtr.2018.36
+      \endverb
+    \endentry
+    \entry{zebicmihic2023nonobstructive}{article}{}
+      \name{author}{5}{}{%
+        {{hash=5db88a93fb92a385f9c70d1da83909c0}{%
+           family={Zebic\bibnamedelima Mihic},
+           familyi={Z\bibinitperiod\bibinitdelim M\bibinitperiod},
+           given={Petra},
+           giveni={P\bibinitperiod}}}%
+        {{hash=a1ee9f27896281a4053858d87291b58b}{%
+           family={Saric},
+           familyi={S\bibinitperiod},
+           given={Sandra},
+           giveni={S\bibinitperiod}}}%
+        {{hash=91d4ef4d23d65a82f2006239b6ca25b4}{%
+           family={Bilic\bibnamedelima Curcic},
+           familyi={B\bibinitperiod\bibinitdelim C\bibinitperiod},
+           given={Ines},
+           giveni={I\bibinitperiod}}}%
+        {{hash=5b9987fbb36f4d57153619db0491df1d}{%
+           family={Mihaljevic},
+           familyi={M\bibinitperiod},
+           given={Ivan},
+           giveni={I\bibinitperiod}}}%
+        {{hash=939279c320da756601d28be708c595b0}{%
+           family={Juric},
+           familyi={J\bibinitperiod},
+           given={Iva},
+           giveni={I\bibinitperiod}}}%
+      }
+      \strng{namehash}{d3221dfe0467028df2dec77ae2e21d2a}
+      \strng{fullhash}{345b70a5e9ba6247ee18cc5ba8fe63a2}
+      \strng{bibnamehash}{345b70a5e9ba6247ee18cc5ba8fe63a2}
+      \strng{authorbibnamehash}{345b70a5e9ba6247ee18cc5ba8fe63a2}
+      \strng{authornamehash}{d3221dfe0467028df2dec77ae2e21d2a}
+      \strng{authorfullhash}{345b70a5e9ba6247ee18cc5ba8fe63a2}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{[FULL TEXT READ 2026-12-10] papers/. 131 referred with angina and ischaemia or ACS, cross-sectional; severe tortuosity 50.6\% vs 14.8\% in non-obstructive vs obstructive CAD, strongest independent predictor of non-obstructive CAD (OR 7.96).}
+      \field{journaltitle}{Medicina}
+      \field{number}{9}
+      \field{title}{The Association of Severe Coronary Tortuosity and Non-Obstructive Coronary Artery Disease}
+      \field{volume}{59}
+      \field{year}{2023}
+      \field{pages}{1619}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.3390/medicina59091619
+      \endverb
+    \endentry
     \entry{sangalli2009aneurisk}{article}{}
       \name{author}{4}{}{%
         {{hash=8906a8f4441e6a9e200f97c19467d981}{%
@@ -1121,8 +1101,8 @@
       \strng{authorbibnamehash}{1f8cf15742a4c27d5b9ddadfd2487071}
       \strng{authornamehash}{0959a88aed6255aa7b14501c274f2bed}
       \strng{authorfullhash}{1f8cf15742a4c27d5b9ddadfd2487071}
-      \field{sortinit}{2}
-      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{sortinit}{3}
+      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{annotation}{[FULL TEXT READ 2026-11-29] papers/. 65 patients (AneuRisk), FPCA of registered radius and curvature profiles of the ICA; QDA on two scores of each separated aneurysm location (leave-one-out error 21.5\%). Cross-sectional.}
@@ -1616,8 +1596,8 @@
       \strng{editorbibnamehash}{207a363ef117376dd685973db7e3f188}
       \strng{editornamehash}{207a363ef117376dd685973db7e3f188}
       \strng{editorfullhash}{207a363ef117376dd685973db7e3f188}
-      \field{sortinit}{3}
-      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
+      \field{sortinit}{4}
+      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{booktitle}{Handbook of Cardiac Anatomy, Physiology, and Devices}
@@ -1757,8 +1737,8 @@
       \strng{authorbibnamehash}{6a5573cda8752321b69a4e6d31a502fc}
       \strng{authornamehash}{6a5573cda8752321b69a4e6d31a502fc}
       \strng{authorfullhash}{1a15351e4fe5b30008d7c72be5cf6e45}
-      \field{sortinit}{4}
-      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
+      \field{sortinit}{5}
+      \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{journaltitle}{Journal of Cardiovascular Computed Tomography}
@@ -1876,6 +1856,47 @@
       \range{pages}{36}
       \verb{doi}
       \verb 10.1146/annurev.fluid.29.1.399
+      \endverb
+    \endentry
+    \entry{vrints2024esc}{article}{}
+      \true{moreauthor}
+      \true{morelabelname}
+      \name{author}{3}{}{%
+        {{hash=c6eb9c56862062c38881340e80980f01}{%
+           family={Vrints},
+           familyi={V\bibinitperiod},
+           given={Christiaan},
+           giveni={C\bibinitperiod}}}%
+        {{hash=0f057415d106b13608cada013ccf43ef}{%
+           family={Andreotti},
+           familyi={A\bibinitperiod},
+           given={Felicita},
+           giveni={F\bibinitperiod}}}%
+        {{hash=1eb9d5778334ed827c9c0e828df218d3}{%
+           family={Koskinas},
+           familyi={K\bibinitperiod},
+           given={Konstantinos\bibnamedelima C.},
+           giveni={K\bibinitperiod\bibinitdelim C\bibinitperiod}}}%
+      }
+      \strng{namehash}{7833468afa7f614be9a9fe7d4e32e133}
+      \strng{fullhash}{7833468afa7f614be9a9fe7d4e32e133}
+      \strng{bibnamehash}{7833468afa7f614be9a9fe7d4e32e133}
+      \strng{authorbibnamehash}{7833468afa7f614be9a9fe7d4e32e133}
+      \strng{authornamehash}{7833468afa7f614be9a9fe7d4e32e133}
+      \strng{authorfullhash}{7833468afa7f614be9a9fe7d4e32e133}
+      \field{sortinit}{6}
+      \field{sortinithash}{b33bc299efb3c36abec520a4c896a66d}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{European Heart Journal}
+      \field{number}{36}
+      \field{title}{2024 {ESC} Guidelines for the management of chronic coronary syndromes}
+      \field{volume}{45}
+      \field{year}{2024}
+      \field{pages}{3415\bibrangedash 3537}
+      \range{pages}{123}
+      \verb{doi}
+      \verb 10.1093/eurheartj/ehae177
       \endverb
     \endentry
     \entry{abbara2016scct}{article}{}
@@ -2054,6 +2075,72 @@
       \verb 10.1146/annurev-statistics-041715-033624
       \endverb
     \endentry
+    \entry{fuchs2016normal}{article}{}
+      \name{author}{8}{}{%
+        {{hash=3bf0d54fc4490233b8f183357f70251d}{%
+           family={Fuchs},
+           familyi={F\bibinitperiod},
+           given={Andreas},
+           giveni={A\bibinitperiod}}}%
+        {{hash=543b9b8d684a7dcb980786ab7be5396e}{%
+           family={Mejdahl},
+           familyi={M\bibinitperiod},
+           given={Mads\bibnamedelima R.},
+           giveni={M\bibinitperiod\bibinitdelim R\bibinitperiod}}}%
+        {{hash=6ddebb0142c5ccf0b9e6cfec0af98d5c}{%
+           family={Kühl},
+           familyi={K\bibinitperiod},
+           given={J.\bibnamedelimi Tobias},
+           giveni={J\bibinitperiod\bibinitdelim T\bibinitperiod}}}%
+        {{hash=2a4937e0fd751d9fca0d2f26ed6709fa}{%
+           family={Stisen},
+           familyi={S\bibinitperiod},
+           given={Zara\bibnamedelima R.},
+           giveni={Z\bibinitperiod\bibinitdelim R\bibinitperiod}}}%
+        {{hash=92bfbce1c1f71b4e7c04a2f5303aaae1}{%
+           family={Nilsson},
+           familyi={N\bibinitperiod},
+           given={Emma\bibnamedelimb Julia\bibnamedelima P.},
+           giveni={E\bibinitperiod\bibinitdelim J\bibinitperiod\bibinitdelim P\bibinitperiod}}}%
+        {{hash=955a2c5b37cc32254fb971f1e9336537}{%
+           family={K{ø}ber},
+           familyi={K\bibinitperiod},
+           given={Lars\bibnamedelima V.},
+           giveni={L\bibinitperiod\bibinitdelim V\bibinitperiod}}}%
+        {{hash=f732f5d84516f454229f1fb0e71d08b7}{%
+           family={Nordestgaard},
+           familyi={N\bibinitperiod},
+           given={B{ø}rge\bibnamedelima G.},
+           giveni={B\bibinitperiod\bibinitdelim G\bibinitperiod}}}%
+        {{hash=0c281897dbcbd96413c9eb77ea67eb65}{%
+           family={Kofoed},
+           familyi={K\bibinitperiod},
+           given={Klaus\bibnamedelima F.},
+           giveni={K\bibinitperiod\bibinitdelim F\bibinitperiod}}}%
+      }
+      \strng{namehash}{eae59fbe7a28aae1a100c960d23a98df}
+      \strng{fullhash}{2d4fddd91d86c3ded73046dc1ca9bb23}
+      \strng{bibnamehash}{eae59fbe7a28aae1a100c960d23a98df}
+      \strng{authorbibnamehash}{eae59fbe7a28aae1a100c960d23a98df}
+      \strng{authornamehash}{eae59fbe7a28aae1a100c960d23a98df}
+      \strng{authorfullhash}{2d4fddd91d86c3ded73046dc1ca9bb23}
+      \field{extraname}{2}
+      \field{sortinit}{9}
+      \field{sortinithash}{0a5ebc79d83c96b6579069544c73c7d4}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{Read in full 2026-12-10 (papers/). CCTA acquisition protocol of CGPS, p. 1010.}
+      \field{journaltitle}{European Heart Journal -- Cardiovascular Imaging}
+      \field{number}{9}
+      \field{title}{Normal values of left ventricular mass and cardiac chamber volumes assessed by 320-detector computed tomography angiography in the {Copenhagen General Population Study}}
+      \field{volume}{17}
+      \field{year}{2016}
+      \field{pages}{1009\bibrangedash 1017}
+      \range{pages}{9}
+      \verb{doi}
+      \verb 10.1093/ehjci/jev337
+      \endverb
+    \endentry
     \entry{bransby2026coronaryexplorer}{unpublished}{}
       \true{moreauthor}
       \true{morelabelname}
@@ -2071,8 +2158,8 @@
       \strng{authornamehash}{a5a7fb131c98bb5e7c225a81662360c9}
       \strng{authorfullhash}{a5a7fb131c98bb5e7c225a81662360c9}
       \field{extraname}{2}
-      \field{sortinit}{9}
-      \field{sortinithash}{0a5ebc79d83c96b6579069544c73c7d4}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{annotation}{CHECK: author list not in the draft (CoronaryExplorer_Radiology_AI.pdf, repo root, read in full 2026-11-28); results still placeholders. Ask Kit for authors and status.}
@@ -2134,8 +2221,8 @@
       \strng{authorbibnamehash}{38016cc78ef32e10159863514b74669d}
       \strng{authornamehash}{38016cc78ef32e10159863514b74669d}
       \strng{authorfullhash}{6e30d0e1e211ad7144d5f8022b90a0bc}
-      \field{sortinit}{9}
-      \field{sortinithash}{0a5ebc79d83c96b6579069544c73c7d4}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{journaltitle}{EuroIntervention}
@@ -2147,6 +2234,75 @@
       \range{pages}{10}
       \verb{doi}
       \verb 10.4244/EIJV12I7A139
+      \endverb
+    \endentry
+    \entry{cui2017bifurcation}{article}{}
+      \name{author}{9}{}{%
+        {{hash=db69b67448ca791287a8d79842c14a40}{%
+           family={Cui},
+           familyi={C\bibinitperiod},
+           given={Yue},
+           giveni={Y\bibinitperiod}}}%
+        {{hash=51048fc699b103f16887a70a26d96fb3}{%
+           family={Zeng},
+           familyi={Z\bibinitperiod},
+           given={Wenjuan},
+           giveni={W\bibinitperiod}}}%
+        {{hash=f833275ec96740e157e5397ded247c1c}{%
+           family={Yu},
+           familyi={Y\bibinitperiod},
+           given={Jie},
+           giveni={J\bibinitperiod}}}%
+        {{hash=56a36a3757d48ad98c5d9f736c9f69d3}{%
+           family={Lu},
+           familyi={L\bibinitperiod},
+           given={Jing},
+           giveni={J\bibinitperiod}}}%
+        {{hash=34ae409c498ef892cec1a68c5e8d16da}{%
+           family={Hu},
+           familyi={H\bibinitperiod},
+           given={Yuannan},
+           giveni={Y\bibinitperiod}}}%
+        {{hash=81c44398b948e5f0b601c26ad0be4345}{%
+           family={Diao},
+           familyi={D\bibinitperiod},
+           given={Nan},
+           giveni={N\bibinitperiod}}}%
+        {{hash=12bf1706b44f91e5f2ed401e266fd2b8}{%
+           family={Liang},
+           familyi={L\bibinitperiod},
+           given={Bo},
+           giveni={B\bibinitperiod}}}%
+        {{hash=086ede4ce894b03aa58fe98e4e11b1c2}{%
+           family={Han},
+           familyi={H\bibinitperiod},
+           given={Ping},
+           giveni={P\bibinitperiod}}}%
+        {{hash=6e74feca4a10150cfc9f0f5126ffe6ae}{%
+           family={Shi},
+           familyi={S\bibinitperiod},
+           given={Heshui},
+           giveni={H\bibinitperiod}}}%
+      }
+      \strng{namehash}{53b1aecece5d6d7412e9d08e0d6b6350}
+      \strng{fullhash}{029add7e0dbf8babcd0b7aa3effcbd2b}
+      \strng{bibnamehash}{53b1aecece5d6d7412e9d08e0d6b6350}
+      \strng{authorbibnamehash}{53b1aecece5d6d7412e9d08e0d6b6350}
+      \strng{authornamehash}{53b1aecece5d6d7412e9d08e0d6b6350}
+      \strng{authorfullhash}{029add7e0dbf8babcd0b7aa3effcbd2b}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{PLoS ONE}
+      \field{number}{3}
+      \field{title}{Quantification of left coronary bifurcation angles and plaques by coronary computed tomography angiography for prediction of significant coronary stenosis: A preliminary study with dual-source {CT}}
+      \field{volume}{12}
+      \field{year}{2017}
+      \field{pages}{e0174352}
+      \range{pages}{-1}
+      \verb{doi}
+      \verb 10.1371/journal.pone.0174352
       \endverb
     \endentry
     \entry{vanzandwijk2019curvature}{article}{}
@@ -2385,96 +2541,101 @@
       \verb 10.1093/eurheartj/ehy339
       \endverb
     \endentry
-    \entry{khosravani2018tortuosity}{article}{}
-      \name{author}{3}{}{%
-        {{hash=d2172d5cec75b179bb44c291f04db33c}{%
-           family={Khosravani-Rudpishi},
-           familyi={K\bibinithyphendelim R\bibinitperiod},
-           given={Mohsen},
-           giveni={M\bibinitperiod}}}%
-        {{hash=539dba4f441c1019e45d5a24d4ed8648}{%
-           family={Joharimoghadam},
-           familyi={J\bibinitperiod},
-           given={Adel},
-           giveni={A\bibinitperiod}}}%
-        {{hash=765f08a4a75336f4f97f92de5a53773d}{%
-           family={Rayzan},
+    \entry{goldsmith2011pfr}{article}{}
+      \name{author}{4}{}{%
+        {{hash=1e725b50859e5359bb3c22b54ab55ddf}{%
+           family={Goldsmith},
+           familyi={G\bibinitperiod},
+           given={Jeff},
+           giveni={J\bibinitperiod}}}%
+        {{hash=3957322d290a7f8c9d1720ba655a36de}{%
+           family={Crainiceanu},
+           familyi={C\bibinitperiod},
+           given={Ciprian\bibnamedelima M.},
+           giveni={C\bibinitperiod\bibinitdelim M\bibinitperiod}}}%
+        {{hash=4f589afb697a7475bab19b5204e287da}{%
+           family={Caffo},
+           familyi={C\bibinitperiod},
+           given={Brian\bibnamedelima S.},
+           giveni={B\bibinitperiod\bibinitdelim S\bibinitperiod}}}%
+        {{hash=3f54812f9dd52cc5a35befc27e5d2be1}{%
+           family={Reich},
            familyi={R\bibinitperiod},
-           given={Elham},
-           giveni={E\bibinitperiod}}}%
+           given={Daniel\bibnamedelima S.},
+           giveni={D\bibinitperiod\bibinitdelim S\bibinitperiod}}}%
       }
-      \strng{namehash}{3f6fee1cd36a4420b2970f4c1654cfff}
-      \strng{fullhash}{3f6fee1cd36a4420b2970f4c1654cfff}
-      \strng{bibnamehash}{3f6fee1cd36a4420b2970f4c1654cfff}
-      \strng{authorbibnamehash}{3f6fee1cd36a4420b2970f4c1654cfff}
-      \strng{authornamehash}{3f6fee1cd36a4420b2970f4c1654cfff}
-      \strng{authorfullhash}{3f6fee1cd36a4420b2970f4c1654cfff}
+      \strng{namehash}{adb6a37d1fb0084bbd59fb0180c96201}
+      \strng{fullhash}{a31debb59590188feda4f8d195010fdb}
+      \strng{bibnamehash}{a31debb59590188feda4f8d195010fdb}
+      \strng{authorbibnamehash}{a31debb59590188feda4f8d195010fdb}
+      \strng{authornamehash}{adb6a37d1fb0084bbd59fb0180c96201}
+      \strng{authorfullhash}{a31debb59590188feda4f8d195010fdb}
       \field{sortinit}{1}
       \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{journaltitle}{Journal of Cardiovascular and Thoracic Research}
-      \field{number}{4}
-      \field{title}{The significant coronary tortuosity and atherosclerotic coronary artery disease; What is the relation?}
-      \field{volume}{10}
-      \field{year}{2018}
-      \field{pages}{209\bibrangedash 213}
-      \range{pages}{5}
+      \field{annotation}{[VERIFIED] Crossref 2026-11-07. Full text PMC3114268 (read by Claude). 115 MS cases, 42 volunteers; whole profile vs tract mean, up to 15\% (mean 6.4\%) better discrimination. PDF read in full 2026-11-29 (papers/): penalized functional regression with a smooth weight function, NOT FPCA; corpus callosum worse in its small test set.}
+      \field{journaltitle}{NeuroImage}
+      \field{number}{2}
+      \field{title}{Penalized Functional Regression Analysis of White-Matter Tract Profiles in Multiple Sclerosis}
+      \field{volume}{57}
+      \field{year}{2011}
+      \field{pages}{431\bibrangedash 439}
+      \range{pages}{9}
       \verb{doi}
-      \verb 10.15171/jcvtr.2018.36
+      \verb 10.1016/j.neuroimage.2011.04.044
       \endverb
     \endentry
-    \entry{chiha2017tortuosity}{article}{}
-      \name{author}{6}{}{%
-        {{hash=6686baf20896b05dc7157a5e92867bb0}{%
-           family={Chiha},
-           familyi={C\bibinitperiod},
-           given={Joseph},
-           giveni={J\bibinitperiod}}}%
-        {{hash=84b0ee7999d0b9354ae8472fb9dc5ac1}{%
-           family={Mitchell},
-           familyi={M\bibinitperiod},
-           given={Paul},
-           giveni={P\bibinitperiod}}}%
-        {{hash=0597ee2346ba47144bc2cc0064dfe1f6}{%
-           family={Gopinath},
-           familyi={G\bibinitperiod},
-           given={Bamini},
-           giveni={B\bibinitperiod}}}%
-        {{hash=a23aae06b0186a18980ecf7ae69b943d}{%
-           family={Burlutsky},
-           familyi={B\bibinitperiod},
-           given={George},
-           giveni={G\bibinitperiod}}}%
-        {{hash=e9e4141d7768347eb4d3bb43662b3291}{%
-           family={Kovoor},
+    \entry{hageman2023score2}{article}{}
+      \true{moreauthor}
+      \true{morelabelname}
+      \name{author}{5}{}{%
+        {{hash=d888721e89b6f409ff6e4aee454ef2fe}{%
+           family={Hageman},
+           familyi={H\bibinitperiod},
+           given={Steven\bibnamedelimb H.\bibnamedelimi J.},
+           giveni={S\bibinitperiod\bibinitdelim H\bibinitperiod\bibinitdelim J\bibinitperiod}}}%
+        {{hash=40631eae34f3adb939252e76ed5989b2}{%
+           family={Petitjean},
+           familyi={P\bibinitperiod},
+           given={Carmen},
+           giveni={C\bibinitperiod}}}%
+        {{hash=b900f7806fdb821b747e2e44ad131be0}{%
+           family={Pennells},
+           familyi={P\bibinitperiod},
+           given={Lisa},
+           giveni={L\bibinitperiod}}}%
+        {{hash=66b2207151eea8529c182d51d60c9428}{%
+           family={Kaptoge},
            familyi={K\bibinitperiod},
-           given={Pramesh},
-           giveni={P\bibinitperiod}}}%
-        {{hash=0c68f0ea6afa9c3b55da2346d474f0fc}{%
-           family={Thiagalingam},
-           familyi={T\bibinitperiod},
-           given={Aravinda},
-           giveni={A\bibinitperiod}}}%
+           given={Stephen},
+           giveni={S\bibinitperiod}}}%
+        {{hash=fb7263854e77f6003da3e28b987fd798}{%
+           family={Dorresteijn},
+           familyi={D\bibinitperiod},
+           given={Jannick\bibnamedelimb A.\bibnamedelimi N.},
+           giveni={J\bibinitperiod\bibinitdelim A\bibinitperiod\bibinitdelim N\bibinitperiod}}}%
       }
-      \strng{namehash}{5142ae64ab5db3c8698acea712e40f89}
-      \strng{fullhash}{815a0575a82467e7cb3ceb6e0338d70a}
-      \strng{bibnamehash}{815a0575a82467e7cb3ceb6e0338d70a}
-      \strng{authorbibnamehash}{815a0575a82467e7cb3ceb6e0338d70a}
-      \strng{authornamehash}{5142ae64ab5db3c8698acea712e40f89}
-      \strng{authorfullhash}{815a0575a82467e7cb3ceb6e0338d70a}
+      \strng{namehash}{467bb1329e9a59817b3a6c2425ab0452}
+      \strng{fullhash}{8aa3acbbb721ddb9beb9aacda73f463b}
+      \strng{bibnamehash}{8aa3acbbb721ddb9beb9aacda73f463b}
+      \strng{authorbibnamehash}{8aa3acbbb721ddb9beb9aacda73f463b}
+      \strng{authornamehash}{467bb1329e9a59817b3a6c2425ab0452}
+      \strng{authorfullhash}{8aa3acbbb721ddb9beb9aacda73f463b}
       \field{sortinit}{1}
       \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{journaltitle}{IJC Heart \& Vasculature}
-      \field{title}{Gender differences in the prevalence of coronary artery tortuosity and its association with coronary artery disease}
-      \field{volume}{14}
-      \field{year}{2017}
-      \field{pages}{23\bibrangedash 27}
-      \range{pages}{5}
+      \field{annotation}{[FULL TEXT READ 2026-11-29] papers/. CAC percentile raised SCORE2's C-index by 0.0198 (95\% CI 0.0115 to 0.0281), the largest modifier; outcome CVD events; CAC only in HNR and MESA.}
+      \field{journaltitle}{European Journal of Preventive Cardiology}
+      \field{number}{15}
+      \field{title}{Improving 10-year cardiovascular risk prediction in apparently healthy people: flexible addition of risk modifiers on top of {SCORE2}}
+      \field{volume}{30}
+      \field{year}{2023}
+      \field{pages}{1705\bibrangedash 1714}
+      \range{pages}{10}
       \verb{doi}
-      \verb 10.1016/j.ijcha.2016.11.005
+      \verb 10.1093/eurjpc/zwad187
       \endverb
     \endentry
   \enddatalist

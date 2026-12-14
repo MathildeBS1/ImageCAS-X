@@ -1,221 +1,374 @@
-% 2026-12-10 (user: "add a sentence on the selection reading to the discussion"): two sentences at the end of the
-%   further-analyses \todonote. Selection on a plaque-free baseline acts on the participant, so it would shift the OR of
-%   the participant mean m_i, not of the deviation d_ij; the split cannot tell it from other unmeasured differences
-%   between participants and does not test it. Uncited reasoning.
-% 2026-12-10 (user: any plaque the only outcome; secondary analyses severity and cross-sectional): outcome wording,
-%   the regression sentence (any grade, so regression below detection), the notes on events and grading, and the
-%   secondary-analysis \todonote rewritten.
-% 2026-12-05 (user): Limitations paragraph on registering the curvature profiles (Sangalli 2009), after the FPCA notes.
-% 2026-12-05 (user): todonote for the plaque-at-baseline secondary analysis added; the old one now covers the further
-%   analyses of app:secondary only.
-% 2026-12-04 (user): Limitations paragraph added on what the segment-level outcome adds (risk factors learned
-%   between participants; one shared curvature odds ratio). "log length" cut from the between/within note (dropped
-%   from all models the same day).
-% 2026-12-04 (user, plan generic-swimming-eagle): outcome -> incident obstructive coronary plaque (moderate or worse).
-%   CUT with the mild-or-worse sensitivity analysis: its reading in the secondary-analyses \todonote, and the
-%   sentence that minimal plaque (no longer in the outcome) is the grade most likely to regress below detection.
-%   The regression sentence now concerns a stenosis falling below moderate. CHECK after the rerun: "Most participants
-%   who developed obstructive plaque had it in the LAD, the LCx or the RCA" (stated for any grade before).
-%   OWED (not written): the mild/moderate boundary of the visual grade may be read differently by readers.
-% RENUMBERED 2026-11-16 (user: "rename the files also"): methodology files follow the reading order.
-%   Old -> new: 05 features -> 03 (05a/05b/05c -> 03a/03b/03c), 06 feature validity -> 04,
-%   03 statistical model (before that 03_prediction_model) -> 05, 04 model size -> 06; 07 unchanged.
-%   File names in the comments below were updated; bare numbers in comments dated before this entry
-%   ("Methods 03", "05a header", "05d") are the OLD numbers.
-% 2026-11-18 (user: two models): the random-slope sentence now concerns the curvature model only; "two of
-%   the three features are constant within a participant" cut, since the angle and asymmetry are now in a
-%   participant-level GLM with no random effects.
+% 2026-12-13 (user, plan groovy-booping-clock: "rewrite sec:disc-bifurcation using aida style guide, optimise for
+%   easy understanding on the first read through, academic level and preferring one sentence over 2"): 9 -> 7
+%   sentences; "both grades" -> "both cut points" (merged grade); the 1.24 called one OR of four; the angle sentence
+%   gives the trade-off of app:angle-origin. CUT: "which may reveal a stronger association" (speculative). No number,
+%   \ref or purple block changed.
+% 2026-12-13 (user, /plan: "rewrite sec:disc-curvature using aida style guide, optimise for easy understanding ...
+%   preferring one sentence over 2"): opens on the finding with OR 0.87 (as in the chapter opener); "error in the
+%   measurement" points to sec:disc-measurement; "Overall" before the per-artery limitations; per-artery sentences and
+%   the two severity sentences merged (23 -> 21 sentences); distal/mid LCx events phrased per participant. No number or
+%   cite changed.
+% 2026-12-14 (user): sec:disc-bifurcation adds the cross-sectional bifurcation result (results/04_plaque_cohort.tex
+%   l. 132: angle 1.11, |a| 1.12, p = 0.073) beside the longitudinal 1.08 and 1.05; no comparison with curvature here
+%   (discussed later, in sec:disc-curvature). Second paragraph rebuilt (user): moderate associations not excluded
+%   (213 events, results/01_cohort.tex) moved to the first paragraph; explanation now only feature error, with the
+%   dominance check beside the Medis ICC. CUT: "capture less of the geometry ... than intended"; the angle-fit sentence
+%   (app:angle-origin; explains the method, not the result). Considered and rejected: outcome dilution (asakura1990flow
+%   p. 8: LAD lesions "confined to the initial few centimeters", i.e. the proximal segment) and cancellation of the
+%   angle effect by dominance (garcha2025sensitivity p. 10, 12; the outcome holds both the pLAD and the pLCx).
+%   Then (user: "dont use agreed badly with medis"): the explanation is the summary over the 5-10 mm stretch (Methods
+%   02a l. 139, 02b l. 222-223) and the voxel size; Medis ICC and dominance check cut here (in sec:disc-measurement).
+%   Future work: profiles of diameter and direction, by analogy with the curvature profile (uncited reasoning).
+%   Then (user): the 5-10 mm window may reach past D1 into the mid LAD. 234 of 833: tab:results-missing, pLAD profile
+%   row "Under 10 mm or fewer than five profile points" (fewer than five points at 0.5 mm steps is also under 10 mm);
+%   833 = 962 - 129 with curvature missing, not the 797 of the bifurcation model; pLAD starts at O (sec:app-split).
+%   2026-12-14 (user): replaced by the exact counts of the bifurcation model, 110 of 797 pLAD and 181 of 797 pLCx under
+%   10 mm (results/bifurcation_window.md, sec:results-missing). The proximal-stretch refit of that script is exploratory
+%   (next note). Earlier: no count for the pLCx.
+%   2026-12-14 (user: "report a sensitivity analysis"): the proximal-stretch refit added after the counts, pointing to
+%   app:secondary-proximal; post hoc stated in the sentence (skeptical-thesis-claims). Not adjusted with the four tests. Medrano-Gracia named with a pointer to sec:method-angle, not re-cited (PDF not in papers/;
+%   read in full 2026-11-10 per the 02a header).
+%   Then (user): voxel sentence rewritten around the size of the measured difference. 19%: exp(mean |a| 0.172),
+%   results/01_cohort.tex l. 332; 3 to 4 mm: dodge1992diameter numbers in sec:dominance (LCx 3.4-4.2, pRCA 2.8-3.9 mm;
+%   no LAD/LCx diameters in mm in the Results); 0.6 to 0.8 mm = 19% of 3 to 4 mm (0.57-0.76). 0.25 to 0.5 mm per
+%   half or whole voxel is uncited arithmetic; the median over eleven cuts and the 0.2 mm Taubin surface may reduce
+%   it, hence "can". Replaced: the fixed-error-in-the-narrower-artery argument.
+%   Then (user): "3 to 4 mm" (Dodge) replaced by the measured diameters, about 3 mm (right-dominant LAD 3.18, LCx 2.92
+%   mm, now in sec:results-known-groups); 19% of about 3 mm = about 0.6 mm.
+%   Then (user): voxel point told as one label per voxel (sec:method-tracer: background or one of 14 branches); a border
+%   voxel just over half background loses just under 0.25 mm of lumen on that side, up to 0.5 mm of the diameter over
+%   both sides (uncited arithmetic). The 0.2 mm Taubin surface and the median of eleven cuts may reduce it, hence "can".
+% 2026-12-12 (user: "why are limitations just in the end, combine it"): sec:disc-measurement without the separate
+%   limitations block; each limit sits with the check or error it qualifies (no ground truth in the opener; Medis
+%   limits in the Medis paragraph; distribution shift and missing output with the error paragraph); closes on
+%   "Overall" and future work. "therefore" of the independence sentence removed. No number or cite changed.
+% 2026-12-12 (user: "write together and make more concise"; future work: train on these scans, real ground truth):
+%   sec:disc-measurement limitations and closing tightened; new future-work sentence (fine-tune on the same scanner,
+%   test against manual ground truth). Every number, \cite and purple block kept.
+% 2026-12-12 (user): the plaque point applies to the Medis asymmetry comparison only (diameters narrowed by plaque,
+%   31 pairs); for the asymmetry the dominance check (plaque-free cohort, fig:results-known-groups) is the stronger check.
+% 2026-12-12 (user): Medis centerlines were delivered with smoothing already applied (user's information; not yet
+%   stated in Data sec:data-medis).
+% 2026-12-12 (user: "its more about smoothing"): curvature bias explained by smoothing. Methods 02c l. 538: no separate
+%   smoothing of the centerlines; whether CoronaryExplorer or Medis smooth their centerlines is open (\clarify in
+%   01_inhouse_tracer.tex for Kit; Medis unknown), hence "may be".
+% 2026-12-12 (user): per-SD scaling makes the OR invariant to a linear bias (a + b x) of a feature; intercept absorbs a
+%   shift, the SD a scale (also for |a|, which is not centred). Not invariant to a shift in the signed ratio before |.|,
+%   nor to non-linear or participant-varying error (next paragraph).
+% 2026-12-12 (user: "more academic flow"): sec:disc-measurement opener as two checks (First, known groups;
+%   Second, Medis), in two paragraphs; no number changed.
+% 2026-12-12 (user: "continue with the result of the known group"): dominance (0.171, LCx) and hypertension (OR 1.85,
+%   1.28 to 2.69) from results/02_reliability.tex; reasons as in sec:method-validity-groups (sec:dominance, han2012twisted
+%   not re-cited).
+% 2026-12-12 (user: "more easily understandable and lead with what it meant"): sec:disc-measurement opener leads
+%   with the meaning (follow the geometry, not equally well), then curvature, then angle and asymmetry; split in two.
+% 2026-12-12 (user: "rewrite to match the style of sec:disc-outcome"): opening paragraph of sec:disc-measurement in
+%   short sentences, a hook sentence ("checked in two ways"); no number changed.
+% 2026-12-12 (user): what plaque-free means added back (no plaque seen by the reader; plaque below CCTA detection
+%   possible); sec:disc-curvature "visible on CCTA" relies on it.
+% 2026-12-12 (user review): two "therefore" removed, follow-up hyphen, "vessel" for the second "artery", the
+%   "none of the studies" sentence back, replication sentence given its reason (one Danish cohort).
+% 2026-12-12 (user: "I do have plaque types"): future outcome "volume or type" -> volume only; plaque type per segment is
+%   in the visual analysis (ct_cag_<seg>_plaque_type) and is graded only where plaque is present.
+% 2026-12-12 (user: "keep the academic tone"): plainer words of the previous rewrite returned to academic ones.
+% 2026-12-12 (user, plan sequential-wondering-teacup: "make it better for a computer science thesis"; Kit's comment 5,
+%   research_notes/Kit feedback on introduction: "geometric representations", "shape modelling"): the four CS ideas of
+%   the Introduction (l. 225-240) carried into the Discussion. Opening: the representation of curvature changed what
+%   was found (average vs profile). sec:disc-measurement: the automatic pipeline (segmentation -> skeleton -> features),
+%   error propagation into curvature, distribution shift (term from Methods 03 l. 238), future work with the
+%   uncertainty of CoronaryExplorer and several chord lengths (curvature_noise.py not run, so not reported).
+%   sec:disc-profile: FPCA vs a neural network; telloayala2026tortuosity PDF reopened 2026-12-12 (papers/, JACC
+%   Advances, Methods: "38,691 RCA angiograms from 22,334 patients", transformer); not called uninterpretable (they
+%   claim attention locates segments). PFR between fixed components and a learned representation. sec:disc-relevance:
+%   a methodological paragraph (962: sec:disc-outcome; Medis only with plaque: sec:data-medis).
+%   Uncited reasoning: curvature most sensitive to segmentation error; a network has too many parameters for 159/150
+%   events; PFR "lies between"; "no average could show".
+%   CAREFUL: no torsion, statistical shape models or mesh learning until a PDF is in papers/; no WSS pilot results;
+%   FPCA not called new.
+% 2026-12-12 (user: "optimise for easy understanding"): sec:disc-outcome in short sentences, one point each;
+%   "Therefore" and the typo of the user's draft removed.
+% 2026-12-12 (user): blind automatic extraction moved to the opener of sec:disc-measurement; the cross-sectional
+%   preview cut from sec:disc-outcome (sec:disc-curvature gives it with the numbers).
+% 2026-12-12 (user: "we dont know for curvature if the visual grading and the division of the arteries are the exact
+%   same"): boundary mismatch moved from sec:disc-measurement into the outcome paragraph of sec:disc-outcome, after
+%   sec:method-split (visual analysis records no boundaries; landmark method).
+% 2026-12-12 (user: "can the rest be folded in"): strength paragraph from 10 to 7 sentences; 1,059 segments cut
+%   (in Results 01).
+% 2026-12-12 (user): strength paragraph opens on the problem of earlier work (geometry measured with plaque,
+%   sec:lit-risk l. 134-139) and the turn to this thesis; "main analysis" (the cross-sectional analysis is not
+%   before plaque), "visible" (plaque below CCTA detection possible). "The main strength ... its design" removed.
+% 2026-12-12 (user: "longer and more interesting, does it cover all"): strength paragraph adds the events (391,
+%   1,059 segments; results/01_cohort.tex), the segment-level outcome, automatic blind extraction and the
+%   cross-sectional comparison within the same cohort.
+% 2026-12-12 (user: "center it around the thesis, other studies fill up too much"): strength paragraph now about
+%   this design; the PARADIGM and SCAPIS details left to sec:lit-risk, one pointer sentence kept.
+% 2026-12-12 (user: "include the baseline ... really unique, emphasize it"): strength paragraph rebuilt on the
+%   facts of sec:lit-risk (03_geometry_risk.tex l. 134-156 and Table: geometry mostly in diseased arteries; Won/Lee
+%   PARADIGM, clinical rescans, Won median 3.6 y; SCAPIS repeat scan design only). No new \cite (pointed back to
+%   sec:lit-risk; good2026scapis read only as abstract). "Only one" limited to "among the studies reviewed".
+% 2026-12-12 (user: "maximum of 2 sections, leave out what is not highly interesting"): sec:disc-outcome in two
+%   paragraphs, strength (random sample, planned follow-up, geometry before plaque) and outcome (one reader per scan,
+%   agreement unknown, minimal grade). CUT: blind extraction, SIS zero / regression with its \clarify, baseline
+%   exclusions, returners, Greater Copenhagen.
+% 2026-12-12 (user: "still not attention grabbing"): sec:disc-outcome tightened; each paragraph opens on a short
+%   claim; "Several limitations ..." and "Despite these limitations" dropped here (user's request over discussion-style).
+% 2026-12-12 (user: "more interesting and lively", plan deep-growing-pond): sec:disc-outcome rewritten; new strength:
+%   follow-up scan planned for all (Data chapter, from Kit) against clinically indicated repeat scans (Won, Lee in
+%   sec:lit-risk). No number or cite changed.
+% 2026-12-12 (user: "redundant and long in the beginning"): first two opening sentences merged, p values in the
+%   association sentence; "three of the four prespecified tests" cut (the p values carry it).
+% 2026-12-12 (user: "loose the repetition of two openings"): sec:disc-outcome opener no longer repeats the chapter
+%   opener (plaque-free at baseline, about 10 years); only the random sample, no symptom selection and blind extraction.
+% 2026-12-12 (user: "dont use words like so"): every "so", "therefore" and "thus" in the text replaced (split
+%   sentence, "and" or "which"); no content changed.
+% 2026-12-12 (user: "write concise"): opening curvature and prediction sentences merged into one; "associated with
+%   lower odds", not "protective" (no causal wording); the within-segment clause cut (said in Methods and Results).
+% 2026-12-12 (user: "make changes that will improve my discussion", after comparing Aida and Baldachowski): fewer
+%   "X, so Y" sentences (32 -> about 24); the limitation opener dropped in sec:disc-curvature (it was used four
+%   times, Aida uses it twice), whose per-artery ORs now open its limitations; a new "Overall" paragraph weighs the
+%   three explanations of the reversed direction (uncited reasoning from the paragraphs above it; "visible on CCTA",
+%   since plaque below detection at baseline is possible, sec:disc-outcome). No new number or cite.
+% 2026-12-12 (user, /plan dapper-plotting-liskov: "rewrite the discussion using AIda style guide and the voice of the
+%   rest of the thesis. only keep it to the best and most essential points. keep it to around 5-7 pages"): shortened
+%   from about 3,370 to about 2,300 words; same sections, labels and order (discussion-style). No new number or cite.
+%   CUT (in git history; bring back if wanted):
+%   - sec:disc-outcome: the separate irreversible-outcome paragraph (now one sentence, same \clarify).
+%   - sec:disc-measurement: segments without a curvature value (tab:results-missing); the numbers of the same-vessel
+%     check (10/15/6% of pairs > 2 mm, angle limits -29.8 and 34.2 in 344, curvature SD 0.33 -> 0.52 degrees per mm;
+%     results/models_report_final.md l. 522-594); the mid-distal LAD boundary at D2 with its \mock (count the
+%     "; m/d at D2" rules of helpers.split before bringing it back).
+%   - sec:disc-bifurcation: LAD and LCx diameters 0.20 and 0.17 mm smaller than Medis; nitroglycerine before the scan
+%     (fuchs2016normal p. 1010; that it widens the arteries had no source, CITATION WANTED).
+%   - sec:disc-curvature: the hypertension paragraph (curvature higher with long-standing hypertension, one systolic
+%     pressure in the model; raised pressure went with more plaque, so it would raise the OR, not lower it).
+%   - sec:disc-profile: the per-component OR sentence (second component below one in both segments, third in pLAD); the
+%     component that separated the baseline plaque groups in the registration (overall amount of curvature); "leaving
+%     it out removes noise as well as shape".
+% Earlier history (condensed 2026-12-12): restructured after Aida's Chapter 7 on 2026-12-12 (one section per Results
+%   block, each closing on its limitations and future work, then sec:disc-relevance; old labels sec:disc-findings,
+%   -interpretation, -limitations, -strengths, -statistics, -future removed, no \ref outside this file); written from
+%   the outline and research_notes/Discussion and limitation points/essential_points.md on 2026-12-11; purple blocks
+%   from research_notes/External examiner discussion points/ (2026-12-12, user, not yet approved); selection, severity
+%   and added-value paragraphs 2026-12-10 (user); registration paragraph 2026-12-05 (user).
+%   CHECK (sources found, PDFs not yet in papers/, sentences left uncited): random error attenuates, differential error
+%   biases either way (van Smeden, Lash and Groenwold 2020, Int J Epidemiol, PMC7124512, Myths 1-3); reader agreement
+%   lower per segment than per patient (Williams 2015, Open Heart, PMC4442169); unadjusted tests (Perneger 1998, BMJ);
+%   complete-records logistic regression (Bartlett, Harel and Carpenter 2015, Am J Epidemiol, PMC4597800).
+%   CAREFUL: the CoronaryExplorer draft lists six training sets and Copenhagen general population patients in its
+%   external test set (B1), against "fine-tuned on ImageCAS-X" in sec:method-tracer; ask Kit before saying more.
 \chapter{Discussion}
 \label{ch:discussion}
 
-% DRAFT PLAN: examiner points, to be turned into prose (added 2026-12-05, user asked for bullet points here,
-%   overriding the no-lists rule for this block only). Ranked within each group, most important first.
-%   (covered) = prose below; (todo) = \todonote or header comment below; (missing) = nothing yet.
-%   Full notes with sources: research_notes/Examiner discussion points/discussion_points.md. Delete when written.
-\section*{Discussion points to cover (draft plan)}
-\begin{itemize}
-  \item \textbf{Main findings and interpretation}
-  \begin{itemize}
-    \item \emph{(missing)} Summary of the four LR tests and ORs per SD against the prespecified hypotheses (after the rerun).
-    \item \emph{(missing)} Interpretation against the WSS mechanism and Kashyap, Zhang, Garcha, Tommasino; geometry is a proxy, WSS not simulated.
-    \item \emph{(missing)} Added value as an estimate: expected small $\Delta C$ (CAC added 0.020 to SCORE2); no clinical use claimed.
-    \item \emph{(todo)} Plaque-at-baseline analysis: direction kept or reversed, Li 2011 vs Tello Ayala 2026, plaque may alter geometry.
-    \item \emph{(todo)} Curvature profile model: what shape adds beyond average curvature; variance-ranked components; registration \emph{(covered)}.
-    \item \emph{(todo)} Further analyses (Mundlak split, per artery) read descriptively.
-  \end{itemize}
-  \item \textbf{Measurement validity}
-  \begin{itemize}
-    \item \emph{(missing)} No ground truth; Medis only in participants with plaque, edited only around plaque; agreement is not correctness; possible overlap with test set B1; the ICC grows with the spread between participants, so a value from the plaque group need not hold in the plaque-free cohort (koo2016icc).
-    \item \emph{(todo)} Per feature: curvature biased upwards and more so when curved; angle pairs differ up to about 20\textdegree; $|a|$ only 39 pairs, ICC 0.65; attenuation of ORs.
-    \item \emph{(missing)} No scan--rescan repeatability; follow-up scans could give a stability check.
-    \item \emph{(todo)} Scan conditions: cardiac phase unknown, heart rate, image quality possibly linked to risk factors.
-    \item \emph{(missing)} Known groups support the asymmetry and curvature; nothing for the angle.
-    \item \emph{(todo)} Angle mixes the opening of the bifurcation with early bending (5--10\,mm fit).
-    \item \emph{(missing)} All features rest on one segmentation model not trained on Herlev--{\O}sterbro scans.
-  \end{itemize}
-  \item \textbf{Statistical design}
-  \begin{itemize}
-    \item \emph{(missing)} Few events per segment: precision, no power calculation, $9 + K$ coefficients per profile model; a null is weak evidence.
-    \item \emph{(missing)} Four LR tests each at 0.05, not adjusted.
-    \item \emph{(covered)} Adjusted associations only. \emph{(missing)} Curvature is higher with long-standing hypertension, so one baseline blood pressure may under-adjust.
-    \item \emph{(covered)} Irreversible binary outcome with log follow-up; regression counted as no event (citation wanted).
-    \item \emph{(covered)} Random slopes, shared curvature OR. \emph{(missing)} One participant intercept, no artery-level effect.
-    \item \emph{(missing)} Prespecification: tests fixed before linkage; registration settings chosen on baseline plaque groups only.
-  \end{itemize}
-  \item \textbf{Cohort, outcome and generalisability}
-  \begin{itemize}
-    \item \emph{(missing)} Visual grading: six readers, minimal plaque the threshold and the hardest grade to call, reader variability, blinding, scanner change over 10 years.
-    \item \emph{(missing)} Landmark segment boundaries may differ from the reader's, moving events between segments.
-    \item \emph{(missing)} Selection: only returners scanned again, 75 image-quality exclusions, revascularisation before follow-up, complete cases 796 of 966.
-    \item \emph{(missing)} SIS of zero on CCTA does not exclude plaque below detection.
-    \item \emph{(missing)} One Danish population cohort; needs external replication.
-    \item \emph{(covered)} LAD, LCx and RCA only.
-  \end{itemize}
-  \item \textbf{Strengths} \emph{(missing)}: random population sample, serial CCTA about 10 years apart, geometry before plaque, all three main arteries, extraction blind to the outcome, prespecified tests, cross-validation by participant.
-  \item \textbf{Future work} \emph{(missing)}: flow simulation of WSS in a subset, geometry at follow-up, an external cohort, whole-tree shape, plaque type or volume as outcome.
-\end{itemize}
+% - Opening paragraph: the main findings, no roadmap (discussion-style §1). Numbers: results/03_models.tex.
+In participants free of atherosclerotic plaque at baseline, segment curvature ($p = 0.018$) and the curvature profile of the proximal ($p = 0.0098$) and mid LAD ($p = 0.037$) were associated with incident coronary plaque about 10 years later, beyond the six established risk factors.
+The bifurcation angle and the LAD/LCx asymmetry were not associated with plaque in the proximal LAD or LCx ($p = 0.53$).
+Greater curvature was associated with lower odds of incident coronary plaque, opposite to the expectation from wall shear stress (odds ratio 0.87 per SD, 95\% CI 0.78 to 0.98), and none of the features improved prediction beyond the risk factors.
+How the curvature was represented changed what was found.
+Its profile along the proximal LAD located a stretch where bending more than the segment's own average went with higher odds of plaque, in the direction expected from wall shear stress (Section~\ref{sec:disc-profile}).
 
-\todonote{Secondary analyses (sec:method-secondary). Severity: whether the odds ratios grow towards the higher grades, and what the test of proportional odds says. Cross-sectional: whether the odds ratios keep their direction when the geometry and the plaque come from the same scan, as in most earlier studies; a change is consistent with plaque altering the measured geometry (sec:lit-risk), but the cross-sectional models also hold participants with plaque at baseline, so it may also reflect who was included. Link to the conflicting directions of the referred studies (li2011tortuosity, telloayala2026tortuosity).}
+\section{Study Cohort and Outcome}
+\label{sec:disc-outcome}
+% - Strength, then limitations. 722 of 1,059 and the exclusions: results/01_cohort.tex. "Error in the outcome that does
+%   not depend on the geometry makes associations harder to detect" is uncited reasoning; CITATION WANTED. Regression:
+%   uncited, the direction of any bias is deliberately not stated. Returner selection: no source opened.
 
-\todonote{Further analyses (app:secondary), how to read a difference from the main result. If the three curvature odds ratios differ between the LAD, the LCx and the RCA, this would suggest that the association of curvature depends on the artery. If the odds ratio of the participant mean differs from that of the segment deviation, this would suggest that the curvature association comes mainly from differences between participants or mainly from differences between the segments of one participant. Only participants free of plaque at baseline were included, so those with high curvature may also carry characteristics outside the six risk factors that go with staying free of plaque. Such characteristics are shared by all segments of a participant and would shift only the odds ratio of the participant mean, as would any other difference between participants that the six risk factors do not capture.}
+Most of what is known about coronary geometry and plaque comes from arteries that already contained plaque.
+In such arteries, it cannot be determined whether the geometry predisposed the artery to plaque or the plaque remodelled the artery (Section~\ref{sec:lit-risk}).
+This thesis approached the question from the other end.
+The geometry was measured in 962 randomly sampled participants from the general population whose baseline scans showed no plaque, although very small plaque may have been missed at visual grading.
+All were scanned again at a planned follow-up after a median of 10.1 years, and by then 391 of them (40.6\%) had developed plaque (Chapter~\ref{ch:data}).
+None of the studies reviewed in Section~\ref{sec:lit-risk} followed plaque-free arteries for this long.
+In the main analysis of this thesis, plaque visible on CCTA cannot have altered the geometry it is related to.
 
-% NOTES, to be written once the results are in (added 2026-11-30, user: "move these easy explanations and the table
-%   ... to discussion"; from a conversation on Methods sec:method-test, line "It draws on two kinds of differences").
-%   How to read the curvature odds ratio of the main model against the participant mean and deviation:
-% - One standardisation only: each segment against the same segment in the other participants (mean and SD over
-%   participants per segment, s06_association_prediction.curv_design). Nothing is standardised within a participant.
-% - Every row keeps its own curvature and its own outcome. The single beta is fitted on all rows, so any two rows with
-%   different curvature and different outcome inform it: rows of two participants (between) and rows of one
-%   participant (within). Made-up example, standardised values:
-%       participant   pLAD   mLAD   dLAD
-%       A             +1.0   +1.0   +1.0    all high  } between: A against B
-%       B             -1.0   -1.0   -1.0    all low   }
-%       C             +1.5   -0.5    0.0    within: C's pLAD against C's mLAD
-%   Mundlak split: participant mean A = +1, B = -1, C = +0.33; deviations of C: pLAD +1.17, mLAD -0.83.
-% - Within a participant the six risk factors, follow-up and the random intercept b_i are the same for all nine rows;
-%   a difference in outcome between two of its segments is left to the segment intercept alpha_j and the
-%   difference in standardised curvature. b_i takes up part of the between-participant differences, so the main beta
-%   leans towards, but is not limited to, the within comparison.
-% - The split shows which part is larger, not that the other is zero (two ORs with 95% CI, no test).
-% - The participant mean averages nine values and has less measurement error than one deviation, so random error
-%   pulls the within OR further towards one; a weaker within OR need not mean a weaker local effect. Uncited
-%   reasoning; CITATION WANTED (regression dilution).
-% - Literature on the mix of between- and within-cluster effects in a random-intercept logistic model: Neuhaus and
-%   Kalbfleisch 1998 (Biometrics), Mundlak 1978 (Econometrica). CHECK: named from memory, not in papers/ or refs.bib.
+The main limitation of the design concerns the outcome.
+Each scan was graded visually by only one of six cardiologists (Section~\ref{sec:data-plaque-location}), and without a second reading the agreement between readers could not be assessed.
+This uncertainty is greatest at the lowest grade, minimal plaque, which made up most of the outcome: 722 of the 1,059 segments in which plaque developed.
+The segment boundaries introduce a second source of uncertainty.
+The visual analysis does not record where one segment ends and the next begins, and the boundaries for the curvature were placed with a landmark method (Section~\ref{sec:method-split}).
+The curvature and the plaque of a segment may then cover slightly different stretches of artery.
+Both kinds of error would hide an association rather than create one, as long as they do not depend on the geometry.
+All participants came from one Danish cohort, and the associations need to be tested in another general population cohort with serial CCTA before they can be generalised.
+Future work could extract plaque volume automatically between the lumen and the outer vessel wall at follow-up, replacing the judgement of sorting plaque into grades with a continuous measure.
 
-\section{Limitations}
-% - Causal caveat (added 2026-12-02, user: moved from the cut closing paragraph of the Introduction, "It would not show
-%   that geometry causes plaque, since the analysis adjusts only for these factors"). Framing (root CLAUDE.md): adjusted
-%   associations, no causal, confounder or causal-diagram language. Uncited reasoning.
-The models were adjusted only for the six established risk factors (Section~\ref{sec:method-covariates}), so the odds ratios of the geometric features are adjusted associations.
+\section{Reliability of the Geometric Features}
+\label{sec:disc-measurement}
+% - Numbers: tab:results-medis, sec:results-known-groups. "Small irregularities ... at the 5 mm scale" is uncited
+%   reasoning; the error sentences are uncited until van Smeden 2020 is in papers/ (header CHECK); the source does not
+%   say the sign reverses, so the text says "in either direction".
+The geometric features were computed automatically from the output of CoronaryExplorer, an in-house deep learning segmentation model.
+The model was fine-tuned on scans from another scanner, which makes the Herlev--{\O}sterbro scans out of distribution, and its errors are likely larger here, as it was more uncertain on nearly all of them than on its own test scans (Figure~\ref{fig:method-tracer-shift}).
+Without a ground truth for these scans, the size of the errors is unknown, but two indirect checks suggest that the features follow the true geometry of the arteries.
+First, both known groups differed in the expected direction (Section~\ref{sec:results-known-groups}).
+In left-dominant hearts, the LCx also gives rise to the PDA and is expected to be larger.
+As expected, the asymmetry was 0.171 higher in left- than in right-dominant hearts, and the difference was located in the LCx, indicating that the feature reflects the relative size of the two arteries.
+Likewise, curvature was higher in participants with long-standing hypertension (odds ratio 1.85 per SD, 95\% CI 1.28 to 2.69), consistent with the bending of arteries exposed to prolonged high pressure.
+
+% - koo2016icc: section on how to interpret ICC ("A low ICC could not only reflect the low degree of rater or
+%   measurement agreement but also relate to the lack of variability among the sampled subjects"). Same-vessel check:
+%   app:medis-pairs; its sensitivity rows are not in Results 02 yet. 311 of 1,303: results/01_cohort.tex. Entropy
+%   figure: Methods 03 (Kit, unpublished). PURPLE: 51.4% (160/311) vs 40.9% (406/992), results/models_report_final.md
+%   l. 819, not yet in Results 01; s04 defines the 311 as "without both pruned BL tracer files", so whether
+%   CoronaryExplorer failed on them or was never run is unknown: ask Kit.
+% - Cardiac phase: scan timing data/01_ct_volumes.tex (fuchs2016normal). vanzandwijk2019curvature (PMC7165136, CHECK:
+%   PDF not in papers/): curvature "11.1% higher in the ES phase on artery level", same 5 mm Menger curvature, 71
+%   patients with suspected CAD; no heart-rate analysis, so heart rate is not attributed to it. Segment boundaries:
+%   uncited reasoning (landmark boundaries, Appendix sec:app-split).
+Second, the features were compared with Medis, an independent extraction from the same scans (Table~\ref{tab:results-medis}).
+As two independent extractions are unlikely to make the same errors, close agreement suggests that both capture the true geometry.
+Curvature agreed most closely, with an ICC of 0.95.
+CoronaryExplorer measured it 0.30 degrees per mm higher than Medis, which likely reflects that the Medis centerlines had been smoothed before delivery, in addition to the 5\,mm scale of the curvature extraction (Section~\ref{sec:method-curvature}, Figure~\ref{fig:app-medis-examples-curvature}).
+A bias shared by the whole cohort leaves the odds ratios unchanged, as the features entered the models per SD.
+The angle and the asymmetry agreed less well.
+The angle had an ICC of 0.92 but wide limits of agreement, from $-17.9$ to 20.1 degrees, and the ICC of 0.68 for the asymmetry rests on only 31 participants with diseased arteries.
+However, errors from the scan itself, such as motion, noise or the limited resolution in small arteries, go undetected, as both extractions are limited in similar ways.
+The repeatability of the features could not be assessed either, as each participant had only one baseline scan.
+Medis was also only available for participants with plaque at baseline, and the ICC could therefore differ in the study cohort, although a large difference is unlikely since CoronaryExplorer processed participants with and without plaque in the same run.
+Future work should fine-tune CoronaryExplorer on scans from the Herlev--{\O}sterbro scanner and test it against manually annotated ground truth on these scans.
+
+\section{Bifurcation}
+\label{sec:disc-bifurcation}
+% - Garcha and Tommasino pointed to by section. Severity: since the merge of mild and moderate or worse the joint test
+%   (two cut points, q = 4) is p = 0.17; |a| 1.24 (1.01 to 1.53) at mild or worse is one OR of four, first seen post
+%   hoc, and is called so in the text. Angle trade-off (insensitive to O, bending enters): app:angle-origin.
+%   PURPLE: 0.5 mm voxels (sec:method-tracer); a fixed offset in mm weighing more in the narrower artery is uncited
+%   arithmetic; CHECK: partial volume at the lumen border, no source opened.
+Neither the bifurcation angle nor the LAD/LCx asymmetry showed a clear association with plaque developing in the proximal LAD or LCx, with odds ratios per SD of 1.08 (95\% CI 0.91 to 1.28) and 1.05 (95\% CI 0.89 to 1.24).
+With 213 participants who developed plaque, the intervals still include associations of moderate size.
+In the literature, the asymmetry had the strongest effect on the low-WSS area in simulated coronary trees, and a wider angle went with severe stenosis in the proximal LAD of referred patients, but neither study followed plaque-free arteries over time (Section~\ref{sec:lit-wss}).
+In the severity model, the asymmetry had an odds ratio of 1.24 (95\% CI 1.01 to 1.53) for mild or worse plaque, in the direction the simulations suggest, but it is one of four odds ratios and the joint test of both features at both cut points was not significant ($p = 0.17$; Section~\ref{sec:results-severity}).
+In the cross-sectional design, the odds ratios per SD were 1.11 (95\% CI 0.96 to 1.28) for the angle and 1.12 (0.98 to 1.29) for the asymmetry ($p = 0.073$; Section~\ref{sec:results-cross}), close to the 1.08 and 1.05 of the longitudinal main model.
+
+Following Medrano-Gracia et al., each feature was averaged over the stretch 5 to 10\,mm from the bifurcation point (Sections~\ref{sec:method-angle} and~\ref{sec:method-ratio}).
+In 110 (13.8\%) of the 797 participants in the bifurcation model the proximal LAD was shorter than 10\,mm, and in 181 (22.7\%) the proximal LCx (Section~\ref{sec:results-missing}), and the features then partly describe the mid segment instead of the bifurcation, which would weaken an association.
+When both features were taken only from the proximal segment, in an analysis chosen after the main results were known, the angle had an odds ratio per SD of 1.26 (95\% CI 1.05 to 1.51) in 661 participants, and the test of both features gave $p = 0.044$ (Appendix~\ref{app:secondary-proximal}).
+\textcolor{purple}{In addition, the asymmetry measures small differences, as the wider branch was on average 19\% wider than the narrower, about 0.6\,mm in arteries of about 3\,mm (Table~\ref{tab:results-features}, Section~\ref{sec:results-known-groups}), and even small errors of the segmentation weigh heavily against such a difference.
+A segmentation without errors is still limited by its resolution, as CoronaryExplorer assigns each 0.5\,mm voxel a single label (Section~\ref{sec:method-tracer}), and a voxel on the lumen border takes the label of whichever covers more of it, lumen or background.
+This alone can shift each wall by up to 0.25\,mm and the diameter by up to 0.5\,mm, close to the difference being measured.}
+Future work 
+
+\section{Curvature}
+\label{sec:disc-curvature}
+% - Direction against the hypothesis. OR 0.87 (0.78 to 0.98): results/03_models.tex (as in the chapter opener).
+%   Studies pointed to by section, not cited again. Cross-sectional OR 1.00 (0.90 to 1.11): appendix tab:app-cross.
+Segments that curve more were less likely to develop plaque (odds ratio 0.87 per SD, 95\% CI 0.78 to 0.98), opposite to the expectation from low wall shear stress on the inner wall of a bend (Section~\ref{sec:wss}).
+This direction is consistent with studies of tortuosity in referred patients, where arteries with more sharp bends or a higher tortuosity index were less often diseased (Section~\ref{sec:lit-measure}).
+However, it is opposite to the flow simulations and stenosed coronary trees, where average curvature went with low WSS and with stenosis (Section~\ref{sec:lit-wss}), and to the greater average turning angle in arteries with CAD (Section~\ref{sec:lit-measure}).
+In the cross-sectional design of this thesis, the odds ratio was 1.00 (95\% CI 0.90 to 1.11), which suggests that the direction depends on whether the geometry is measured before or together with the plaque.
+Selection of the participants, the effect of plaque on the measured geometry and error in the measurement (Section~\ref{sec:disc-measurement}) may each contribute to the reversed direction.
+
+% - Selection: uncited reasoning; selection on a plaque-free baseline acts on the participant, so it would shift the OR
+%   of m_i, not of d_ij. Numbers: appendix/secondary_analyses.tex (m_i 0.76, 0.56 to 1.03; d_ij 0.89, 0.79 to 1.01).
+%   CAREFUL: the interval of d_ij includes one; the split is descriptive (no test).
+As only participants free of plaque at baseline were included, those with high curvature may carry characteristics outside the six risk factors that had kept them free of plaque until then.
+Such characteristics are shared by all segments of a participant, and in the Mundlak split they would shift the odds ratio of the participant mean and not that of each segment's deviation from it (Appendix~\ref{app:secondary-mundlak}).
+The deviation had an odds ratio per SD of 0.89 (95\% CI 0.79 to 1.01), close to the 0.87 of the main model, while the participant mean had 0.76 (95\% CI 0.56 to 1.03).
+Selection may add to the association but does not explain its direction, although the interval of the deviation reaches one.
+
+% - Severity in the two designs. Numbers: results/04_plaque_cohort.tex. The centerline is skeletonised from the
+%   predicted lumen (sec:method-tracer); that a narrowed lumen adds false bends is uncited reasoning, so "may".
+%   Caveat on who is included: sec:method-cross (user 2026-12-10).
+In the severity models, the curvature odds ratio pointed in opposite directions in the two designs (Figure~\ref{fig:results-cross-severity}).
+On the follow-up grade, it fell from 0.88 at minimal or worse to 0.83 at mild or worse and 0.46 at moderate or worse, the last resting on 40 segments, while on the baseline grade it rose from 1.01 to 1.16 and 1.27.
+CoronaryExplorer derives the centerline from the predicted lumen (Section~\ref{sec:method-tracer}), and a lumen narrowed by plaque may shift the centerline and add bends that the artery itself does not have.
+Such an error can arise only when the geometry is measured on a scan that already holds the plaque, which the longitudinal design avoids.
+As the cross-sectional models also included participants with plaque at baseline, the difference may in part reflect who was included (Section~\ref{sec:method-cross}).
+
+% - Overall (2026-12-12, user: "make changes that will improve my discussion"). Uncited reasoning from the paragraphs
+%   above.
+Overall, selection does not explain the direction of the longitudinal association, and plaque visible on CCTA cannot have changed a centerline measured before it developed.
+
+% - Per artery: app:secondary-artery. Events per segment: tab:app-segment-events (one row per participant and segment,
+%   hence "in 10 participants"). Future work: CFD (wss_pilot.py is a pilot, not run on the real lumens).
+Fitted per artery instead of with one odds ratio for all nine segments, curvature had an odds ratio of 0.84 (95\% CI 0.72 to 0.98) in the LAD, 0.78 (0.59 to 1.02) in the LCx and 0.98 (0.82 to 1.17) in the RCA (Appendix~\ref{app:secondary-artery}), which suggests that the inverse association lies mainly in the left coronary arteries.
+In addition, some segments rarely developed plaque, such as the distal LCx in 10 participants and the mid LCx in 28 (Table~\ref{tab:app-segment-events}), and the shared odds ratio rests mostly on the LAD and the RCA.
+Future work should simulate the blood flow through the CoronaryExplorer lumen in a subset of participants and test in these arteries the link between the features and low WSS that this thesis took from the literature.
+
+\section{Curvature Profile}
+\label{sec:disc-profile}
+% - Numbers: results/03_models.tex. Wald p per score is secondary to the joint test (Methods 06).
+Beyond how much a segment bends, where it bends was associated with plaque in both the proximal and the mid LAD.
+In the proximal LAD, the band of $\beta(t)$ lay above zero between $t = 0.27$ and $0.47$ (Figure~\ref{fig:results-beta}).
+Bending more than the segment's own average in the first half of the segment went with higher odds of plaque in it, in the direction expected from wall shear stress.
+In the mid LAD, the band contained zero along the whole segment, and the association found by the joint test could not be placed at a position.
+The first component, which explained the most variation, was not associated with plaque in either segment (Figure~\ref{fig:results-fpca-components}).
+The components are ranked by the variation they explain and not by their relation to plaque.
+The scores and $\beta(t)$ describe the association, and the joint test is the result.
+
+% - FVE: sec:results-fpca-components (68.2%, 56.7%; six components stable, 0.96 to 1.00), sec:results-fpca (159, 150).
+%   sangalli2009aneurisk (papers/, read 2026-12-11), Sec. 4, p. 44: two eigenfunctions of carotid curvature profiles
+%   "explain, respectively, 33.4% and 18.2% of the total variance (cumulative, 51.6%)", then interpreted; registered
+%   curves centred on the sample mean, scores in a QDA classifier. P. 46: efficiency "is decreasing with respect to the
+%   index of eigenfunctions" (Monte Carlo, not shown). gertheiss2024fda (papers/, arXiv 2312.05523v1), Sec. 3.2.1,
+%   arXiv p. 15: with few components "further regularization is not necessary"; quoting Fan et al. 2015, the scores
+%   "are computed independently from the response ... so there is no a priori reason to believe that these scores will
+%   correspond to the best dimensions for the regression problem"; covers the logistic functional model.
+%   goldsmith2011pfr (papers/), p. 434: "PFR uses a large spline basis for beta(p) and explicitly induces smoothness via
+%   standard mixed-effects models and cross-validation". A short bend spread out in beta(t): uncited reasoning from
+%   eq:method-fpca-beta. CAREFUL: non-collapsibility of the logistic OR is in no opened source, so not written.
+The three components explained 68.2\% of the variation of the shifted curves in the proximal LAD and 56.7\% in the mid LAD (Section~\ref{sec:results-fpca-components}).
+Each curve was shifted by its own mean before FPCA (Eq.~\eqref{eq:method-fpca-shift}), and these shares concern only where the segment bends.
+How much it bends was left to the average curvature in the base model.
+No share is agreed on as enough, and in the carotid artery two components that explained 51.6\% of the variation of the curvature profiles were still read as shapes of the artery \cite{sangalli2009aneurisk}.
+
+Several limitations should be acknowledged.
+The rest of the variation, about one third in the proximal LAD and more than two fifths in the mid LAD, did not enter the models.
+FPCA finds the components without the outcome, and there is no reason in advance to expect the three that vary most to be the ones most related to plaque \cite[Section~3.2.1]{gertheiss2024fda}.
+A shape held mainly by a later component, such as a short sharp bend at a side branch, could not be found.
+$\beta(t)$ is built from the same three eigenfunctions (Eq.~\eqref{eq:method-fpca-beta}), and a bend that mattered over a few millimetres would appear in it spread over a longer stretch of the segment.
+
+% - Registration: s05_curvature_profile.py registration, run on the server 2026-12-05 (registration_diagnostics.md;
+%   settings in the script's docstring before the outcome was linked), baseline scans only, not part of the
+%   prespecified models; 1,653 LADs registered, similarity 0.908 -> 0.957 (not in the prose). sangalli2009aneurisk
+%   Section 3: affine warps of the abscissa, cosine similarity, Procrustes iteration; the rotation onto the reference
+%   is an addition of this thesis, so "following".
+In addition, only the two ends of each segment were aligned (Section~\ref{sec:method-fpca}), and a component may partly describe bends that lie at different positions in different participants.
+When the first 65\,mm of the LAD in the baseline scans of 1,653 participants were registered following Sangalli et al.\ \cite{sangalli2009aneurisk}, the mean curvature profile hardly changed, which suggests that the bends of the LAD do not lie at shared positions that a registration could align.
+
+A neural network reading the whole profile, as Tello Ayala et al.\ used on angiograms of 22,334 patients \cite{telloayala2026tortuosity}, can learn the shapes most related to the outcome, but it has far more parameters than the 159 and 150 participants who developed plaque could support.
+FPCA keeps each component as a shape the artery can take.
+
+Despite these limitations, keeping few components also has advantages.
+With three scores, the extended model added only three coefficients for the 159 and 150 participants who developed plaque, and with few scores no further penalty is needed to keep the estimates stable \cite[Section~3.2.1]{gertheiss2024fda}.
+Later components are estimated less precisely than the leading ones \cite{sangalli2009aneurisk}, while all six kept here were stable over the bootstrap samples.
+Each describes the same shape in a new sample and can be read from its mode of variation.
+The joint tests show that the leading shapes of the profile are associated with plaque, and leave open whether the shapes left out add to it.
+Future work could answer this with penalised functional regression, which uses many basis functions for $\beta(t)$ and controls its roughness by a penalty \cite{goldsmith2011pfr}, without fixing the number of components.
+It estimates $\beta(t)$ against the outcome and lies between the fixed components of FPCA and a learned representation.
+
+\section{Added Predictive Value}
+\label{sec:disc-added-value}
+% - Numbers: results/03_models.tex, tab:results-added-value. hageman2023score2 FULL TEXT READ (papers/), Results
+%   p. 1709: CAC percentile raised discrimination most, 0.0198 (95% CI 0.0115; 0.0281); SCORE2 for 10-year CVD
+%   events, not plaque, and not refitted, so the sentence names the endpoint. PURPLE: slopes, models_report_final.md
+%   l. 202-235. steyerberg2010performance (papers/Steyerberg.pdf), Section 3, p. 5: "b smaller than 1, reflecting
+%   overfitting of a model"; here internal cross-validation by participant, so it applies.
+Adding the geometric features did not improve the prediction of incident coronary plaque in any of the three models, with differences in the C-statistic between $-0.007$ and 0.006 and in the Brier score of at most 0.002 (Section~\ref{sec:results-added-value}).
+The C-statistic is hard to move once the established risk factors are in a model.
+Hageman et al.\ \cite{hageman2023score2} added a range of risk modifiers to SCORE2 for cardiovascular events over 10 years, and the coronary artery calcium score, which improved it most, raised its C-index by only 0.020 (95\% CI 0.012 to 0.028).
+\textcolor{purple}{The cross-validated calibration slopes were below one in every model and lower in each extended model than in its base model (Table~\ref{tab:results-added-value}).
+A slope below one reflects overfitting \cite{steyerberg2010performance}, and here the geometric terms made the predicted risks slightly too extreme in new participants rather than more accurate.}
+
+The SD of the random intercept was 1.69 (Section~\ref{sec:results-curvature}).
+Participants with the same risk factors and the same curvature still differed widely in their odds of plaque in a segment, and most of what made one participant develop plaque and another not was captured by neither.
+
+\section{Relevance of the Findings}
+\label{sec:disc-relevance}
+% - Prognostic factor framing (discussion-style §4): no tool, no workflow, no causal claim. Causal caveat: uncited
+%   reasoning (2026-12-02, user). Multiple tests: Methods 06, four tests each at 0.05; Bonferroni 0.05/4 = 0.0125, only
+%   the pLAD profile (0.0098) passes; CHECK, uncited: Perneger 1998.
+From a clinical perspective, the models were adjusted only for the six established risk factors (Section~\ref{sec:method-covariates}), and the odds ratios of the geometric features are adjusted associations.
 An association would show that the geometry carries information about incident coronary plaque that these factors do not, but not that the geometry causes plaque.
+A feature can be associated with the outcome, as curvature was here, and still add little to its prediction (Section~\ref{sec:disc-added-value}).
+The geometric features are read in this thesis as associated with incident coronary plaque and not as a means to predict it.
+In this cohort, the results do not support adding coronary geometry to the established risk factors when assessing who develops plaque.
 
-% - Arteries of the curvature model (added 2026-11-30, user: moved from Methods sec:method-curvature-model, where
-%   the artery choice now rests on tracing reliability alone). Pooled participant risk: A_i = 0 when none of the
-%   nine segments developed plaque (eq:method-agg-conditional), so plaque only in the LM or a side branch counts as
-%   no event there. Number still mock in sec:results-location (retired cohort table: 452/483 = 93.6% in LAD/LCx/RCA).
-The curvature model was limited to the LAD, the LCx and the RCA, so neither the curvature of the LM and the side branches nor plaque that developed there entered it.
-Most participants who developed plaque had it in the LAD, the LCx or the RCA (Section~\ref{sec:results-location}), but the association of curvature with incident coronary plaque applies to these three arteries only.
-% NOTES, to be written (moved 2026-11-09 from Technical sec:tech-fpca, where they were general
-% statements; here they become limitations of the descriptive FPCA, Methods sec:method-fpca):
-% - Components are built from the curves alone and ranked by variance (wang2016fda, p. 26), and K
-%   keeps only the leading, bootstrap-stable components. A low-variance
-%   shape that relates to plaque could therefore be left out, so a null association of the scores
-%   does not show that profile shape is irrelevant.
-% - The components rest on the covariance, a second moment, so a few outlying curves can shift
-%   them (wang2016fda, p. 11). In the turning profiles, tracer errors (kinks, mis-tracked
-%   stretches) give such curves. The bootstrap stability rule guards in part: a component driven
-%   by a few curves changes between bootstrap samples and fails the check. State whether outlying
-%   profiles were inspected or excluded once the FPCA code is in thesis_final/.
-% - The components are specific to the sample and the preprocessing they were estimated from
-%   (moved 2026-11-09 from sec:tech-fpca; uncited reasoning). Components from the Medis trees
-%   (plaque at baseline) need not carry over to the plaque-free tracer cohort, and changing the
-%   5 mm chord, the segment division or the grid would change the shapes. Components from another
-%   cohort or study are therefore not directly comparable.
-% - Position error in the tortuosity feature (moved 2026-11-09 from Methods sec:method-curvature,
-%   03a_curvature.tex). Methods keeps only the reason for the 5 mm chord and its cost. Here: the
-%   errors in the tracer point positions are likely of the order of the voxel size
-%   \clarify{voxel size of the CGPS scans and the position precision of the tracer points}. In the
-%   sliding window an error at the centre point tilts both of its chords at once, and since every
-%   angle counts as positive, the false turns add up instead of cancelling, so they raise T most on
-%   nearly straight segments and may differ between scans with different image noise. This is
-%   measurement error in a predictor, which tends to pull its hazard ratio towards 1 (CITATION
-%   WANTED for regression dilution); a null result for tortuosity is therefore weaker evidence of no
-%   association. Give the size once Kit answers; no ImageCAS-X numbers.
-% - Scale of the curvature values (2026-11-10, from the two papers read in full). Absolute curvature
-%   depends on the scale at which it is estimated: van Zandwijk et al. (vanzandwijk2019curvature,
-%   Menger's formula at 5 mm, as here) report 0.078 to 0.090 mm^-1, while Kashyap et al.
-%   (kashyap2022tortuosity, VMTK-smoothed centerlines resampled at 0.01 mm, first 10 mm after the LM
-%   bifurcation) report 0.40 to 0.51 mm^-1. CGPS values therefore compare only with studies at the
-%   same scale; hazard ratios per SD are unaffected by the scale only if the ordering of segments
-%   is. Uncited reasoning apart from the two values.
-% - Cardiac phase (same source): van Zandwijk et al. found curvature 9% to 11% higher at end-systole
-%   than at end-diastole, so the reconstruction phase is a source of variation in the feature.
-%   CHECK: CGPS reconstruction phase (sec:data-cohort, blank) and whether it varies between scans.
-% - Bends in the bifurcation angle (moved 2026-11-11 from Methods sec:method-angle, 05b). The
-%   direction of each artery is a line fitted over 5 to 10 mm from O, so a bend within that stretch
-%   also enters theta: on two arteries leaving 60 deg apart and curving away on 30 mm circles, the
-%   fitted angle is 88.6 deg (s02_features.py (angle) --check; appendix app:angle-origin). The angle
-%   therefore mixes the opening of the bifurcation with the early curvature of the arteries. Cardiac
-%   phase also matters: the left main angle varies by about 11 deg between systole and diastole
-%   (Girasis et al. 2010, SYNTAX substudy, 3D QCA; CITATION WANTED, not in refs.bib, full text not read).
-% - Registration of the profiles (added 2026-12-05, user: "write the registration sentence into the discussion").
-%   Source: s05_curvature_profile.py (registration), run on the server 2026-12-05 (registration_diagnostics.md,
-%   registration_analysis.md, registration_analysis_any.md; settings recorded in the script's docstring before the
-%   outcome was linked). An exploration on the baseline scans, participants with and without plaque at baseline; not
-%   part of the prespecified models. 1,653 = LADs registered; similarity 0.908 -> 0.957 (not in the prose). The
-%   separating component: pLAD, FPCA around the sample mean, component 1 (a shift of the whole profile), OR 1.57 per
-%   SD for obstructive and 1.19 for any plaque; with each curve's own mean removed no component separated the groups.
-%   sangalli2009aneurisk read in full (papers/), Section 3: the 3D centerline registered on its first derivatives with
-%   affine warps of the abscissa and a cosine similarity, Procrustes iteration. The rotation onto the reference is an
-%   addition of this thesis, not Sangalli's; "following" covers the method, the deviation is in the script.
-%   CAREFUL: a baseline result with plaque groups, not a result of the follow-up model.
-Only the two ends of each segment were aligned (Section~\ref{sec:method-fpca}), so a component may partly describe bends that lie at different positions in different participants.
-To check this, the first 65\,mm of the LAD in the baseline scans of 1,653 participants were registered following Sangalli et al.\ \cite{sangalli2009aneurisk}, by turning, stretching and shifting each centerline until its direction along its length matched a common reference.
-The registration hardly changed the mean curvature profile, which suggests that the bends of the LAD do not lie at shared positions.
-The component that separated participants with and without plaque at baseline described the overall amount of curvature, which the average curvature already measures, so the profiles were aligned at the segment boundaries alone.
+From a methodological perspective, the design depended on extracting the geometry automatically.
+Medis centerlines existed almost only for participants with plaque (Section~\ref{sec:data-medis}), and CoronaryExplorer measured all three main arteries in the 962 plaque-free participants analysed.
+Representing the curvature as a function placed part of its association at a stretch of the proximal LAD, which no average over the segment could show.
 
-% - Random slopes (added 2026-11-14 as prose, user: "add that sentence to the discussion"; from the rejected
-%   alternatives in the notes of technical/01_mixed_model.tex, renamed 2026-11-15): uncited reasoning. Three of the five features
-%   (LM angle, LM->LAD and LM->LCx ratios) and SCORE2 are constant within a participant, so a random slope for them
-%   is not separable from the random intercept; curvature and taper vary by segment, but nine binary outcomes per
-%   participant do not identify a slope variance. Check that the final model in thesis_final/ still has one random
-%   intercept and no slopes before submission.
-%   2026-11-16 (user): taper dropped, three features (root CLAUDE.md). Two of the three (LM angle and daughter
-%   asymmetry) are constant within a participant; curvature alone varies by segment. "three of the five"
-%   -> "two of the three"; the feature list in the note above is history.
-Random slopes were not considered in the curvature model, as nine binary segment outcomes per participant do not identify a slope variance.
-
-% - What the segment-level outcome does and does not add (added 2026-12-04, user: "write this in the discussion",
-%   from a conversation on shared and segment-varying covariates in the GLMM). Uncited reasoning from the model
-%   (eq:method-lp): the risk factors and log E_i are constant within a participant, so their coefficients rest on
-%   between-participant differences; curvature has one shared slope, and nine slopes would each rest on one
-%   segment's events. The mid RCA is an illustration only, not a result or a hypothesis.
-The six risk factors and the follow-up time take the same value in all nine segments of a participant, so their odds ratios were estimated from differences between participants, as in a model with one row per participant.
-The segment-level outcome was used instead to relate the curvature of each segment to the outcome of the same segment, with one odds ratio shared by all nine segments (Section~\ref{sec:method-curvature-model}).
-Nine separate odds ratios would each have rested on the events of a single segment, while the shared odds ratio draws on all of them.
-The shared odds ratio averages over the segments, so an association confined to one segment, such as the mid RCA, would be diluted by the others, and differences in the association were estimated only between the three arteries (Appendix~\ref{app:secondary-artery}).
-
-% - Random error in the features (moved 2026-12-01 from Methods sec:method-test, user). Uncited reasoning; CITATION
-%   WANTED for regression dilution (same need as the position-error note above; merge the two when writing). Cover
-%   all three features, the asymmetry included, and read each against its agreement with Medis and its ICC
-%   (results/02_reliability.tex). Agreement with Medis is not correctness, so this bounds the error only loosely.
-\todonote{Random error in the angle, the asymmetry or the curvature tends to pull its odds ratio towards one, so a feature that agreed poorly with Medis (Section~\ref{sec:method-medis-agreement}) may show a weaker association than its true one. A null result is therefore weaker evidence of no association for such a feature.}
-
-% - Irreversible outcome (added 2026-11-16 as prose, user: "add the irreversibility point to the discussion"; from
-%   app:link-derivation, where exp(-Lambda) covers every event time in the window). Uncited reasoning apart from the
-%   pointer. CITATION WANTED: that coronary plaque can regress, e.g. under statins, and how far (below CCTA
-%   detection or only in volume); do not state a frequency without a source. The direction of any bias in the
-%   hazard ratios is deliberately not stated: with 40% or more of participants developing plaque, the outcome is
-%   not rare, and the effect of missed events on a cloglog hazard ratio needs a source or a simulation.
-%   The FU medication columns (med_* incl. statin and statin duration > 2 y) could support a sensitivity analysis;
-%   not planned.
-%   2026-11-30 (user: "remove link choice and all cloglog"): pointer to app:link-derivation cut with the appendix;
-%   "The model treats" -> "The outcome treats". The bias note above now applies to odds ratios.
-The outcome treats incident coronary plaque as irreversible, so a participant without it at follow-up is taken to have been free of it throughout the observation window.
-A plaque that developed during the window and then regressed below what CCTA can detect, for example under lipid-lowering treatment, would therefore be counted as no event \clarify{CITATION WANTED: plaque regression on serial CCTA}.
-
-% - Proportional hazards paragraph (2026-11-18) CUT 2026-11-30 (user: "remove link choice and all cloglog"): it
-%   concerned the cloglog hazard ratios; the models now give odds ratios (logit link).
-
-\section{Future work}
+From a research perspective, the curvature odds ratio was 0.87 when the geometry was measured before the plaque and 1.00 when both came from the same scan (Section~\ref{sec:disc-curvature}).
+The design decided the direction of the association, as the choice of curvature measure did in the studies of Section~\ref{sec:lit-measure}.
+The tests and the number of FPCA components were fixed before the features were related to the outcome, and the added predictive value was estimated by cross-validation divided by participant.
+Each of the four tests used a significance level of 0.05 without adjustment for the other three (Section~\ref{sec:method-test}).
+Only the test of the curvature profile of the proximal LAD would have been below a Bonferroni level of 0.0125.
+The results are read together with the size of the odds ratios and the width of their intervals.

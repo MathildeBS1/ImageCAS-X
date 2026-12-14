@@ -37,6 +37,7 @@ SCRIPTS = (
     "content/technical/figures/illus_random_intercept_pair.py",
     "content/appendix/figures/link_ratios.py",
     "content/appendix/figures/segment_landmarks_figure.py",
+    "content/results/figures/mock_results_figures.py",
 )
 
 ap = argparse.ArgumentParser()

@@ -1,3 +1,58 @@
+% 2026-12-12 (user: report the run of 2026-12-12, models_report (3).md): bifurcation severity with mild and moderate or
+%   worse merged (s07 BIF_TOP = 2): two cut points, LR q = 4 (follow-up 6.39, p = 0.17; baseline 7.05, p = 0.13), ORs
+%   with CI at both cut points; the 1.86, 1.88 and 1.75 of the unmerged fit are gone. Both \clarify notes removed (the
+%   bifurcation crossing is fixed; the cross-sectional curvature crossing is < 5 rows, at most 0.004). Baseline-grade
+%   curvature LR 8.90 (was 8.89).
+% 2026-12-11 (user: "write the cross sectional comparison equally concise and easy to follow"): opens with what the
+%   design changes; the \mock [n] derivation sentence cut (counts in app:secondary-cross); ORs of a design in one
+%   sentence; baseline grade counts added from models_report_final.md (Rows per grade); "that of" removed.
+% 2026-12-11 (user: "remove the proportional odds, and say in the method that we only compute the partial proportional
+%   odds"): the proportional odds model, its common odds ratios and the LR test of proportional odds removed from the
+%   text. s07 severity still fits them (severity.md); the thesis reports the partial proportional odds model alone.
+% 2026-12-11 (user: "limit repetition in the secondary analysis, go straight to how the outcome was divided in severity
+%   and call moderate or above obstructive plaque"): severity opens with the division by grade; moderate or worse is
+%   named obstructive plaque once there and after; cut points read any plaque / mild or worse / obstructive plaque;
+%   the repeated "giving the angle and the asymmetry their own odds ratio" and "For comparison" cut.
+% 2026-12-10 (user: "make the result section figures and plot fit as nicely and close together as possible"): layout only;
+%   no \FloatBarrier between Severity and Cross-Sectional Comparison; fig:results-cross-severity defined above the
+%   paragraph that cites it, so it can share the page with the text; both cross-sectional figures at 0.9 textwidth.
+% 2026-12-10 (user: "remove the top of figure 7.9 and put in a table instead"): the heading above the panels of
+%   fig:results-severity (rows, p of the geometry and of proportional odds) is no longer drawn (s07 plot_severity); its
+%   values, with the LR statistics, are in the new tab:results-severity. Same day (user): what n counts moved under the
+%   values of each panel, and the key of the two designs of fig:results-cross-severity under the figure.
+% 2026-12-10 (user: "fill out the result with the real values"): every value from models_report_final.md (run_all.sh
+%   2026-12-10). The report warns that a fit did not converge or its cumulative probabilities cross in the longitudinal
+%   bifurcation and the cross-sectional curvature severity models (which fit is not named): \clarify in the text.
+%   The baseline counts of the cross-sectional cohort (with plaque in the nine segments, with output and risk factors)
+%   are not in the report: \mock{[n]}.
+% 2026-12-10 (user: "fix all of them", plan refactored-sniffing-shell): cut points written out ("Mild or worse"), the two
+%   p values named in the heading, what n counts above each panel; fig:results-cross gives the counts, LR p and odds
+%   ratios of both designs beside the plot, on the OR scale of fig:results-association. Captions follow.
+% 2026-12-10 (user: "it is to show that it rises or falls with the grades"; "keep the style with having the values
+%   in the plot"): fig:results-severity and fig:results-cross-severity redrawn with the cut points along the x axis, one
+%   panel per feature, the ORs under each cut point, no line between the points, cut points as ">= minimal" etc., one
+%   heading per model with the p of the geometry and of the test of proportional odds, n at or above each cut point under its OR (s07 draw_severity); captions follow.
+% 2026-12-10 (user: "move it to appendix"): tab:results-cross moved to Appendix app:secondary-cross as tab:app-cross;
+%   the text and the two figures carry the comparison here. The notes below on tab:results-cross now apply to tab:app-cross.
+% 2026-12-10 (user: tab:results-severity overflowed the page; "I really like Figure 7.5 can something similar be made
+%   here?"): the table is REMOVED (in git history). fig:results-severity is now a forest plot in the style of
+%   fig:results-association (s07 draw_severity -> s06 draw_forest), with the ORs (95% CI) and the LR p beside it; the
+%   LR statistics, the tests of proportional odds and the common ORs are in the text only.
+% 2026-12-10 (user: "drop PO from the figure and update the text"): severity now reports the partial proportional
+%   odds model as Methods sec:method-severity does (LR q = 6 and q = 3); the proportional odds model is the comparison
+%   (common OR in the text, test of proportional odds q = 4 and q = 2) and is not in
+%   fig:results-severity. Every number is \mock{}. 2026-12-10 (user): partial proportional odds was not chosen after
+%   the test of proportional odds (Methods no longer says so); the mock p-values of that test need not be small.
+% 2026-12-10 (user: "also show the partial proportional odds model for the cross sectional [against] the longitudinal"):
+%   sec:results-cross gains the severity rows of tab:results-cross (LR q = 6 and q = 3, test of proportional odds q = 4
+%   and q = 2, both designs), one paragraph and fig:results-cross-severity (cross_sectional_severity.pdf, s07 cross;
+%   cut-point ORs only, no proportional odds OR, as fig:results-severity). The longitudinal values repeat
+%   fig:results-severity. All \mock{}.
+%   CAREFUL (pre-existing): the any-plaque longitudinal column of tab:results-cross (796 (176), angle 1.08, LR 4.99)
+%   does not match tab:app-association / fig:results-association (14 events, angle 1.15); both are mock, but the
+%   column must equal the main fits once filled.
+% 2026-12-10 (user: results figures restyled, plan flickering-swinging-robin): severity.pdf and cross_sectional.pdf in the
+%   one Results style; \resultfigure shows the mocks (made-up values) until they are copied from the server.
 % 2026-12-10 (user: secondary analyses are severity (proportional odds) and the cross-sectional comparison; the refit in
 %   participants with plaque at baseline is removed; plan eager-swinging-magpie): section rewritten as Secondary
 %   Analyses, mirroring Methods sec:method-secondary (sec:method-severity, sec:method-cross). The plaque-cohort text,
@@ -34,88 +89,70 @@
 \subsection{Severity of Plaque}
 \label{sec:results-severity}
 
-Of the \mock{796} participants of the bifurcation model, \mock{620} had no plaque in the proximal LAD or LCx at follow-up, \mock{110} had minimal, \mock{52} mild, and \mock{14} moderate or worse as their worst grade there.
-Of the \mock{7,660} segments of the curvature model, \mock{7,120} had no plaque, \mock{330} minimal, \mock{154} mild, and \mock{56} moderate or worse (Table~\ref{tab:results-severity}).
+The severity models used the grade of the plaque at follow-up instead of only whether it developed.
+In the bifurcation model, 142 participants had minimal, 62 mild and 9 obstructive (moderate or worse) in the proximal LAD or LCx, so the 71 with mild or obstructive plaque formed the highest grade.
+In the curvature model, 501 segments had minimal, 196 mild and 40 obstructive plaque, and 6,901 had none (Figure~\ref{fig:results-severity}).
+
+In the bifurcation model, adding the angle and the asymmetry, each with its own odds ratio at the two cut points, gave a likelihood ratio statistic of 6.39 with $q = 4$ ($p = 0.17$; Table~\ref{tab:results-severity}).
+The odds ratio per SD of $|a|$ was 1.05 (95\% CI 0.89 to 1.24) for any plaque and 1.24 (1.01 to 1.53) for mild or worse.
+The odds ratio of the angle was 1.09 (0.92 to 1.29) and 0.88 (0.68 to 1.14).
+
+In the curvature model, the likelihood ratio statistic was 13.59 with $q = 3$ ($p = 0.0035$), and the odds ratio per within-segment SD fell from 0.88 for any plaque to 0.83 for mild or worse and 0.46 for obstructive plaque.
 
 \begin{table}[!htb]
   \centering
-  \caption{Odds ratios per SD (95\% CI) of the geometric features for a higher follow-up grade. The common odds ratio is that of the proportional odds model, and the three columns to the right give the odds ratio at each cut point when the feature was allowed its own. In the curvature model, the odds ratios are conditional on the participant's random intercept.}
+  \caption{Likelihood ratio tests of the geometric features in the severity models, comparing the partial proportional odds model with the risk factors alone.}
   \label{tab:results-severity}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}llcccc@{}}
+  \begin{tabular}{@{}lrcc@{}}
     \toprule
-    Model & Feature & Common & Minimal or worse & Mild or worse & Moderate or worse \\
+    Model & $n$ & LR ($q$) & $p$ \\
     \midrule
-    Bifurcation & Angle & \mock{1.08 (0.89 to 1.31)} & \mock{1.06 (0.87 to 1.29)} & \mock{1.12 (0.84 to 1.49)} & \mock{1.15 (0.68 to 1.93)} \\
-     & $|a|$ & \mock{1.21 (1.02 to 1.44)} & \mock{1.15 (0.96 to 1.38)} & \mock{1.33 (1.04 to 1.70)} & \mock{1.60 (1.07 to 2.38)} \\
-     & LR ($q = 2$), $p$ & \mock{5.12, 0.077} & & & \\
-     & Proportional odds ($q = 4$), $p$ & \mock{3.40, 0.49} & & & \\
-    \addlinespace
-    Curvature & Curvature & \mock{0.91 (0.83 to 1.00)} & \mock{0.92 (0.84 to 1.01)} & \mock{0.86 (0.74 to 1.00)} & \mock{0.68 (0.47 to 0.98)} \\
-     & LR ($q = 1$), $p$ & \mock{3.81, 0.051} & & & \\
-     & Proportional odds ($q = 2$), $p$ & \mock{2.10, 0.35} & & & \\
+    Bifurcation & 797 participants & 6.39 (4) & 0.17 \\
+    Curvature & 7,638 segments & 13.59 (3) & 0.0035 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-In the bifurcation model, adding the angle and the asymmetry to the proportional odds model gave a likelihood ratio statistic of \mock{5.12} with $q = 2$ ($p = \mock{0.077}$).
-The common odds ratio per SD was \mock{1.08} (95\% CI \mock{0.89} to \mock{1.31}) for the angle and \mock{1.21} (\mock{1.02} to \mock{1.44}) for $|a|$.
-The test of proportional odds gave $p = \mock{0.49}$ with $q = 4$, and the odds ratio of $|a|$ \mock{rose from 1.15 at minimal or worse to 1.60 at moderate or worse} (Figure~\ref{fig:results-severity}).
-
-In the curvature model, adding curvature gave a likelihood ratio statistic of \mock{3.81} with $q = 1$ ($p = \mock{0.051}$), with a common odds ratio per within-segment SD of \mock{0.91} (95\% CI \mock{0.83} to \mock{1.00}).
-The test of proportional odds gave $p = \mock{0.35}$ with $q = 2$.
-
 \begin{figure}[!htb]
   \centering
-  \IfFileExists{content/results/figures/models/severity.pdf}{%
-    \includegraphics[width=0.9\textwidth]{content/results/figures/models/severity.pdf}}{%
-    \fbox{\parbox[c][5cm][c]{0.85\textwidth}{\centering\mock{Figure from \texttt{s07\_secondary\_plaque.py severity} after the server run}}}}
-  \caption{Odds ratios per SD with 95\% CI of the geometric features for a higher follow-up grade, as the common odds ratio of the proportional odds model (PO) and at each of the three cut points. Log scale.}
+  \resultfigure{content/results/figures/models/severity.pdf}{content/results/figures/mock/severity.pdf}
+  \caption{Odds ratios per SD with 95\% CI of the geometric features for a follow-up grade at or above each cut point, from the partial proportional odds model, on a log scale. In the bifurcation model, mild and obstructive plaque form one grade. Under each cut point is the odds ratio, and under it $n$, the number of participants, in the curvature model segments, at or above the cut point, as named under each panel. The likelihood ratio tests are in Table~\ref{tab:results-severity}. The curvature odds ratios are per within-segment SD and conditional on the participant random intercept.}
   \label{fig:results-severity}
 \end{figure}
-\FloatBarrier
 
 \subsection{Cross-Sectional Comparison}
 \label{sec:results-cross}
 
-Of the \mock{1,801} participants at baseline, \mock{1,077} were plaque-free and \mock{690} had plaque in at least one of the nine segments, and \mock{1,650} of these had CoronaryExplorer output and the six risk factors.
-The cross-sectional bifurcation model held \mock{1,420} participants, \mock{390} with plaque in the proximal LAD or LCx, and the cross-sectional curvature model \mock{13,800} segments of \mock{1,640} participants, \mock{1,150} with plaque (Table~\ref{tab:results-cross}).
+In the cross-sectional models, the features and the plaque were measured at one point in time, both in the baseline scan.
+1,232 baseline scans could be used in the bifurcation model, and 325 already had plaque in the proximal LAD or LCx.
+In the curvature model, 11,864 segments could be used, and 1,166 of these segments already showed plaque (Appendix~\ref{app:secondary-cross}).
+Each cross-sectional model was tested against its own base model with the risk factors, and its results are given beside those of the longitudinal model.
 
-\begin{table}[!htb]
-  \centering
-  \caption{The curvature and the bifurcation model in the longitudinal design of the main analysis and in the cross-sectional design, in which the features and the plaque come from the same baseline scan. Events are participants with plaque in the proximal LAD or LCx, and in the curvature model segments with plaque. Odds ratios are per SD with 95\% CI, each design standardised over its own participants.}
-  \label{tab:results-cross}
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}llcc@{}}
-    \toprule
-    Model & & Longitudinal & Cross-sectional \\
-    \midrule
-    Bifurcation & Participants (events) & \mock{796 (176)} & \mock{1,420 (390)} \\
-     & LR ($q = 2$), $p$ & \mock{4.99, 0.082} & \mock{11.2, 0.0037} \\
-     & Angle & \mock{1.08 (0.90 to 1.30)} & \mock{1.02 (0.90 to 1.16)} \\
-     & $|a|$ & \mock{1.19 (1.00 to 1.42)} & \mock{1.24 (1.09 to 1.41)} \\
-    \addlinespace
-    Curvature & Segments (events) & \mock{7,660 (540)} & \mock{13,800 (1,150)} \\
-     & LR ($q = 1$), $p$ & \mock{3.60, 0.058} & \mock{0.42, 0.52} \\
-     & Curvature & \mock{0.91 (0.83 to 1.00)} & \mock{1.03 (0.95 to 1.11)} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+In the bifurcation model, adding the angle and the asymmetry gave a likelihood ratio statistic of 5.22 with $q = 2$ ($p = 0.073$), and odds ratios per SD of 1.11 (95\% CI 0.96 to 1.28) for the angle and 1.12 (0.98 to 1.29) for $|a|$.
+In the longitudinal model, the statistic was 1.27 ($p = 0.53$) and the odds ratios 1.08 and 1.05.
 
-In the cross-sectional bifurcation model, adding the angle and the asymmetry gave a likelihood ratio statistic of \mock{11.2} with $q = 2$ ($p = \mock{0.0037}$), against \mock{4.99} ($p = \mock{0.082}$) in the longitudinal model.
-The odds ratio per SD of $|a|$ was \mock{1.24} (95\% CI \mock{1.09} to \mock{1.41}) against \mock{1.19} longitudinally, and that of the angle \mock{1.02} (\mock{0.90} to \mock{1.16}) against \mock{1.08}.
-
-In the cross-sectional curvature model, adding curvature gave a likelihood ratio statistic of \mock{0.42} with $q = 1$ ($p = \mock{0.52}$), against \mock{3.60} ($p = \mock{0.058}$) in the longitudinal model.
-The odds ratio per within-segment SD was \mock{1.03} (95\% CI \mock{0.95} to \mock{1.11}) against \mock{0.91} longitudinally (Figure~\ref{fig:results-cross}).
+In the curvature model, adding curvature gave a likelihood ratio statistic of 0.00 with $q = 1$ ($p = 0.99$), and an odds ratio per within-segment SD of 1.00 (95\% CI 0.90 to 1.11).
+In the longitudinal model, the statistic was 5.59 ($p = 0.018$) and the odds ratio 0.87 (Figure~\ref{fig:results-cross}).
 
 \begin{figure}[!htb]
   \centering
-  \IfFileExists{content/results/figures/models/cross_sectional.pdf}{%
-    \includegraphics[width=0.9\textwidth]{content/results/figures/models/cross_sectional.pdf}}{%
-    \fbox{\parbox[c][5cm][c]{0.85\textwidth}{\centering\mock{Figure from \texttt{s07\_secondary\_plaque.py cross} after the server run}}}}
-  \caption{Odds ratios per SD with 95\% CI of the geometric features in the longitudinal and the cross-sectional design. Log scale.}
+  \resultfigure[0.9\textwidth]{content/results/figures/models/cross_sectional.pdf}{content/results/figures/mock/cross_sectional.pdf}
+  \caption{Odds ratios per SD with 95\% CI of the geometric features in the longitudinal and the cross-sectional design, on a log scale. Under each model are, for each design, its participants, in the curvature model its segments, the number with plaque in the outcome of the model and the $p$-value of its likelihood ratio test. On the right are the odds ratios of the two designs. The curvature odds ratios are per within-segment SD and conditional on the participant random intercept.}
   \label{fig:results-cross}
 \end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \resultfigure[0.9\textwidth]{content/results/figures/models/cross_sectional_severity.pdf}{content/results/figures/mock/cross_sectional_severity.pdf}
+  \caption{Odds ratios per SD with 95\% CI of the geometric features for a grade at or above each cut point, from the partial proportional odds model, on the follow-up grade in the longitudinal design and on the baseline grade in the cross-sectional design, on a log scale. Under each cut point are the odds ratios of the two designs, named in the key under the figure. Under each odds ratio, $n$ is the number of participants, in the curvature model segments, at or above the cut point, as named under each panel.}
+  \label{fig:results-cross-severity}
+\end{figure}
+
+The severity models were also fitted on the grade of the plaque in the baseline scan.
+In the bifurcation model, adding the angle and the asymmetry gave a likelihood ratio statistic of 7.05 with $q = 4$ ($p = 0.13$; Figure~\ref{fig:results-cross-severity}).
+The odds ratio per SD of $|a|$ was 1.13 (95\% CI 0.99 to 1.30) for any plaque and 1.22 (1.01 to 1.48) for mild or worse, and that of the angle 1.10 (0.95 to 1.27) and 1.06 (0.88 to 1.29).
+For curvature, the likelihood ratio statistic was 8.90 with $q = 3$ ($p = 0.031$), and the odds ratio rose from 1.01 for any plaque to 1.16 for mild or worse and 1.27 for obstructive plaque.
+On the follow-up grade, the statistics were 6.39 ($p = 0.17$) in the bifurcation model and 13.59 ($p = 0.0035$) in the curvature model.
+
 \FloatBarrier

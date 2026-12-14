@@ -1,0 +1,17 @@
+[0] Config.pm:307> INFO - This is Biber 2.19
+[0] Config.pm:310> INFO - Logfile is 'technical_logit.blg'
+[61] biber-darwin:340> INFO - === Sat Nov 28, 2026, 22:58:50
+[75] Biber.pm:419> INFO - Reading 'technical_logit.bcf'
+[148] Biber.pm:979> INFO - Found 4 citekeys in bib section 0
+[160] Biber.pm:4419> INFO - Processing section 0
+[169] Biber.pm:4610> INFO - Looking for bibtex file 'refs.bib' for section 0
+[177] bibtex.pm:1713> INFO - LaTeX decoding ...
+[312] bibtex.pm:1519> INFO - Found BibTeX data source 'refs.bib'
+[382] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[382] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[382] Biber.pm:4239> INFO - Sorting list 'none/global//global/global' of type 'entry' with template 'none' and locale 'en-US'
+[382] Biber.pm:4245> INFO - No sort tailoring available for locale 'en-US'
+[385] bbl.pm:660> INFO - Writing 'technical_logit.bbl' with encoding 'UTF-8'
+[387] bbl.pm:763> INFO - Output to technical_logit.bbl
+[388] Biber.pm:131> WARN - BibTeX subsystem: /var/folders/_3/spv5x2714tbb6xsc2xwzh3hr0000gn/T/biber_tmp_g74B/8fe4c9854184545302f21ebf0d47516c_2753.utf8, line 814, warning: possible runaway string started at line 813
+[388] Biber.pm:133> INFO - WARNINGS: 1

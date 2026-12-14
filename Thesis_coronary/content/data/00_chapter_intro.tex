@@ -10,6 +10,13 @@
 % 2026-11-29 (user): the cohort description (CGPS, the name Herlev--Østerbro, the 1,801, the pointer to
 %   sec:method-population) moved here from sec:data-cohort, so the name is introduced before it is used;
 %   CCTA no longer expanded (defined in the Introduction).
+% 2026-12-11 (user: "the data chapter number no longer match results"): 1,801 -> 2,103, the corrected sheets of
+%   2026-12-07 that Results sec:results-cohort starts from (models_report_final.md, outcome_counts: 2,103 in the BL
+%   sheet). CCTA volumes row -> [n]: how many of the 2,103 have a baseline volume is not counted (1,546 have
+%   CoronaryExplorer centerlines and lumen; 311 of the plaque-free cohort have none, Results). Medis 599 was counted on
+%   the old sheets; CHECK that all 599 are among the 2,103 and still have plaque at baseline.
+% 2026-12-12 (user): follow-up scan part of the study for everyone, not clinically ordered (from Kit, no citation);
+%   the Discussion sec:disc-outcome points here for it.
 % Red notes need \usepackage{xcolor}. Remove before submission.
 \providecommand{\clarify}[1]{\textcolor{red}{\textbf{Clarification needed:} #1}}
 
@@ -17,7 +24,8 @@
 \label{ch:data}
 
 This thesis uses data from the Copenhagen General Population Study (CGPS), a prospective cohort study of adults from the Greater Copenhagen area, randomly selected from the Danish Civil Registration System.
-A subset of the participants underwent CCTA, and the 1,801 who were scanned again at a follow-up visit about ten years later form the Herlev--{\O}sterbro cohort.
+A subset of the participants underwent CCTA, and the 2,103 who were scanned again at a follow-up visit about ten years later form the Herlev--{\O}sterbro cohort.
+The follow-up scan was part of the study for every participant and was not ordered for a clinical reason.
 The study cohort is defined in Section~\ref{sec:method-population}.
 Three data sets on these participants were used, summarised in Table~\ref{tab:data-overview}.
 
@@ -30,9 +38,9 @@ Three data sets on these participants were used, summarised in Table~\ref{tab:da
     \toprule
     Data set & Content & Visit & Participants & Used for \\
     \midrule
-    CCTA volumes (Section~\ref{sec:data-cohort}) & contrast-enhanced CT volumes of the heart & baseline & 1,801 & CoronaryExplorer and geometric features \\
-    Visual analysis (Section~\ref{sec:data-plaque-location}) & stenosis grade per segment and risk factors & both & 1,801 & cohort, outcome and covariates \\
-    Medis centerlines and contours (Section~\ref{sec:data-medis}) & centerlines labelled by segment and lumen contours of segments with plaque & baseline & 599 & reference for CoronaryExplorer \\
+    CCTA volumes (Section~\ref{sec:data-cohort}) & contrast-enhanced CT volumes of the heart & baseline & [n] & CoronaryExplorer and geometric features \\
+    Visual analysis (Section~\ref{sec:data-plaque-location}) & stenosis grade per segment and risk factors & both & 2,103 & cohort, outcome and covariates \\
+    Medis centerlines and contours (Section~\ref{sec:data-medis}) & centerlines labelled by segment and lumen contours of segments with atherosclerotic plaque & baseline & 599 & reference for CoronaryExplorer \\
     \bottomrule
   \end{tabularx}
 \end{table}

@@ -1,0 +1,195 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.2 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{none/global//global/global}
+    \entry{dobson2002glm}{book}{}
+      \name{author}{1}{}{%
+        {{hash=7d60421b5821d4118e1cab42189875aa}{%
+           family={Dobson},
+           familyi={D\bibinitperiod},
+           given={Annette\bibnamedelima J.},
+           giveni={A\bibinitperiod\bibinitdelim J\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Boca Raton, FL}%
+      }
+      \list{publisher}{2}{%
+        {Chapman}%
+        {Hall/CRC}%
+      }
+      \strng{namehash}{7d60421b5821d4118e1cab42189875aa}
+      \strng{fullhash}{7d60421b5821d4118e1cab42189875aa}
+      \strng{bibnamehash}{7d60421b5821d4118e1cab42189875aa}
+      \strng{authorbibnamehash}{7d60421b5821d4118e1cab42189875aa}
+      \strng{authornamehash}{7d60421b5821d4118e1cab42189875aa}
+      \strng{authorfullhash}{7d60421b5821d4118e1cab42189875aa}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{[READ] PDF of the 2nd edition in the repo root, read 2026-11-14. Section 3.4: GLM = exponential-family response and a monotone link function; Section 7.2: link restricts a probability to [0,1]; complementary log-log link. Re-read 2026-11-16 for the citation audit of technical/01_mixed_model.tex: 5.7 (difference of deviances of nested models, chi2(p - q), independent outcomes), 7.3 (cloglog from an extreme value tolerance distribution, dose response), 9.2 (offset and exposure, Poisson regression), 10.2 (hazard, Eq. 10.4), 10.2.2 (Eq. 10.7 hazard ratio, Eq. 10.8 proportional hazards), 11.1 (correlation within clusters), 11.5 (random effects, mixed models, g(mu) = X beta + Z u), 11.6 (Table 11.7), 11.7 (likelihood ratio statistics for nested multilevel models). The book never says "block" or "adjusted hazard ratio".}
+      \field{edition}{2}
+      \field{isbn}{1-58488-165-8}
+      \field{title}{An Introduction to Generalized Linear Models}
+      \field{year}{2002}
+    \endentry
+    \entry{steyerberg2010performance}{article}{}
+      \name{author}{8}{}{%
+        {{hash=c5f644025baa1e55be3cbd8298eee154}{%
+           family={Steyerberg},
+           familyi={S\bibinitperiod},
+           given={Ewout\bibnamedelima W.},
+           giveni={E\bibinitperiod\bibinitdelim W\bibinitperiod}}}%
+        {{hash=79ad1fead83dc58a60d1c16e3640204e}{%
+           family={Vickers},
+           familyi={V\bibinitperiod},
+           given={Andrew\bibnamedelima J.},
+           giveni={A\bibinitperiod\bibinitdelim J\bibinitperiod}}}%
+        {{hash=5c2a019b2c0c9b1c28b83f7a420a7304}{%
+           family={Cook},
+           familyi={C\bibinitperiod},
+           given={Nancy\bibnamedelima R.},
+           giveni={N\bibinitperiod\bibinitdelim R\bibinitperiod}}}%
+        {{hash=2068ea1178167ea8e9d5a9b26e306a82}{%
+           family={Gerds},
+           familyi={G\bibinitperiod},
+           given={Thomas},
+           giveni={T\bibinitperiod}}}%
+        {{hash=d690317d4e1ec56810e4289828b475ae}{%
+           family={Gonen},
+           familyi={G\bibinitperiod},
+           given={Mithat},
+           giveni={M\bibinitperiod}}}%
+        {{hash=fc01356880be0231a894c15af5706b70}{%
+           family={Obuchowski},
+           familyi={O\bibinitperiod},
+           given={Nancy},
+           giveni={N\bibinitperiod}}}%
+        {{hash=fad9da4ee6b865469e215539981390bd}{%
+           family={Pencina},
+           familyi={P\bibinitperiod},
+           given={Michael\bibnamedelima J.},
+           giveni={M\bibinitperiod\bibinitdelim J\bibinitperiod}}}%
+        {{hash=c400cb6b026ecdde4c8a43e413d03135}{%
+           family={Kattan},
+           familyi={K\bibinitperiod},
+           given={Michael\bibnamedelima W.},
+           giveni={M\bibinitperiod\bibinitdelim W\bibinitperiod}}}%
+      }
+      \strng{namehash}{5c2a33ad8b3a9efb1ed45bfb62f6bc62}
+      \strng{fullhash}{2696da63a3e4d3e2b53f55dfafbb0e03}
+      \strng{bibnamehash}{5c2a33ad8b3a9efb1ed45bfb62f6bc62}
+      \strng{authorbibnamehash}{5c2a33ad8b3a9efb1ed45bfb62f6bc62}
+      \strng{authornamehash}{5c2a33ad8b3a9efb1ed45bfb62f6bc62}
+      \strng{authorfullhash}{2696da63a3e4d3e2b53f55dfafbb0e03}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{Read 2026-11-28 (papers/Steyerberg.pdf, NIH author manuscript; the manuscript's title says "some traditional and novel measures"; journal page numbers not in it, so cited by section). Sec. 3 and Table 1: Brier score, c statistic, calibration-in-the-large and calibration slope (b = 1, below 1 = overfitting); Sec. 3 and Sec. 6: performance needs new data, cross-validation or bootstrap (optimism). Logistic models. Does not use the term "proper scoring rule".}
+      \field{journaltitle}{Epidemiology}
+      \field{number}{1}
+      \field{title}{Assessing the performance of prediction models: a framework for traditional and novel measures}
+      \field{volume}{21}
+      \field{year}{2010}
+      \field{pages}{128\bibrangedash 138}
+      \range{pages}{11}
+      \verb{doi}
+      \verb 10.1097/EDE.0b013e3181c30fb2
+      \endverb
+    \endentry
+    \entry{wang2016fda}{article}{}
+      \name{author}{3}{}{%
+        {{hash=aa884172ef3f1964c2ce99286817647e}{%
+           family={Wang},
+           familyi={W\bibinitperiod},
+           given={Jane-Ling},
+           giveni={J\bibinithyphendelim L\bibinitperiod}}}%
+        {{hash=2854fe5f02588292587fc0d48cb92270}{%
+           family={Chiou},
+           familyi={C\bibinitperiod},
+           given={Jeng-Min},
+           giveni={J\bibinithyphendelim M\bibinitperiod}}}%
+        {{hash=9ad62fbb452f711d6f27e73e9b612ebe}{%
+           family={Müller},
+           familyi={M\bibinitperiod},
+           given={Hans-Georg},
+           giveni={H\bibinithyphendelim G\bibinitperiod}}}%
+      }
+      \strng{namehash}{02a16fa1c537ed5ff46c6fb51478af76}
+      \strng{fullhash}{02a16fa1c537ed5ff46c6fb51478af76}
+      \strng{bibnamehash}{02a16fa1c537ed5ff46c6fb51478af76}
+      \strng{authorbibnamehash}{02a16fa1c537ed5ff46c6fb51478af76}
+      \strng{authornamehash}{02a16fa1c537ed5ff46c6fb51478af76}
+      \strng{authorfullhash}{02a16fa1c537ed5ff46c6fb51478af76}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{[VERIFIED] Crossref 2026-11-06. Read as arXiv:1507.05135.}
+      \field{journaltitle}{Annual Review of Statistics and Its Application}
+      \field{title}{Functional Data Analysis}
+      \field{volume}{3}
+      \field{year}{2016}
+      \field{pages}{257\bibrangedash 295}
+      \range{pages}{39}
+      \verb{doi}
+      \verb 10.1146/annurev-statistics-041715-033624
+      \endverb
+    \endentry
+    \entry{song2018stability}{article}{}
+      \name{author}{2}{}{%
+        {{hash=004ba452b0201f15e58b12dd94b0911d}{%
+           family={Song},
+           familyi={S\bibinitperiod},
+           given={Jiyeon},
+           giveni={J\bibinitperiod}}}%
+        {{hash=3e60305a32bfe511107f775d212b044d}{%
+           family={Shin},
+           familyi={S\bibinitperiod},
+           given={Seung\bibnamedelima Jun},
+           giveni={S\bibinitperiod\bibinitdelim J\bibinitperiod}}}%
+      }
+      \strng{namehash}{5c9be21edf9f5d901a523d84df4382a1}
+      \strng{fullhash}{5c9be21edf9f5d901a523d84df4382a1}
+      \strng{bibnamehash}{5c9be21edf9f5d901a523d84df4382a1}
+      \strng{authorbibnamehash}{5c9be21edf9f5d901a523d84df4382a1}
+      \strng{authornamehash}{5c9be21edf9f5d901a523d84df4382a1}
+      \strng{authorfullhash}{5c9be21edf9f5d901a523d84df4382a1}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{NOT OPENED (Springer paywall, 2026-11-16); bibliographic details from Crossref 2026-11-16. Cited in technical/03_fpca.tex for the principle only (stability of the components under resampling as a guide to their number). Abstract level: ordinary PCA under subsampling, not FPCA. Verify against the PDF before submission.}
+      \field{journaltitle}{Computational Statistics}
+      \field{number}{4}
+      \field{title}{Stability approach to selecting the number of principal components}
+      \field{volume}{33}
+      \field{year}{2018}
+      \field{pages}{1923\bibrangedash 1938}
+      \range{pages}{16}
+      \verb{doi}
+      \verb 10.1007/s00180-018-0826-7
+      \endverb
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

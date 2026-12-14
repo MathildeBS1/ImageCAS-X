@@ -1,3 +1,20 @@
+% 2026-12-14 (user: "report a sensitivity analysis and keeping the 5mm and only to the end of the segment"): section
+%   app:secondary-proximal and its row of tab:app-secondary added; "three analyses" -> "four analyses". Chosen after
+%   the main results were known (stated in the text). Code: bifurcation_window.py part 2 (exploratory script, not s06;
+%   root CLAUDE.md wants the text to match s01-s07: move into s06 models if it stays). Numbers: results/
+%   bifurcation_window.md (server run 2026-12-14): 661 (184), LR 6.26, p = 0.044, angle 1.26 (1.05 to 1.51), |a| 1.01
+%   (0.85 to 1.22); 653 main-model rows: angle 1.25 (1.04 to 1.50). \mock: main features on the same 653 rows
+%   ("Main features, the same rows", added after that run).
+% 2026-12-12 (user: "make a curvature per segment further analysis"): section app:secondary-segment and its row of
+%   tab:app-secondary added; "two analyses" -> "three analyses"; the per segment vs per artery \clarify of
+%   app:secondary-artery removed, since both are now fitted (s06 models: "curvature x segment" beside "curvature x
+%   artery"). Results not run yet: \todonote. Source: association_models.md, "Secondary: curvature by segment"; the
+%   segment events are in its study cohort table (2026-12-10 run: distal LCx 10, mid LCx 28 events).
+% 2026-12-11 (user: "remove the proportional odds, and say in the method that we only compute the partial proportional
+%   odds"): the proportional odds model, its common odds ratios and the LR test of proportional odds removed from the
+%   text. s07 severity still fits them (severity.md); the thesis reports the partial proportional odds model alone.
+% 2026-12-10 (user: "move it to appendix"): section app:secondary-cross added with tab:app-cross, moved from Results
+%   sec:results-cross (tab:results-cross). All \mock{}. The longitudinal column must equal the main fits of Results 03.
 % 2026-12-07 (user: "include the signed angle times asymmetry as a second main bifurcation model"; "move the
 %   appendix analysis up to be a main model"; added value against the base model): the angle x signed a analysis of
 %   Appendix app:secondary is now the bifurcation interaction model, a main model. Here: section app:secondary-angle and its
@@ -32,7 +49,8 @@
 \chapter{Further Analyses}
 \label{app:secondary}
 
-The two analyses below were fitted in the study cohort, and each changes one part of a main model and keeps the rest (Table~\ref{tab:app-secondary}).
+The four analyses below were fitted in the study cohort, and each changes one part of a main model and keeps the rest (Table~\ref{tab:app-secondary}).
+The last section gives the fits of the cross-sectional comparison in Section~\ref{sec:results-cross}.
 
 \begin{table}[htbp]
   \centering
@@ -44,6 +62,8 @@ The two analyses below were fitted in the study cohort, and each changes one par
     \midrule
     Mundlak split & Curvature & Curvature split into the participant mean and each segment's deviation from it & Two odds ratios per SD \\
     Curvature per artery & Curvature & One curvature term per artery & Three odds ratios per SD \\
+    Curvature per segment & Curvature & One curvature term per segment & Nine odds ratios per SD \\
+    Proximal stretch & Bifurcation & Angle and asymmetry from 5\,mm to the end of the proximal segment, at most 10\,mm & LR test ($q = 2$), two odds ratios per SD \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -56,13 +76,62 @@ The first is the mean $m_i$ of $\tilde{\kappa}_{ij}$ over the segments of partic
 The odds ratio of $m_i$ compares participants, and the odds ratio of $d_{ij}$ compares segments of the same participant.
 Both were reported per within-segment SD of curvature with 95\% confidence intervals as descriptive estimates.
 Random error in the curvature of a segment is partly averaged out in the mean but enters the deviation in full, so it may pull the odds ratio of $d_{ij}$ further towards one than that of $m_i$.
-The odds ratio per SD of the participant mean $m_i$ was \mock{1.05} (95\% CI \mock{0.57} to \mock{1.93}), and that of the deviation $d_{ij}$ was \mock{0.59} (95\% CI \mock{0.39} to \mock{0.89}).
+The odds ratio per SD of the participant mean $m_i$ was 0.76 (95\% CI 0.56 to 1.03), and that of the deviation $d_{ij}$ was 0.89 (95\% CI 0.79 to 1.01).
 
 \section{Curvature per Artery}
 \label{app:secondary-artery}
 
 To examine whether the association of curvature differs between the arteries, the single curvature term of the extended curvature model (Eq.~\eqref{eq:method-lp}) was replaced by one term per artery.
 This gives curvature its own odds ratio in the LAD, the LCx and the RCA, and the three were reported per SD with 95\% confidence intervals as descriptive estimates.
-\clarify{Should curvature get its own odds ratio in each of the nine segments instead of each artery? Per artery is used for now, since the distal segments are expected to have few events.}
 
-The odds ratio per SD of curvature was \mock{0.75} (95\% CI \mock{0.49} to \mock{1.14}) in the LAD, \mock{0.77} (\mock{0.26} to \mock{2.27}) in the LCx and \mock{0.41} (\mock{0.15} to \mock{1.08}) in the RCA.
+The odds ratio per SD of curvature was 0.84 (95\% CI 0.72 to 0.98) in the LAD, 0.78 (0.59 to 1.02) in the LCx and 0.98 (0.82 to 1.17) in the RCA.
+
+\section{Curvature per Segment}
+\label{app:secondary-segment}
+
+To examine whether the association of curvature differs between the segments, the single curvature term of the extended curvature model (Eq.~\eqref{eq:method-lp}) was replaced by one term per segment.
+This gives curvature its own odds ratio in each of the nine segments, and the nine were reported per SD with 95\% confidence intervals as descriptive estimates.
+
+\todonote{Nine odds ratios from association\_models.md, ``Secondary: curvature by segment'', with the number of segments with plaque behind each.}
+
+\section{Bifurcation Features within the Proximal Segment}
+\label{app:secondary-proximal}
+
+The stretch of 5 to 10\,mm reaches into the mid segment when the proximal LAD or LCx is shorter than 10\,mm (Section~\ref{sec:results-missing}), and this analysis was chosen after the main results were known.
+The stretch of each artery started at 5\,mm as in the main analysis and ended at the end of its proximal segment, at most 10\,mm, and the angle and the asymmetry were computed from the points and cuts in this stretch (Sections~\ref{sec:method-angle} and~\ref{sec:method-ratio}).
+Each artery needed at least three points, 0.5\,mm apart, which requires a proximal segment of at least 6\,mm, and the requirement that both arteries reach 10\,mm was dropped.
+The bifurcation model was otherwise unchanged and was fitted on the participants with both features.
+
+Both features could be computed in 661 participants, of whom 184 developed plaque in the proximal LAD or LCx.
+Adding the angle and the asymmetry gave a likelihood ratio statistic of 6.26 with $q = 2$ ($p = 0.044$).
+The odds ratio per SD was 1.26 (95\% CI 1.05 to 1.51) for the angle and 1.01 (0.85 to 1.22) for $|a|$.
+In the 653 participants of the main bifurcation model with both features, the odds ratio per SD of the angle was 1.25 (95\% CI 1.04 to 1.50) with the features of this analysis and \mock{[OR] ([lo] to [hi])} with the features of the main analysis.
+
+\section{Cross-Sectional Comparison}
+\label{app:secondary-cross}
+
+The longitudinal and the cross-sectional fits of the curvature and the bifurcation model are in Table~\ref{tab:app-cross}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{The curvature and the bifurcation model in the longitudinal design of the main analysis and in the cross-sectional design, in which the features and the plaque come from the same baseline scan. Events are participants with plaque in the proximal LAD or LCx, and in the curvature model segments with plaque. Odds ratios are per SD with 95\% CI, each design standardised over its own participants. The severity rows are from the partial proportional odds model, on the follow-up grade in the longitudinal design and on the baseline grade in the cross-sectional design.}
+  \label{tab:app-cross}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    Model & & Longitudinal & Cross-sectional \\
+    \midrule
+    Bifurcation & Participants (events) & 797 (213) & 1,232 (325) \\
+     & LR ($q = 2$), $p$ & 1.27, 0.53 & 5.22, 0.073 \\
+     & Angle & 1.08 (0.91 to 1.28) & 1.11 (0.96 to 1.28) \\
+     & $|a|$ & 1.05 (0.89 to 1.24) & 1.12 (0.98 to 1.29) \\
+     & Severity, LR ($q = 4$), $p$ & 6.39, 0.17 & 7.05, 0.13 \\
+    \addlinespace
+    Curvature & Segments (events) & 7,638 (737) & 11,864 (1,166) \\
+     & LR ($q = 1$), $p$ & 5.59, 0.018 & 0.00, 0.99 \\
+     & Curvature & 0.87 (0.78 to 0.98) & 1.00 (0.90 to 1.11) \\
+     & Severity, LR ($q = 3$), $p$ & 13.59, 0.0035 & 8.90, 0.031 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

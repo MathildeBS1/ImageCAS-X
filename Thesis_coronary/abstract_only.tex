@@ -1,0 +1,26 @@
+% Builds the abstract alone, with the thesis preamble and style (2026-12-11, user: "build the abstarct", "put it in the repository").
+% Compile from Thesis_coronary/: lualatex abstract_only.tex (XeLaTeX needs TeX Gyre Adventor installed as a system font).
+% The preamble is copied from main.tex up to egin{document}; update it if main.tex changes.
+% ===============================================================
+% THESIS ROOT DOCUMENT — DTU layout
+% ===============================================================
+% Compile with XeLaTeX (Overleaf: Menu > Compiler > XeLaTeX), like Aida's thesis.
+\documentclass[10pt,twoside,openright]{book}
+
+\input{setup/project}
+\input{setup/preamble}
+% B5 page (176 x 250 mm), margins measured from Aida's thesis
+\usepackage[paperwidth=176mm,paperheight=250mm,inner=25.75mm,outer=20.1mm,top=35mm,bottom=31mm,headheight=12pt,headsep=20pt]{geometry}
+\input{setup/dtustyle}
+
+% Turn off draft-only notes in the final document.
+\draftnotesfalse
+
+% While drafting, uncomment to compile only one chapter.
+% \includeonly{content/methods}
+
+\begin{document}
+\frontmatter
+\pagestyle{fancy}
+\input{content/frontmatter/abstract}
+\end{document}

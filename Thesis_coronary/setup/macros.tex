@@ -33,3 +33,12 @@
 \newcommand{\clarify}[1]{\textcolor{red}{\textbf{Clarification needed:} #1}}
 % Made-up number in a draft, shown in blue until the real value replaces it (grep '\\mock').
 \newcommand{\mock}[1]{\textcolor{blue}{#1}}
+% Results figure made on the server (2026-12-10): the real file once it is copied, otherwise the mock drawn by
+% content/results/figures/mock_results_figures.py in a blue frame, so made-up values never pass for real ones.
+% \resultfigure[width]{real file}{mock file}
+\newcommand{\resultfigure}[3][\textwidth]{%
+  \IfFileExists{#2}{\includegraphics[width=#1]{#2}}{%
+    \IfFileExists{#3}{\begin{minipage}{#1}\centering\color{blue}\setlength{\fboxsep}{1pt}%
+        \fbox{\includegraphics[width=\dimexpr\linewidth-2.8pt\relax]{#3}}\\[1pt]%
+        {\scriptsize mock figure, made-up values}\end{minipage}}{%
+      \fbox{\parbox[c][4cm][c]{0.85\linewidth}{\centering\mock{Figure not yet made}}}}}}

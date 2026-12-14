@@ -51,7 +51,7 @@
 \section{Coronary Centerline and Lumen Extraction}
 \label{sec:method-tracer}
 
-The coronary centerlines and the lumen surface were extracted from the baseline CCTA volumes (Section~\ref{sec:data-cohort}) with CoronaryExplorer, a deep learning model developed and run by Kit Mills Bransby.
+The coronary centerlines and the lumen surface were extracted from the baseline CCTA volumes (Section~\ref{sec:data-cohort}) with CoronaryExplorer, a deep learning model developed and run in house by Kit Mills Bransby.
 The extraction was not part of this thesis work, but it is described here so that the whole pipeline is shown.
 
 CoronaryExplorer was made from the foundation model nnFoundation, pretrained on 2.1 million CT, MRI and PET volumes \cite{bransby2026coronaryexplorer} and fine-tuned on the ImageCAS-X dataset.
@@ -68,7 +68,6 @@ The lumen surface was extracted on a 0.2\,mm grid, finer than the voxels of the 
 The centerlines were made by skeletonising the predicted lumen, which reduces it to a thin line along its middle.
 This line was traced from the two ostia in steps of 0.5\,mm, which gave a left and a right centerline tree for each participant.
 Each centerline point is labelled with its branch, such as the LM, the LAD or a diagonal.
-As in ImageCAS-X, the LAD, the LCx and the RCA are each labelled as one artery, without proximal, mid and distal segments.
 
 \clarify{Question for Kit.
-How are the centerlines made: are they a skeleton of the predicted lumen, traced from the ostia in 0.5\,mm steps, and are they smoothed afterwards (Gaussian, as in ImageCAS-X)? If they are smoothed, Section~\ref{sec:method-curvature} must say so.}
+How are the centerlines made: are they a skeleton of the predicted lumen, traced from the ostia in 0.5\,mm steps, and are they smoothed afterwards.}

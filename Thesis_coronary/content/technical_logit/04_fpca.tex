@@ -1,3 +1,14 @@
+% 2026-12-10 (user: "draft the beta(t) paragraph for the technical background", then "put it in"). NEW closing
+%   paragraph and eq:tech-fpca-beta: the K score terms of a GLM equal one integral of the deviation times the
+%   coefficient function beta(t) = sum beta_k phi_k(t). gertheiss2024fda read 2026-12-10 in papers/"Functional Data
+%   Analysis.pdf" (arXiv 2312.05523v1; arXiv pages): Sec. 3.1.1, Eq. 5, p. 11 "beta is the so-called coefficient
+%   function" (functional linear model; Eq. 7, p. 13, the functional GLM, logit given); Sec. 3.2.1, Eq. 13 and p. 15:
+%   beta expanded in "the eigenbasis obtained via FPCA", and the models "transform into a standard (generalized)
+%   linear model with FPCA scores as the covariates". The sum-of-scores equality is own derivation from
+%   eq:tech-fpca-score (no orthonormality needed). Reading sentence (positive beta(t), higher linear predictor) and
+%   "only the shapes of the K components" uncited. beta_k as in 01_glm (scores are the covariates); b_k avoided (b_i
+%   is the random intercept in 02_glmm). Methods eq:method-fpca-beta (psi_k / sqrt(lambda_k)) and the integral
+%   sentences of app:fpca-model (wang2016fda, PDF not in papers/) now repeat it; not yet aligned.
 % 2026-12-06 (user: "make the fixes also the minor", after a review of this file). eq:tech-fpca-kl now exact with
 %   a remainder r_i(t) (supersedes the 2026-11-28 "Karhunen--Loeve truncated" clause, which was cut); the lead-in
 %   says "approximated" and carries wang2016fda back (arXiv p. 8-9, expansion (2) is the truncation; Wang does not
@@ -266,3 +277,14 @@ How many components to keep, $K$, has to be chosen.
 Every added component describes the functions more closely but brings its own estimation error \cite{wang2016fda}.
 When the scores enter a regression model, each component also adds a coefficient.
 The share of the total variance that the first $K$ components explain is called the fraction of variance explained (FVE), and Section~\ref{sec:method-fpca} reports it for the components kept there.
+
+When the first $K$ scores enter the linear predictor of a GLM with coefficients $\beta_1, \dots, \beta_K$, their terms add up to one integral over the function \cite[Section~3.2.1]{gertheiss2024fda},
+\begin{equation}
+  \sum_{k=1}^{K} \beta_k\, \xi_{ik} = \int_0^1 \left\{ x_i(t) - \mu(t) \right\} \beta(t)\, \mathrm{d}t ,
+  \qquad
+  \beta(t) = \sum_{k=1}^{K} \beta_k\, \phi_k(t).
+  \label{eq:tech-fpca-beta}
+\end{equation}
+The function $\beta(t)$ is referred to as the coefficient function, and it gives each position its own coefficient \cite[Section~3.1.1]{gertheiss2024fda}.
+Where $\beta(t)$ is positive, a function that lies above the mean at position $t$ has a higher linear predictor, and where it is negative, a lower one.
+$\beta(t)$ is built from the $K$ coefficients of the scores, so it shows the same fitted model and can only take the shapes of the $K$ components.
