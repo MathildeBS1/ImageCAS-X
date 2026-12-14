@@ -36,7 +36,7 @@ import helpers
 DOC_MODELS = """The two association models of Methods §Statistical Analysis (04_statistical_model.tex), with their
 likelihood ratio tests, odds ratios and the secondary analyses (sec:method-sensitivity).
 
-    python CGPS_data/thesis_final/s06_association_prediction.py models [--rows DIR] [--out MD] [--nodes 30] [--by artery|segment]
+    python CGPS_data/thesis_final/s06_association_prediction.py models [--rows DIR] [--out MD] [--nodes 30]
                                                         [--folds 10] [--repeats 50] [--profiles DIR]
     python CGPS_data/thesis_final/s06_association_prediction.py models --check   # simulated data, needs no data
 
@@ -78,8 +78,11 @@ segment boundaries may not match those of the visual read, so the length would c
 Further analyses, in the order of the Appendix table (tab:app-secondary). A main model with fewer than MIN_CELL
 events or non-events is not fitted, and neither are its further analyses.
   curvature x artery  the extended curvature model with one curvature slope per artery (19 coefficients; three ORs,
-                      no test). --by segment gives one slope per segment instead (25 coefficients; supervisor
-                      question of 2026-11-30, root CLAUDE.md).
+                      no test).
+  curvature x segment the extended curvature model with one curvature slope per segment (25 coefficients; nine ORs,
+                      no test). Fitted beside the per-artery model since 2026-12-12 (user: "make a curvature per
+                      segment further analysis"; the supervisor question of 2026-11-30, root CLAUDE.md); before, --by
+                      segment replaced the per-artery fit. The per-segment event counts are in the report.
   Mundlak split       the person's mean of the within-segment standardised curvatures (over the segments in the
                       model) and each segment's deviation from it replace the single curvature term (18; two ORs,
                       between and within person, no test).
@@ -335,7 +338,7 @@ def fit_curv(C, P, outcome, model, nodes):
     return fit_glmm(X, C[outcome].to_numpy(float), C["id"].to_numpy(), nodes) | {"names": names, "X": X}
 
 
-def run_models(P, S, nodes=30, by="artery", G=None):
+def run_models(P, S, nodes=30, G=None):
     """Every fit of the Methods, as a dict of results (no text). G: the curves of s05 profiles (None skips the
     curvature profile models)."""
     C, B, left = analysis_rows(P, S)
@@ -357,7 +360,8 @@ def run_models(P, S, nodes=30, by="artery", G=None):
         f2 = fit_glmm(ext["X"], C["y"].to_numpy(float), C["id"].to_numpy(), 2 * nodes, theta0=ext["theta"])
         out["checks"]["nodes"] = (nodes, 2 * nodes, float(np.abs(f2["beta"] - ext["beta"]).max()),
                                   abs(f2["sigma"] - ext["sigma"]), abs(f2["ll"] - ext["ll"]))
-        out["fits"]["curvature x artery"] = {by: fit_curv(C, P, "y", by, nodes)}
+        out["fits"]["curvature x artery"] = {"artery": fit_curv(C, P, "y", "artery", nodes)}
+        out["fits"]["curvature x segment"] = {"segment": fit_curv(C, P, "y", "segment", nodes)}
         out["fits"]["Mundlak split"] = {"mundlak": fit_curv(C, P, "y", "mundlak", nodes)}
     if "main curvature" in out["fits"]:
         out["checks"]["curvature"] = model_checks(out["fits"]["main curvature"]["extended"], C["y"].to_numpy(float),
@@ -902,6 +906,10 @@ def report(out, S, script=None, title="Association models (Methods §Statistical
     rep.append("## Secondary: curvature by artery\n")
     rep += (coef_table(fits["curvature x artery"]) + ["\nEstimates only, no test.\n"] if "curvature x artery" in fits
             else ["Not fitted (no main curvature model).\n"])
+    rep.append("## Secondary: curvature by segment\n")
+    rep += (coef_table(fits["curvature x segment"]) + ["\nEstimates only, no test. Segment events in the table of the "
+                                                       "study cohort above.\n"] if "curvature x segment" in fits
+            else ["Not fitted (no main curvature model).\n"])
     rep.append("## Secondary: Mundlak split of curvature\n")
     rep += (coef_table(fits["Mundlak split"]) + ["\nBetween- and within-participant odds ratios; estimates only, no "
                                                  "test.\n"] if "Mundlak split" in fits
@@ -1154,6 +1162,8 @@ def check_models():
     assert np.allclose(Xm[:, -2] + Xm[:, -1], Xe[:, -1]), "mean + deviation = curvature"
     Xa, na = curv_design(C, P, "artery")
     assert np.allclose(Xa[:, -3:].sum(1), Xe[:, -1]), "one artery slope per row"
+    Xs, _ = curv_design(C, P, "segment")
+    assert np.allclose(Xs[:, -9:].sum(1), Xe[:, -1]), "one segment slope per row"
     x = np.linspace(-3, 3, 201)
     h = rcs_term(x)
     assert np.allclose(h[x <= np.percentile(x, 10)], 0), "zero below the first knot"
@@ -1181,7 +1191,7 @@ def check_models():
         assert all(len(v) == 2 for d in out["cv"].values() for v in d.values())
         assert set(out["cv"]) == {"bifurcation", "curvature"}, out["cv"].keys()
         text = report(out, C)
-    for sec in ("## Main models", "## Secondary: curvature by artery",
+    for sec in ("## Main models", "## Secondary: curvature by artery", "## Secondary: curvature by segment",
                 "## Secondary: Mundlak split", "Bifurcation model, extended",
                 "## Model checks of the extended main models", "## Added predictive value (cross-validation)",
                 "Wald p per feature"):
@@ -1272,8 +1282,6 @@ def main_models():
     ap.add_argument("--nodes", type=int, default=30)
     ap.add_argument("--folds", type=int, default=10, help="cross-validation folds (split by participant)")
     ap.add_argument("--repeats", type=int, default=50, help="cross-validation repeats; 0 skips it")
-    ap.add_argument("--by", choices=("artery", "segment"), default="artery",
-                    help="secondary curvature slopes per artery (Methods) or per segment (open question)")
     ap.add_argument("--profiles", default=None, help="folder of profile_grids.csv (s05 profiles); none skips the "
                                                      "curvature profile models")
     args = ap.parse_args()
@@ -1296,7 +1304,7 @@ def fit_cohort(bl, fu, rows, profiles, args):
     have, F = helpers.load_rows(Path(rows))
     _, P, S = helpers.cohort(bl, fu, have, F)
     G = (pd.read_csv(Path(profiles) / "profile_grids.csv", dtype={"id": str}) if profiles else None)
-    out = run_models(P, S, args.nodes, args.by, G)
+    out = run_models(P, S, args.nodes, G)
     curv, bif, _ = analysis_rows(P, S)
     if args.repeats > 0 and "main curvature" in out["fits"] and "main bifurcation" in out["fits"]:
         start = {m: out["fits"]["main curvature"][m]["theta"] for m in ("base", "extended")}

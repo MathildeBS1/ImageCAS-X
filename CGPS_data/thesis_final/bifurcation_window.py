@@ -31,7 +31,14 @@ proximal segment from O, the origin of the 5-10 mm stretch (sec:method-angle, se
    largest difference). The requirement that each daughter reach 10 mm is dropped. The bifurcation model (s06
    bif_design, base and extended, LR test q = 2, OR per SD with Wald 95% CI) is fitted three times: main features on
    the main rows (should reproduce s06), proximal-stretch features on their own complete cases, and proximal-stretch
-   features on the main rows that also have them.
+   features on the main rows that also have them, and (2026-12-14, user: "yes", to separate the features from the
+   rows) the cohort's features on those same rows.
+
+3. Fixed stretch 3-8 mm (2026-12-14, user: "also add 3 to 8 mm"). The angle and the asymmetry recomputed with the
+   cohort's functions over SHIFTED = 3 to 8 mm from O for both daughters (eleven depths every STEP mm), each daughter
+   reaching 8 mm, all other rules as the cohort. Same three fits as part 2 (own complete cases, the main rows that have
+   it, the cohort's features on those rows). Rows saved before this part was added lack its columns: rerun without
+   --from-rows.
 
 Writes results/bifurcation_window.md (aggregates only, counts 1-4 shown as <5). The per-participant rows stay in --rows
 on the server.
@@ -57,6 +64,7 @@ MIN_POINTS = 3  # depths a daughter needs in the proximal stretch (user, 2026-12
 PCT = (10, 25, 50, 75, 90)
 NAME = {"LAD": "Proximal LAD", "CX": "Proximal LCx"}
 TERMS = ("angle (per SD)", "|a| (per SD)")
+SHIFTED = np.arange(3.0, 8.0 + 1e-9, STEP)  # mm, the fixed stretch of part 3
 
 
 def stretch_depths(pm):
@@ -87,34 +95,46 @@ def stretch_asymmetry(surf, lad, cx, dl, dc):
 
 def participant_row(pid):
     """Proximal length and boundary rule of the LAD and LCx, and the proximal-stretch angle and asymmetry."""
-    out = {"id": pid, "angle_p": np.nan, "asym_p": np.nan, "reason_p": "ok"}
+    out = {"id": pid, "angle_p": np.nan, "asym_p": np.nan, "reason_p": "ok",
+           "angle_s": np.nan, "asym_s": np.nan, "reason_s": "ok"}
+    both = lambda r: out | {"reason_p": r, "reason_s": r}  # noqa: E731 - a reason shared by parts 2 and 3
     try:
         tree, roots = helpers.tracer_tree(pid), helpers.tracer_ostia(pid)
         arts = helpers.split(*helpers.graph(tree), roots=roots)
     except Exception as ex:  # noqa: BLE001 - counted
-        return out | {"reason_p": f"error:{type(ex).__name__}"}
+        return both(f"error:{type(ex).__name__}")
     for a in NAME:
         pm, _, _, rule, _, _ = arts[a] if a in arts else (np.nan, None, None, None, None, None)
         out |= {f"{a}_pm": pm, f"{a}_rule": rule}
     if not helpers.has_lm(tree):
-        return out | {"reason_p": "no LM label"}
+        return both("no LM label")
     if "LAD" not in arts or "CX" not in arts:
-        return out | {"reason_p": "LAD or LCx missing"}
-    dl, dc = stretch_depths(out["LAD_pm"]), stretch_depths(out["CX_pm"])
-    if dl is None or dc is None:
-        return out | {"reason_p": f"proximal segment under {NEAR + STEP * (MIN_POINTS - 1):.0f} mm"}
+        return both("LAD or LCx missing")
     lad, cx = arts["LAD"][4:], arts["CX"][4:]
-    out["angle_p"] = stretch_angle(lad, cx, dl, dc)
-    if not np.isfinite(out["angle_p"]):
-        return out | {"reason_p": "no shared O"}
     f = helpers.tracer_lumen(pid)
-    if not f.exists():
-        return out | {"reason_p": "no lumen surface"}
-    try:
-        out["asym_p"] = stretch_asymmetry(helpers.surface(f), lad, cx, dl, dc)
-    except Exception as ex:  # noqa: BLE001 - counted
-        return out | {"reason_p": f"error:{type(ex).__name__}"}
-    return out | ({} if np.isfinite(out["asym_p"]) else {"reason_p": "a cut without a cross-section"})
+    surf = None
+    stretches = {"p": (stretch_depths(out["LAD_pm"]), stretch_depths(out["CX_pm"])), "s": (SHIFTED, SHIFTED)}
+    for k, (dl, dc) in stretches.items():
+        if dl is None or dc is None:
+            out[f"reason_{k}"] = f"proximal segment under {NEAR + STEP * (MIN_POINTS - 1):.0f} mm"
+            continue
+        out[f"angle_{k}"] = stretch_angle(lad, cx, dl, dc)
+        if not np.isfinite(out[f"angle_{k}"]):
+            out[f"reason_{k}"] = ("no shared O" if not np.allclose(lad[0][0], cx[0][0])
+                                  else f"a daughter under {dc[-1]:.0f} mm")
+            continue
+        if not f.exists():
+            out[f"reason_{k}"] = "no lumen surface"
+            continue
+        try:
+            surf = helpers.surface(f) if surf is None else surf
+            out[f"asym_{k}"] = stretch_asymmetry(surf, lad, cx, dl, dc)
+        except Exception as ex:  # noqa: BLE001 - counted
+            out[f"reason_{k}"] = f"error:{type(ex).__name__}"
+            continue
+        if not np.isfinite(out[f"asym_{k}"]):
+            out[f"reason_{k}"] = "a cut without a cross-section"
+    return out
 
 
 def participant_rows(ids, workers=1):
@@ -159,28 +179,40 @@ def fit(B):
             "sd": (B["angle"].std(), B["asym"].abs().std())}
 
 
-def stretch_fits(P, S, R):
-    """The three fits of part 2 and the largest difference from the cohort's features where both pm >= WINDOW."""
+def variant_fits(P, S, R, k, label):
+    """Fits of one recomputed stretch k ("p" proximal, "s" 3-8 mm): own complete cases, the main rows that have it,
+    the cohort's features on those rows; and the participants gained and lost against the main model."""
     _, B, _ = s06.analysis_rows(P, S)
-    Pp = P.copy()
-    new = R.set_index("id")[["angle_p", "asym_p"]].reindex(Pp.index)
-    Pp["angle"], Pp["asym"] = new["angle_p"], new["asym_p"]
-    _, Bp, _ = s06.analysis_rows(Pp, S)
-    both = Bp.index.intersection(B.index)
+    Pv = P.copy()
+    new = R.set_index("id")[[f"angle_{k}", f"asym_{k}"]].reindex(Pv.index)
+    Pv["angle"], Pv["asym"] = new[f"angle_{k}"], new[f"asym_{k}"]
+    _, Bv, _ = s06.analysis_rows(Pv, S)
+    both = Bv.index.intersection(B.index)
+    fits = {f"{label}, own complete cases": fit(Bv),
+            f"{label}, main rows that have it": fit(Bv.loc[both]),
+            f"Main features, the same rows as {label.lower()}": fit(B.loc[both])}
+    return fits, len(Bv.index.difference(B.index)), len(B.index.difference(Bv.index))
+
+
+def stretch_fits(P, S, R):
+    """The fits of parts 2 and 3 and the largest difference from the cohort's features where both pm >= WINDOW."""
+    _, B, _ = s06.analysis_rows(P, S)
     full = R.set_index("id").reindex(B.index)
     long = (full["LAD_pm"] >= WINDOW) & (full["CX_pm"] >= WINDOW) & full["asym_p"].notna()
     diff = (float(np.nanmax(np.abs(full.loc[long, "angle_p"] - B.loc[long, "angle"]))) if long.any() else np.nan,
             float(np.nanmax(np.abs(full.loc[long, "asym_p"] - B.loc[long, "asym"]))) if long.any() else np.nan)
-    fits = {"Main features, main rows": fit(B),
-            "Proximal stretch, own complete cases": fit(Bp),
-            "Proximal stretch, main rows that have it": fit(Bp.loc[both])}
-    gained, lost = len(Bp.index.difference(B.index)), len(B.index.difference(Bp.index))
-    return fits, diff, gained, lost, int(long.sum())
+    fits = {"Main features, main rows": fit(B)}
+    moved = {}
+    for k, label in (("p", "Proximal stretch"), ("s", "Stretch 3-8 mm")):
+        f, gained, lost = variant_fits(P, S, R, k, label)
+        fits |= f
+        moved[label] = (gained, lost)
+    return fits, diff, moved, int(long.sum())
 
 
 # ---------------------------------------------------------------- report
 
-def report(s, fits, diff, gained, lost, n_long, reasons):
+def report(s, fits, diff, moved, n_long, reasons):
     L = [f"# Bifurcation features and the proximal segment\n",
          f"Written by `{Path(__file__).name}` (exploratory, not prespecified, run after the outcome was seen). Proximal "
          f"length from the bifurcation point O to the proximal/mid boundary (helpers.split). Counts 1-4 shown as <5.\n",
@@ -191,17 +223,20 @@ def report(s, fits, diff, gained, lost, n_long, reasons):
     L += helpers.md_table(["segment", "rule", "participants", f"under {WINDOW:.0f} mm, n (%)"], s["by_rule"])
     L += ["Proximal length (mm), percentiles:\n"]
     L += helpers.md_table(["segment"] + [f"P{p}" for p in PCT], s["pct"])
-    L += [f"## 2. Features from the proximal stretch only\n",
+    L += [f"## 2-3. Features from the proximal stretch only, and from a fixed stretch of 3 to 8 mm\n",
           f"Each daughter's stretch runs from {NEAR:.0f} mm every {STEP} mm up to the end of its own proximal "
           f"segment, at most {WINDOW:.0f} mm; at least {MIN_POINTS} depths, else missing. No requirement that the "
           f"daughter reach {WINDOW:.0f} mm.\n",
           f"Check: in the {helpers.count(n_long)} main-model participants with both proximal segments >= "
           f"{WINDOW:.0f} mm, the largest difference from the cohort's features is {diff[0]:.3g} degrees for the "
           f"angle and {diff[1]:.3g} for a (should be 0).\n",
-          f"Participants with the proximal-stretch features and not the main ones: {helpers.count(gained)}; with the "
-          f"main ones and not the proximal-stretch ones: {helpers.count(lost)}.\n",
-          "Reason per analysed participant (proximal stretch):\n"]
-    L += helpers.md_table(["reason", "participants"], [[k, helpers.count(v)] for k, v in reasons.items()])
+          f"The fixed stretch of part 3 runs from {SHIFTED[0]:.0f} to {SHIFTED[-1]:.0f} mm in both daughters "
+          f"({len(SHIFTED)} depths), each daughter reaching {SHIFTED[-1]:.0f} mm.\n"]
+    L += helpers.md_table(["stretch", "gained against the main model", "lost against the main model"],
+                          [[k, helpers.count(g), helpers.count(l)] for k, (g, l) in moved.items()])
+    for label, r in reasons.items():
+        L += [f"Reason per analysed participant ({label}):\n"]
+        L += helpers.md_table(["reason", "participants"], [[k, helpers.count(v)] for k, v in r.items()])
     rows = []
     for name, r in fits.items():
         (ao, al, ah, ap), (bo, bl, bh, bp) = (r["or"][t] for t in TERMS)
@@ -253,7 +288,9 @@ def check():
                      index=pd.Index([str(i) for i in range(m)]))
     P["bif_y"] = (rng.uniform(size=m) < 0.3).astype(float)
     R = pd.DataFrame({"id": P.index, "LAD_pm": 20.0, "CX_pm": 20.0, "angle_p": P["angle"].to_numpy(),
-                      "asym_p": P["asym"].to_numpy()})
+                      "asym_p": P["asym"].to_numpy(), "angle_s": P["angle"].to_numpy() + rng.normal(0, 5, m),
+                      "asym_s": P["asym"].to_numpy()})
+    R.loc[100:129, "angle_s"] = np.nan
     R.loc[:49, "LAD_pm"], R.loc[:49, "angle_p"] = 7.0, P["angle"].to_numpy()[:50] + 5
     R.loc[50:59, ["angle_p", "asym_p"]] = np.nan
     S = pd.DataFrame({"id": [], "seg": [], "T": [], "y": [], "risk_ok": []})
@@ -261,13 +298,16 @@ def check():
     helpers.models = lambda P_, S_: (S_, P_[P_["angle"].notna() & P_["asym"].notna() & P_["bif_y"].notna()
                                           & P_["risk_ok"]])
     try:
-        fits, diff, gained, lost, n_long = stretch_fits(P, S, R)
+        fits, diff, moved, n_long = stretch_fits(P, S, R)
     finally:
         helpers.models = orig
-    assert diff == (0.0, 0.0) and gained == 0 and lost == 10 and n_long == m - 60, (diff, gained, lost, n_long)
-    assert fits["Proximal stretch, own complete cases"]["n"] == m - 10
-    print(report(summarise(R.assign(LAD_rule="x", CX_rule="x")), fits, diff, gained, lost, n_long,
-                 {"ok": m - 10, "no shared O": 10}))
+    assert diff == (0.0, 0.0) and moved["Proximal stretch"] == (0, 10) and n_long == m - 60, (diff, moved, n_long)
+    assert moved["Stretch 3-8 mm"] == (0, 30), moved
+    assert (fits["Proximal stretch, own complete cases"]["n"] == m - 10
+            == fits["Main features, the same rows as proximal stretch"]["n"])
+    assert fits["Stretch 3-8 mm, own complete cases"]["n"] == m - 30 == fits["Main features, the same rows as stretch 3-8 mm"]["n"]
+    print(report(summarise(R.assign(LAD_rule="x", CX_rule="x")), fits, diff, moved, n_long,
+                 {"proximal stretch": {"ok": m - 10, "no shared O": 10}, "stretch 3-8 mm": {"ok": m - 30}}))
     print("bifurcation_window check passed")
 
 
@@ -297,9 +337,10 @@ def main():
         R.to_csv(rows / "bifurcation_window.csv", index=False)
     _, B, _ = s06.analysis_rows(P, S)
     s = summarise(R.set_index("id").reindex(B.index).reset_index())
-    fits, diff, gained, lost, n_long = stretch_fits(P, S, R)
-    reasons = R["reason_p"].value_counts().to_dict()
-    text = report(s, fits, diff, gained, lost, n_long, reasons)
+    fits, diff, moved, n_long = stretch_fits(P, S, R)
+    reasons = {"proximal stretch": R["reason_p"].value_counts().to_dict(),
+               "stretch 3-8 mm": R["reason_s"].value_counts().to_dict()}
+    text = report(s, fits, diff, moved, n_long, reasons)
     Path(args.out).write_text(text, encoding="utf-8")
     print(text)
     print(f"written to {args.out}; rows in {rows}")
