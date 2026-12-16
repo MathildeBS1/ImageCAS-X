@@ -16,7 +16,7 @@ run_all.sh under helpers.OUT_DIR, as profile_beta_nine.py finds them). For each,
 CoronaryExplorer tree (helpers.split, as in the cohort). Per model: participants by the rule of each boundary of the
 segment (pLAD: its end at D1; mLAD: its start at D1 and its end at D2), with the outcome share and the segment length
 (mm) by rule. Writes
-results/<today>/lad_boundary_rules.md; aggregates only (counts 1-4 as <5, percentages kept).
+--out (default results/<today>/lad_boundary_rules.md); in run_all.sh since 2026-12-16 (Discussion sec:disc-profile); aggregates only (counts 1-4 as <5, percentages kept).
 """
 
 import argparse
@@ -143,12 +143,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="simulated rows, no data")
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="parallel participants")
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / date.today().isoformat()
+                                         / "lad_boundary_rules.md"))
     args = ap.parse_args()
     if args.check:
         check()
         return
     text = run(load(Path(helpers.OUT_DIR)), args.workers)
-    out = Path(__file__).resolve().parent / "results" / date.today().isoformat() / "lad_boundary_rules.md"
+    out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
     print(text)

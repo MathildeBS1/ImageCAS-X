@@ -5,7 +5,8 @@
 
 Written 2026-12-16 (user: "make penalised functional regression for the two segments give me all plots and outcomes
 needed. make it a file on its own to run"; plan zippy-herding-star). Exploratory, not prespecified (run after the
-outcome was seen), not in run_all.sh and not for the thesis.
+outcome was seen). In run_all.sh since 2026-12-16 (user: every number of the chapters and the appendix in run_all;
+Appendix app:secondary-pfr).
 
 The model of Goldsmith et al. 2011 (refund::pfr with lf()): logit P(y = 1) = base + int X(t) beta(t) dt, beta(t) a
 cubic B-spline with N_BASIS functions and a second-order difference penalty lambda b'Sb (P-spline, Eilers and Marx
@@ -25,7 +26,7 @@ s06.profile_cv: the same folds (s06.person_folds, seeds 0..repeats-1), everythin
 fit) refitted in each training fold; s06.measures; FPCA on the same folds beside it.
 
 Inputs, found by themselves under helpers.OUT_DIR (as profile_beta_nine.py): the newest <date>/cohort_tables and the
-newest <date>/profile_grids/profile_grids.csv holding the pLAD and mLAD. Writes results/<today>/pfr.md, pfr_beta.pdf/png
+newest <date>/profile_grids/profile_grids.csv holding the pLAD and mLAD. Writes (--out, default results/<today>) pfr.md, pfr_beta.pdf/png
 (beta(t), rows A and B, columns pLAD and mLAD, the FPCA beta(t) dashed), pfr_smoothing.pdf/png (REML criterion against
 log lambda, chosen lambda marked) and pfr_cv.pdf/png (difference in C and Brier score and the calibration slope of the
 extended model, mean and 2.5-97.5 percentiles over repeats). Aggregates only (n and events as helpers.count).
@@ -468,6 +469,8 @@ def main():
     ap.add_argument("--check", action="store_true", help="simulated data, no data")
     ap.add_argument("--folds", type=int, default=10)
     ap.add_argument("--repeats", type=int, default=50, help="0 skips the cross-validation")
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / date.today().isoformat()),
+                    help="folder of pfr.md and the figures")
     args = ap.parse_args()
     if args.check:
         check()
@@ -486,8 +489,7 @@ def main():
     G = pd.read_csv(csv, dtype={"id": str})
     segs = {seg: s06.profile_rows(C, G, seg) for seg in s06.PROFILE_SEGS}
     res = run(P, segs, args.folds, args.repeats)
-    text, files = write(res, Path(__file__).resolve().parent / "results" / date.today().isoformat(), args.folds,
-                        args.repeats)
+    text, files = write(res, Path(args.out), args.folds, args.repeats)
     print(text)
     print("\n".join(str(f) for f in files))
 

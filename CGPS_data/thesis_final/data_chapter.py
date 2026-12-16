@@ -4443,7 +4443,25 @@ the Medis trees and contour segments (sec:data-medis), with how many of each bel
 hoe10y_qc; no volume is read). Volumes are counted per file and per participant; a participant with two volumes of
 one visit counts once among the participants. Contour segments are the (visit, participant, segment) groups of
 discover, lumen and outer wall together. Counts only (1-4 as <5), no ids. Writes results/data_counts.md.
+Also (2026-12-16, user) the baseline-quality flags of the BL sheet (QUALITY_FLAGS; not read by any other script): per
+flag the participants with it and how many of them have a BL volume, to see whether they are the sheet participants
+without a volume (Data sec:data-cohort).
 """
+
+QUALITY_FLAGS = ("quality_baseline_no_cta", "quality_baseline_cacs_only", "quality_baseline_cta_poor",
+                 "quality_baseline_visual_analysis_valid")
+
+
+def flag_rows(sheet, vol_ids):
+    """(label, count) rows: per baseline-quality flag of the BL sheet, the participants with it and with a BL volume."""
+    rows = []
+    for c in QUALITY_FLAGS:
+        if c not in sheet:
+            rows.append((f"{c}: not in the sheet", 0))
+            continue
+        on = {str(i) for i in sheet.index[sheet[c].astype(str).str.strip().str.lower().isin(("true", "1", "1.0"))]}
+        rows += [(f"{c}: participants", len(on)), (f"{c}: participants with a BL volume", len(on & vol_ids))]
+    return [(lab, count(k)) for lab, k in rows]
 
 
 def data_count_rows(niftis, trees, contours, bl):
@@ -4484,11 +4502,19 @@ def main_data_counts():
         assert rows["BL and FU volumes: participants"] == 6 and rows["volumes without an id in the name"] == count(1)
         assert rows["Medis contour segments (BL)"] == 12 and rows["Medis contour segments: participants"] == 6, rows
         assert rows["Medis contour segments (not BL)"] == count(1), rows
+        sheet = pd.DataFrame({"quality_baseline_no_cta": [True] * 6 + [False] * 2,
+                              "quality_baseline_cacs_only": ["False"] * 8}, index=[str(i) for i in range(1, 9)])
+        flags = dict(flag_rows(sheet, {str(i) for i in range(4, 12)}))
+        assert flags["quality_baseline_no_cta: participants"] == 6, flags
+        assert flags["quality_baseline_no_cta: participants with a BL volume"] == count(3), flags
+        assert flags["quality_baseline_cacs_only: participants"] == 0, flags
+        assert "quality_baseline_cta_poor: not in the sheet" in flags, flags
         print("data_counts: all checks passed")
         return None
     found = discover(args.root)
     bl, _ = helpers.cohort_sheets()
     rows = data_count_rows(found["niftis"], found["trees"], found["contours"], {str(i) for i in bl.index})
+    rows += flag_rows(bl, {x["id"] for x in found["niftis"] if x["visit"] == "BL" and x["id"] is not None})
     text = "\n".join(["# Data chapter counts\n", f"Root: {args.root}. BL sheet: {BL_PATH}\n"]
                      + helpers.md_table(["", "n"], rows))
     Path(args.out).write_text(text, encoding="utf-8")
