@@ -15,6 +15,7 @@ Commands (each was a script of its own until 2026-12-06; its docstring is DOC_<C
   sheets_probe           What is in each .xlsx of the visual-analysis folder (rows, ids, dates, stenosis coding).
   outcome_counts         Results 01 counts on the corrected sheets: linked to centerlines and lumen, outcome per BL group.
   sheet_coverage         How many participants with CoronaryExplorer centerlines are missing from the visual-analysis sheets.
+  data_counts            The Data chapter counts: CCTA volumes per visit, Medis trees and contour segments.
 
 Shared functions are in helpers.py.
 """
@@ -4432,7 +4433,71 @@ def main_sheet_coverage():
     return None
 
 
+DOC_DATA_COUNTS = """The counts the Data chapter still lacks: CCTA volumes per visit (tab:data-overview, sec:data-cohort) and
+the Medis trees and contour segments (sec:data-medis), with how many of each belong to the BL visual-analysis sheet.
+
+    python CGPS_data/thesis_final/data_chapter.py data_counts [--root DIR] [--out MD]
+    python CGPS_data/thesis_final/data_chapter.py data_counts --check   # made-up files, needs no data
+
+2026-12-16 (user: "make code that can give the missing numbers"). Lists the files under --root (discover, as
+hoe10y_qc; no volume is read). Volumes are counted per file and per participant; a participant with two volumes of
+one visit counts once among the participants. Contour segments are the (visit, participant, segment) groups of
+discover, lumen and outer wall together. Counts only (1-4 as <5), no ids. Writes results/data_counts.md.
+"""
+
+
+def data_count_rows(niftis, trees, contours, bl):
+    """(label, count) rows of data_counts from the discover() lists and the set of ids in the BL sheet."""
+    rows = []
+    for v in ("BL", "FU", "?"):
+        ids = {x["id"] for x in niftis if x["visit"] == v and x["id"] is not None}
+        rows += [(f"{v} volumes (files)", sum(x["visit"] == v for x in niftis)),
+                 (f"{v} volumes: participants", len(ids)), (f"{v} volumes: participants in the BL sheet", len(ids & bl))]
+    both = ({x["id"] for x in niftis if x["visit"] == "BL"} & {x["id"] for x in niftis if x["visit"] == "FU"}) - {None}
+    rows += [("BL and FU volumes: participants", len(both)), ("BL and FU volumes: participants in the BL sheet", len(both & bl)),
+             ("volumes without an id in the name", sum(x["id"] is None for x in niftis))]
+    tree_ids = {t["id"] for t in trees if t["id"] is not None}
+    seg = [k for k in contours if k[0] == "BL"]
+    seg_ids = {pid for _, pid, _ in seg}
+    rows += [("Medis trees (files)", len(trees)), ("Medis trees: participants", len(tree_ids)),
+             ("Medis trees: participants in the BL sheet", len(tree_ids & bl)),
+             ("Medis contour segments (BL)", len(seg)), ("Medis contour segments: participants", len(seg_ids)),
+             ("Medis contour segments: participants with a tree", len(seg_ids & tree_ids)),
+             ("Medis contour segments (not BL)", len(contours) - len(seg))]
+    return [(lab, count(k)) for lab, k in rows]
+
+
+def main_data_counts():
+    ap = argparse.ArgumentParser(description=DOC_DATA_COUNTS, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="made-up files, needs no data")
+    ap.add_argument("--root", default=helpers.ROOT)
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "data_counts.md"))
+    args = ap.parse_args()
+    if args.check:
+        nif = ([{"visit": "BL", "id": str(i)} for i in range(1, 9)] + [{"visit": "BL", "id": "1"}]
+               + [{"visit": "FU", "id": str(i)} for i in range(1, 7)] + [{"visit": "?", "id": None}])
+        trees = [{"id": str(i)} for i in range(1, 8)]
+        contours = {("BL", str(i), s): {} for i in range(1, 7) for s in ("plad", "mlad")} | {("FU", "1", "plad"): {}}
+        rows = dict(data_count_rows(nif, trees, contours, {str(i) for i in range(1, 8)}))
+        assert rows["BL volumes (files)"] == 9 and rows["BL volumes: participants"] == 8, rows
+        assert rows["BL volumes: participants in the BL sheet"] == 7 and rows["FU volumes: participants"] == 6, rows
+        assert rows["BL and FU volumes: participants"] == 6 and rows["volumes without an id in the name"] == count(1)
+        assert rows["Medis contour segments (BL)"] == 12 and rows["Medis contour segments: participants"] == 6, rows
+        assert rows["Medis contour segments (not BL)"] == count(1), rows
+        print("data_counts: all checks passed")
+        return None
+    found = discover(args.root)
+    bl, _ = helpers.cohort_sheets()
+    rows = data_count_rows(found["niftis"], found["trees"], found["contours"], {str(i) for i in bl.index})
+    text = "\n".join(["# Data chapter counts\n", f"Root: {args.root}. BL sheet: {BL_PATH}\n"]
+                     + helpers.md_table(["", "n"], rows))
+    Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    return None
+
+
 COMMANDS = {
+    "data_counts": main_data_counts,
     "centerline_qc": main_centerline_qc,
     "hoe10y_qc": main_hoe10y_qc,
     "stats": main_stats,
@@ -4445,7 +4510,7 @@ COMMANDS = {
     "outcome_counts": main_outcome_counts,
     "sheet_coverage": main_sheet_coverage,
 }
-CHECKS = ("sheets_probe", "outcome_counts", "sheet_coverage")  # the commands with a --check
+CHECKS = ("sheets_probe", "outcome_counts", "sheet_coverage", "data_counts")  # the commands with a --check
 
 
 def main():

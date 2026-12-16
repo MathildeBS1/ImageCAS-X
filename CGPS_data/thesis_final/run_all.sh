@@ -39,7 +39,11 @@ python $S/s06_association_prediction.py --check
 python $S/s07_secondary_plaque.py severity --check
 python $S/s07_secondary_plaque.py cross --check
 python $S/data_chapter.py outcome_counts --check
+python $S/data_chapter.py data_counts --check
 python $S/bifurcation_window.py --check
+
+step "data_counts: CCTA volumes and Medis trees and contours (Data chapter tab:data-overview, sec:data-medis)"
+python $S/data_chapter.py data_counts --out $D/data_counts.md
 
 step "s04 cohort: feature rows and the cohort tables (Results sec:results-cohort, sec:results-missing; slow)"
 python $S/s04_statistical_model.py cohort --workers 8 --rows $R/cohort_tables --out $D/cohort_tables.md
@@ -94,7 +98,7 @@ step "models_report.md: every report of this run in one file (the one to paste b
     cat $D/association_models.md
     echo
     echo "Forest plots: association_forest.pdf (main models), cross_sectional.pdf; severity.pdf, cross_sectional_severity.pdf."
-    for f in severity cross_sectional bifurcation_window outcome_counts plaque_location profile_extremes medis_compare \
+    for f in severity cross_sectional bifurcation_window data_counts outcome_counts plaque_location profile_extremes medis_compare \
              hypertension_curvature dominance_check profile_grids cohort_tables; do
         echo
         sed 's/^#/##/' $D/$f.md
