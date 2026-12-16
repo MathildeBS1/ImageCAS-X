@@ -1,3 +1,7 @@
+% 2026-12-16 (user, plan quirky-knitting-deer; models_report (4).md): tab:results-missing gains an "Other" row per
+%   feature so the reasons add up to 113, 165 and 1,020 (report l.1066-1094: error:KeyError, angle <5, asymmetry <5,
+%   curvature 36 segments). These are exceptions in the code (KeyError), still to look into. Every other number
+%   checked against the 2026-12-16 report: unchanged.
 % 2026-12-14 (user): sec:results-missing adds the participants of the bifurcation model with the pLAD (110, 13.8%) and
 %   the pLCx (181, 22.7%) under 10 mm, from results/bifurcation_window.md (bifurcation_window.py, part 1; length from O
 %   to the proximal/mid boundary of helpers.split). For the Discussion (sec:disc-bifurcation).
@@ -267,15 +271,18 @@ Participants without a usable curve developed plaque less often than those with 
     \quad No left main label & 60 & & \\
     \quad LAD or LCx missing & 34 & & \\
     \quad No shared point, or an artery under 10\,mm & 15 & & \\
+    \quad Other & $<$5 & & \\
     \addlinespace
     LAD/LCx asymmetry & 165 & 42 (25.5) & 213 (26.7) \\
     \quad Bifurcation angle missing & 94 & & \\
     \quad A cut without a diameter & 67 & & \\
+    \quad Other & $<$5 & & \\
     \addlinespace
     \multicolumn{4}{@{}l}{\emph{Curvature, reasons over the nine segments}} \\
     \quad No left main, LAD or LCx label & 417 & & \\
     \quad Artery missing & 90 & & \\
     \quad Fewer than two profile points & 477 & & \\
+    \quad Other & 36 & & \\
     \addlinespace
     \multicolumn{4}{@{}l}{\emph{Curvature}} \\
     \quad Proximal LAD & 129 & 24 (18.6) & 202 (24.2) \\
