@@ -49,5 +49,10 @@
 % Bibliography: one .bib file for weekly reports and thesis alike.
 \usepackage[backend=biber,style=numeric,sorting=none,maxbibnames=6]{biblatex}
 \addbibresource{refs.bib}
+% 2026-12-16: let DOIs and URLs break and give bibliography lines more stretch (overfull entries).
+\setcounter{biburlnumpenalty}{100}
+\setcounter{biburlucpenalty}{100}
+\setcounter{biburllcpenalty}{100}
+\appto{\bibsetup}{\emergencystretch=2em}
 
 \input{setup/macros}

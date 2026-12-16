@@ -1,3 +1,6 @@
+% 2026-12-16 (user, plan scalable-weaving-kazoo: appendix tidy-up): layout only. The three example figures narrowed
+%   (angle 0.6, asymmetry 0.54, curvature 0.54 textwidth, [!htbp]) so that asymmetry and curvature share one float
+%   page (the angle figure stays with the chapter opening); text unchanged.
 % 2026-12-10 (user: angle, then asymmetry, then curvature everywhere in the reliability results): the curvature example
 %   figure moved after the angle and the asymmetry.
 % 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
@@ -27,23 +30,23 @@
 
 For each feature, the figures below show the pair with the largest difference between CoronaryExplorer and Medis and the pair with the closest agreement (Section~\ref{sec:results-medis}).
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.9\textwidth]{content/results/figures/reliability/examples_angle.png}
+  \includegraphics[width=0.6\textwidth]{content/results/figures/reliability/examples_angle.png}
   \caption{LM bifurcation angle from CoronaryExplorer and Medis. (a) The pair with the largest difference. (b) The pair with the closest agreement. Each panel shows the LM, LAD and LCx with the ostium and the bifurcation point $O$, the points between 5 and 10\,mm from $O$, the line fitted through them and the angle between the two lines.}
   \label{fig:app-medis-examples-angle}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.9\textwidth]{content/results/figures/reliability/examples_asymmetry.png}
+  \includegraphics[width=0.54\textwidth]{content/results/figures/reliability/examples_asymmetry.png}
   \caption{LAD/LCx asymmetry from CoronaryExplorer and Medis. (a) The pair with the largest difference. (b) The pair with the closest agreement. Left and middle: the lumen surface of each extraction, with the cross-sections between 5 and 10\,mm from $O$ in the LAD and LCx. Right: the diameter of each cross-section, with the median of each artery as a horizontal line.}
   \label{fig:app-medis-examples-asymmetry}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.9\textwidth]{content/results/figures/reliability/examples_curvature.png}
+  \includegraphics[width=0.54\textwidth]{content/results/figures/reliability/examples_curvature.png}
   \caption{Average curvature from CoronaryExplorer and Medis. (a) The pair with the largest difference. (b) The pair with the closest agreement. Left: the two centerlines with their start and end. Right: the curvature profile of each centerline along the artery, with its average over the part that both centerlines cover as a horizontal line.}
   \label{fig:app-medis-examples-curvature}
 \end{figure}
@@ -52,7 +55,7 @@ For each feature, the figures below show the pair with the largest difference be
 \section{Curvature by Hypertension in Each Artery}
 \label{app:hypertension-arteries}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \resultfigure{content/results/figures/reliability/hypertension_curvature_arteries.pdf}{content/results/figures/mock/hypertension_curvature_arteries.pdf}
   \caption{Mean baseline curvature of the whole LAD, LCx and RCA in normotensive participants and participants with long-standing hypertension, one dot per participant. The black marker shows the median and interquartile range of each group. The $p$-value is one-sided and comes from the odds ratio per SD of curvature in a logistic regression of the group on curvature, age, sex and body surface area. The test is made on the average over the three arteries (Section~\ref{sec:results-known-groups}), and the single arteries are shown as estimates beside it.}

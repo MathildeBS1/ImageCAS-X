@@ -226,6 +226,9 @@
 %   Normotensive likewise at both visits (no treatment, sys < 130 and dia < 85; user, same day). The CHECK on how
 %   demo_hypertension_deriv was derived lapses. The server run and hypertension_curvature.md are stale until rerun.
 \providecommand{\clarify}[1]{\textcolor{red}{\textbf{Clarification needed:} #1}}
+% 2026-12-16 (coherence check): the known-groups tests that Results sec:results-known-groups reports were not described
+%   here; one sentence for dominance (s03_reliability.diff_ci, one-sided permutation) and two for hypertension
+%   (whole-artery curvature, z per artery averaged, adjusted_or: logistic, age, sex, BSA, one-sided) added.
 \section{Reliability of the Geometric Features}
 \label{sec:method-validity}
 \label{sec:method-medis}
@@ -282,6 +285,7 @@ For the bifurcation angle, no characteristic with a well-established effect was 
 For the LAD/LCx asymmetry, dominance was used as the known group.
 In left-dominant hearts the PDA comes from the LCx instead of the RCA, so the LCx supplies a larger part of the heart and is therefore known to be larger on average (Section~\ref{sec:dominance}).
 If the asymmetry captures this larger LCx, $a$ should be higher on average in left-dominant than in right-dominant hearts, with codominant hearts in between.
+The difference in mean $a$ between left- and right-dominant hearts was tested by a one-sided permutation test.
 
 For curvature, hypertension was used as the known group.
 In arteries exposed to high pressure for a long time, the pressure is thought to make them buckle into small bends \cite{han2012twisted}.
@@ -290,4 +294,6 @@ Long-standing hypertension was defined as hypertension at both visits.
 At each visit, a systolic pressure of at least 140\,mmHg, a diastolic pressure of at least 90\,mmHg or antihypertensive treatment counted as hypertension.
 Normotensive participants had no treatment and a systolic and diastolic pressure below 130 and 85\,mmHg at both visits.
 These limits are the lower bounds of hypertension and of high-normal pressure in the 2018 ESC/ESH classification \cite{williams2018esh}.
+The curvature of each whole artery was converted to SD units over the participants in the comparison and averaged over the LAD, the LCx and the RCA.
+Its odds ratio per SD for long-standing hypertension was estimated by logistic regression adjusted for age, sex and body surface area, with a one-sided $p$-value.
 

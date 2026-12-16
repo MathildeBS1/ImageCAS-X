@@ -1,3 +1,32 @@
+% 2026-12-16 (user: "remove the proximal stretch only from the appendix and only mention it as a limitation in the
+%   discussion"): section app:secondary-proximal with tab:app-proximal and its row of tab:app-secondary removed (in git
+%   history; numbers in models_report (6).md l.542-547); "four analyses" -> "three analyses". The Discussion keeps the
+%   limitation (110 and 181 of 797 under 10 mm) without the refit. bifurcation_window.py still runs for those counts.
+% 2026-12-16 (user, plan scalable-weaving-kazoo: appendix tidy-up): results moved from prose into tables, no number
+%   changed. tab:app-segment-or keeps the odds ratios only (segments and events are tab:app-segment-events, Appendix A);
+%   new tab:app-proximal (the three fits of bifurcation_window part 2, models_report (6).md l.542-544, angle and |a|).
+%   The equal |a| 1.01 (0.84 to 1.21) of the proximal and the main features on the 653 rows was checked, not a bug: 530
+%   of them have both proximal segments >= 10 mm, so their features are identical (report l.506), and the 3-8 mm rows,
+%   where every participant changes, give different |a| (bifurcation_window.variant_fits swaps both features); new tab:app-pfr (models_report (6).md
+%   l.555-620: edf, Wald statistic with r, Wood p for versions A and B; the PFR p values are no longer \mock). The
+%   Mundlak split keeps its one result sentence (two numbers, no table). fig:app-pfr-beta [H] -> [!htbp], 0.8 width;
+%   \FloatBarrier after each section with a float; tab:app-secondary column widths narrowed so the change column is wider.
+% 2026-12-16 (user: "add it an make room in the appendix", after profile_pfr.py ran on the server): section
+%   app:secondary-pfr and its row of tab:app-secondary added; "three analyses" -> "four analyses". Post hoc, chosen
+%   after the main results were known (stated in the text). Code: CGPS_data/thesis_final/profile_pfr.py (exploratory
+%   script, not s06; root CLAUDE.md wants the text to match s01-s07: move into s06 models if it stays). Text matches
+%   the code: 20 cubic B-splines, second-order difference penalty, lambda by Laplace-approximate REML, version A
+%   (shifted curves, average curvature T in the base, beta(t) constrained to average zero) and B (raw curves, no T),
+%   Wald test with rank = rounded edf (Wood 2013), simultaneous band from 10,000 draws. Cross-validation computed but
+%   not reported. Numbers from the user (2026-12-16): edf A 2.8 pLAD, 2.4 mLAD; B 3.7, 3.4; "same shape, shifted".
+%   \mock: the Wald p values and the direction of the shift, from pfr.md / pfr_beta.pdf (not yet copied off the
+%   server). Figure: copy pfr_beta.pdf to content/results/figures/models/.
+%   goldsmith2011pfr READ (papers/), p. 434: "seeks a smooth weighting scheme that, when applied to a tract profile,
+%   predicts as accurately as possible the corresponding outcome"; "uses a large spline basis for beta(p) and
+%   explicitly induces smoothness via standard mixed-effects models and cross-validation"; logistic form eq. (5).
+%   CAREFUL: Goldsmith chose the smoothness by cross-validated AUC, not REML; the cite covers the model only.
+%   CITATION WANTED (no PDF in papers/): REML for the penalty (Wood 2011), P-splines (Eilers and Marx 1996), the Wald
+%   test of a smooth term (Wood 2013), the simulated simultaneous band (Ruppert, Wand and Carroll 2003).
 % 2026-12-16 (user, plan quirky-knitting-deer; models_report (4).md, run_all.sh 2026-12-16): app:secondary-segment
 %   \todonote replaced by two sentences and tab:app-segment-or (ORs l.136-144, segments and events l.22-30, the same
 %   as tab:app-segment-events). app:secondary-proximal: \mock filled with the main features on the same 653 rows,
@@ -63,17 +92,17 @@
 
 The three analyses below were fitted in the study cohort, and each changes one part of a main model and keeps the rest (Table~\ref{tab:app-secondary}).
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{The further analyses, each a change to a main model in the study cohort.}
   \label{tab:app-secondary}
-  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.2cm}}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.9cm}}
     \toprule
     Analysis & Model & Change from the main model & Reported \\
     \midrule
     Mundlak split & Curvature & Curvature split into the participant mean and each segment's deviation from it & Two odds ratios per SD \\
     Curvature per segment & Curvature & One curvature term per segment & Nine odds ratios per SD \\
-    Proximal stretch & Bifurcation & Angle and asymmetry from 5\,mm to the end of the proximal segment, at most 10\,mm & LR test ($q = 2$), two odds ratios per SD \\
+    Penalised functional regression & Curvature profile & $\beta(t)$ from a penalised spline instead of three components & Wald test, effective degrees of freedom, $\beta(t)$ \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -96,39 +125,71 @@ This gives curvature its own odds ratio in each of the nine segments, and the ni
 
 The odds ratios ranged from 0.59 in the distal LCx to 1.26 in the proximal RCA, and eight of the nine were below one (Table~\ref{tab:app-segment-or}).
 Only the interval of the mid LAD lay below one.
+The segment rows and the segments with plaque behind each odds ratio are given in Table~\ref{tab:app-segment-events}.
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
-  \caption{Odds ratio per within-segment SD of curvature in each of the nine segments, from the curvature model with one curvature term per segment, conditional on the participant random intercept. Events are the segments with plaque at follow-up.}
+  \caption{Odds ratio per within-segment SD of curvature in each of the nine segments, from the curvature model with one curvature term per segment, conditional on the participant random intercept.}
   \label{tab:app-segment-or}
   \footnotesize
-  \begin{tabular}{@{}lrrc@{}}
+  \begin{tabular}{@{}lc@{}}
     \toprule
-    Segment & Segments & Events & Odds ratio per SD (95\% CI) \\
+    Segment & Odds ratio per SD (95\% CI) \\
     \midrule
-    Proximal LAD & 833 & 202 & 0.99 (0.79 to 1.24) \\
-    Mid LAD & 875 & 160 & 0.76 (0.59 to 0.97) \\
-    Distal LAD & 869 & 63 & 0.70 (0.49 to 1.00) \\
-    Proximal LCx & 715 & 65 & 0.73 (0.51 to 1.04) \\
-    Mid LCx & 805 & 28 & 0.93 (0.59 to 1.48) \\
-    Distal LCx & 765 & 10 & 0.59 (0.22 to 1.59) \\
-    Proximal RCA & 923 & 76 & 1.26 (0.97 to 1.65) \\
-    Mid RCA & 935 & 101 & 0.74 (0.53 to 1.03) \\
-    Distal RCA & 918 & 32 & 0.91 (0.59 to 1.41) \\
+    Proximal LAD & 0.99 (0.79 to 1.24) \\
+    Mid LAD & 0.76 (0.59 to 0.97) \\
+    Distal LAD & 0.70 (0.49 to 1.00) \\
+    Proximal LCx & 0.73 (0.51 to 1.04) \\
+    Mid LCx & 0.93 (0.59 to 1.48) \\
+    Distal LCx & 0.59 (0.22 to 1.59) \\
+    Proximal RCA & 1.26 (0.97 to 1.65) \\
+    Mid RCA & 0.74 (0.53 to 1.03) \\
+    Distal RCA & 0.91 (0.59 to 1.41) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\FloatBarrier
+
+\section{Penalised Functional Regression of the Curvature Profile}
+\label{app:secondary-pfr}
+
+To check whether the three components restricted the shape of $\beta(t)$ (Eq.~\eqref{eq:method-fpca-beta}), the coefficient function was also estimated by penalised functional regression, and this analysis was chosen after the main results were known.
+This method estimates $\beta(t)$ directly against the outcome from a large set of spline functions and keeps it smooth by a penalty \cite{goldsmith2011pfr}.
+Here, $\beta(t)$ was built from 20 cubic B-splines over the segment, with a penalty on the second differences of their coefficients.
+The weight of the penalty was chosen by restricted maximum likelihood, and the resulting effective degrees of freedom give the number of free parameters $\beta(t)$ in effect used.
+
+The model was fitted on the participants of the curvature profile model, with the curves shifted by their own mean and the average curvature in the base model (Section~\ref{sec:method-fpca}).
+As the shifted curves average zero, $\beta(t)$ was constrained to average zero over the segment, as in the curvature profile model.
+Whether $\beta(t)$ differed from zero was assessed by a Wald test with the effective degrees of freedom rounded to a whole number.
+The 95\% band for the whole segment at once was obtained from 10,000 draws from the approximate distribution of the spline coefficients.
+To let $\beta(t)$ also carry how much the segment bends, the model was refitted on the unshifted curves without the average curvature in the base model.
+
+In the proximal LAD, $\beta(t)$ used 2.8 effective degrees of freedom ($p = 0.033$), and in the mid LAD it used 2.4 ($p = 0.014$) (Table~\ref{tab:app-pfr}, Figure~\ref{fig:app-pfr-beta}).
+In both segments, $\beta(t)$ had the same shape as in the curvature profile model.
+On the unshifted curves, $\beta(t)$ used about one effective degree of freedom more, and its shape was the same, moved down by a constant.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Penalised functional regression of the curvature profile, on the curves shifted by their own mean with the average curvature in the base model and on the unshifted curves without it. Events are participants who developed plaque in the segment. The Wald statistic has $r$ degrees of freedom, the effective degrees of freedom (edf) rounded to a whole number.}
+  \label{tab:app-pfr}
+  \footnotesize
+  \begin{tabular}{@{}llrrccc@{}}
+    \toprule
+    Segment & Curves & Participants & Events & edf & Wald statistic ($r$) & $p$ \\
+    \midrule
+    Proximal LAD & Shifted & 599 & 159 & 2.75 & 8.74 (3) & 0.033 \\
+     & Unshifted & 599 & 159 & 3.75 & 9.23 (4) & 0.056 \\
+    \addlinespace
+    Mid LAD & Shifted & 782 & 150 & 2.40 & 8.51 (2) & 0.014 \\
+     & Unshifted & 782 & 150 & 3.39 & 10.57 (3) & 0.014 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\section{Bifurcation Features within the Proximal Segment}
-\label{app:secondary-proximal}
-
-The stretch of 5 to 10\,mm reaches into the mid segment when the proximal LAD or LCx is shorter than 10\,mm (Section~\ref{sec:results-missing}), and this analysis was chosen after the main results were known.
-The stretch of each artery started at 5\,mm as in the main analysis and ended at the end of its proximal segment, at most 10\,mm, and the angle and the asymmetry were computed from the points and cuts in this stretch (Sections~\ref{sec:method-angle} and~\ref{sec:method-ratio}).
-Each artery needed at least three points, 0.5\,mm apart, which requires a proximal segment of at least 6\,mm, and the requirement that both arteries reach 10\,mm was dropped.
-The bifurcation model was otherwise unchanged and was fitted on the participants with both features.
-
-Both features could be computed in 661 participants, of whom 184 developed plaque in the proximal LAD or LCx.
-Adding the angle and the asymmetry gave a likelihood ratio statistic of 6.26 with $q = 2$ ($p = 0.044$).
-The odds ratio per SD was 1.26 (95\% CI 1.05 to 1.51) for the angle and 1.01 (0.85 to 1.22) for $|a|$.
-In the 653 participants of the main bifurcation model with both features, the odds ratio per SD of the angle was 1.25 (95\% CI 1.04 to 1.50) with the features of this analysis and 1.20 (1.00 to 1.44) with the features of the main analysis.
-In these participants, adding both features gave a likelihood ratio statistic of 5.97 ($p = 0.051$) with the features of this analysis and 3.90 ($p = 0.14$) with those of the main analysis.
+\begin{figure}[!htbp]
+  \centering
+  \resultfigure[0.8\textwidth]{content/results/figures/models/pfr_beta.png}{content/results/figures/mock/pfr_beta.pdf}
+  \caption{Coefficient function $\beta(t)$ from penalised functional regression, with its 95\% band for the whole segment at once (solid), and from FPCA with three components on the same curves (dashed), in the proximal LAD (left) and the mid LAD (right), from the proximal ($t = 0$) to the distal end ($t = 1$), on the curves shifted by their own mean.}
+  \label{fig:app-pfr-beta}
+\end{figure}
+\FloatBarrier

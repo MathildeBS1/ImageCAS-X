@@ -1,3 +1,19 @@
+% 2026-12-16 (user, plan fluffy-foraging-volcano): stability pointer app:fpca-model -> sec:method-fpca (appendix retired;
+%   the stability rule is now in Methods 05).
+% 2026-12-16 (user: "fit 7.2 before 7.1 so there are no gaps ... also remove any in the text in the synced version"):
+%   the extremes panels (a) and (b) side by side again at 0.49 textwidth (stacked, the [H] figure no longer fitted below
+%   the opening of sec:results-fpca-components and left half a page empty). The three figures [H] -> [!htbp]: with
+%   three tall figures and half a page of text, [H] left half-empty pages; they keep their order (LaTeX never
+%   reorders figures). The \FloatBarrier at the end of 7.3 removed too, so the text of 7.4 fills the pages around them
+%   instead of the figures standing on float pages of their own.
+% 2026-12-16 (user: "make the results plots fit nicely again so there are no empty gaps", then "keep the figures in
+%   order with none floating"): the three figures of sec:results-fpca-components stay [H]. To fill the pages, the extremes
+%   panels (a) and (b) are stacked at 0.47 textwidth, the components figure is 0.88 textwidth (so the beta(t) paragraph
+%   runs on to the next page above fig:results-beta), and the extremes caption is one sentence shorter (the left/right
+%   sentence merged into the first).
+% 2026-12-16 (user, plan graceful-mapping-avalanche): all numbers from models_report (5).md: mid LAD profile LR 8.51 -> 8.38
+%   (p 0.037 -> 0.039), Wald p 0.37, 0.0094, 0.24 -> 0.36, 0.010, 0.25; mid LAD C difference 0.0041 -> 0.0038.
+% 2026-12-16 (user, plan quirky-knitting-deer; models_report (5).md, run_all.sh 2026-12-16 after commit 13949c6 (data_counts; s03 medis on every Medis tree)): curvature LR 5.59 -> 5.60 (report l.73; p = 0.018 unchanged).
 % 2026-12-16 (user, plan quirky-knitting-deer; models_report (4).md): the SD behind the angle OR is that of the 797
 %   model rows, 28.1 degrees (bifurcation_window table, l.485), not the 28.9 over the 849 with an angle in
 %   tab:results-features; the pointer to that table dropped. Every other number unchanged.
@@ -139,7 +155,7 @@ The odds ratios of the risk factors in the base and the extended model are given
 \label{sec:results-curvature}
 The curvature model held 7,638 segments of 954 participants.
 Plaque developed in 737 of these segments, in 347 participants (Figure~\ref{fig:results-association}).
-Adding curvature to the base model gave a likelihood ratio statistic of 5.59 with $q = 1$ ($p = 0.018$).
+Adding curvature to the base model gave a likelihood ratio statistic of 5.60 with $q = 1$ ($p = 0.018$).
 The odds ratio per within-segment SD of curvature was 0.87 (95\% CI 0.78 to 0.98), conditional on the participant random intercept.
 The SD of the random intercept was 1.69 (95\% CI 1.50 to 1.91) in the extended model.
 The SD of curvature in each segment is given in Table~\ref{tab:results-features}, and the segments with plaque and the odds ratios of the risk factors in Tables~\ref{tab:app-segment-events} and~\ref{tab:app-coef-curv}.
@@ -159,8 +175,8 @@ Adding the three scores to the base model gave a likelihood ratio statistic of 1
 The odds ratios per SD of the first, second and third score were 1.12 (95\% CI 0.92 to 1.37, Wald $p = 0.26$), 0.81 (0.67 to 1.00, $p = 0.046$) and 0.79 (0.65 to 0.97, $p = 0.023$; Figure~\ref{fig:results-fpca-components}).
 
 The model of the mid LAD held 782 participants, of whom 150 developed plaque in the segment.
-Its likelihood ratio statistic was 8.51 with $q = 3$ ($p = 0.037$).
-The odds ratios per SD of the three scores were 0.91 (95\% CI 0.74 to 1.12, Wald $p = 0.37$), 0.76 (0.62 to 0.94, $p = 0.0094$) and 0.89 (0.73 to 1.08, $p = 0.24$).
+Its likelihood ratio statistic was 8.38 with $q = 3$ ($p = 0.039$).
+The odds ratios per SD of the three scores were 0.91 (95\% CI 0.74 to 1.12, Wald $p = 0.36$), 0.76 (0.62 to 0.94, $p = 0.010$) and 0.89 (0.73 to 1.08, $p = 0.25$).
 
 
 \subsection{Added Predictive Value}
@@ -188,13 +204,13 @@ The odds ratios per SD of the three scores were 0.91 (95\% CI 0.74 to 1.12, Wald
     \addlinespace
     Profile, & Base & 0.726 & 0.883 & $-0.002$ & 0.1408 \\
     mid LAD & Extended & 0.730 & 0.855 & $-0.001$ & 0.1407 \\
-     & Difference & 0.0041 & & & $-0.0001$ \\
+     & Difference & 0.0038 & & & $-0.0001$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 In the curvature model, the C-statistic within segments was 0.710 in both, a difference of 0.0003.
-In the curvature profile models, the difference was 0.0061 in the proximal LAD and 0.0041 in the mid LAD.
+In the curvature profile models, the difference was 0.0061 in the proximal LAD and 0.0038 in the mid LAD.
 The Brier score changed by between $-0.0020$ and 0.0007 across the four models.
 The calibration slopes of the extended models lay between 0.776 and 0.968, and their calibration intercepts between $-0.010$ and 0.000.
 
@@ -203,14 +219,14 @@ The calibration slopes of the extended models lay between 0.776 and 0.968, and t
 
 In the proximal LAD, the three components explained 35.0\%, 21.1\% and 12.1\% of the variation of the shifted curves, 68.2\% together.
 In the mid LAD, they explained 28.8\%, 16.5\% and 11.4\%, 56.7\% together.
-Over the 200 bootstrap samples, the median absolute cosine of the six components lay between 0.96 and 1.00, so all six were stable (Appendix~\ref{app:fpca-model}).
+Over the 200 bootstrap samples, the median absolute cosine of the six components lay between 0.96 and 1.00, so all six were stable (Section~\ref{sec:method-fpca}).
 
 Figure~\ref{fig:results-fpca-extremes} shows the first component of the proximal and the mid LAD in the two participants whose scores were closest to $+2$ SD and $-2$ SD.
 In both segments, the shape of the first component separated an artery that bent sharply at the start of the segment from one that bent sharply at its end.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
-  \begin{subfigure}[t]{0.45\textwidth}
+  \begin{subfigure}[t]{0.49\textwidth}
     \centering
     \IfFileExists{content/results/figures/fpca/profile_extremes_LAD_proximal_pc1.pdf}{%
       \includegraphics[width=\linewidth, trim=13 6 45 50, clip]{content/results/figures/fpca/profile_extremes_LAD_proximal_pc1.pdf}}{%
@@ -218,7 +234,7 @@ In both segments, the shape of the first component separated an artery that bent
     \caption{Proximal LAD}
     \label{fig:results-fpca-extremes-plad}
   \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.45\textwidth}
+  \begin{subfigure}[t]{0.49\textwidth}
     \centering
     \IfFileExists{content/results/figures/fpca/profile_extremes_LAD_mid_pc1.pdf}{%
       \includegraphics[width=\linewidth, trim=13 6 45 50, clip]{content/results/figures/fpca/profile_extremes_LAD_mid_pc1.pdf}}{%
@@ -226,7 +242,7 @@ In both segments, the shape of the first component separated an artery that bent
     \caption{Mid LAD}
     \label{fig:results-fpca-extremes-mlad}
   \end{subfigure}
-  \caption{First component of the curvature profile in two participants of the study cohort, for the proximal LAD (a) and the mid LAD (b). On the left is the participant whose score was closest to $+2$ SD, and on the right the one closest to $-2$ SD, each on the CoronaryExplorer lumen with the proximal, mid and distal LAD in yellow, pink and purple. Under each view are the participant's curve minus its own mean (solid) and the modes $\mu(t) \pm 2\sqrt{\lambda_1}\,\phi_1(t)$ of the same sign as the score (dashed, dark) and of the opposite sign (dashed, light).}
+  \caption{First component of the curvature profile of the proximal LAD (a) and the mid LAD (b) in the participants whose scores were closest to $+2$ SD (left) and $-2$ SD (right), on the CoronaryExplorer lumen with the proximal, mid and distal LAD in yellow, pink and purple. Under each view are the participant's curve minus its own mean (solid) and the modes $\mu(t) \pm 2\sqrt{\lambda_1}\,\phi_1(t)$ of the same sign as the score (dashed, dark) and of the opposite sign (dashed, light).}
   \label{fig:results-fpca-extremes}
 \end{figure}
 
@@ -236,9 +252,9 @@ A positive score on the first component meant more bending in the proximal half 
 A positive score on the second meant more bending at both ends of the segment and less in the middle.
 A positive score on the third meant less bending about a third of the way along the segment and more about two thirds of the way along.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
-  \resultfigure[0.58\textwidth]{content/results/figures/models/profile_components.pdf}{content/results/figures/mock/profile_components.pdf}
+  \resultfigure[0.88\textwidth]{content/results/figures/models/profile_components.pdf}{content/results/figures/mock/profile_components.pdf}
   \caption{Components of the curvature profile of the proximal LAD (top) and the mid LAD (bottom). On the left are the eigenfunctions $\phi_k(t)$, from the proximal ($t = 0$) to the distal end ($t = 1$). On the right are the odds ratios per SD of the scores with 95\% CI, each with the share of variation its component explains and its Wald $p$-value, and above them the likelihood ratio test of the three scores together.}
   \label{fig:results-fpca-components}
 \end{figure}
@@ -247,11 +263,10 @@ The coefficient function $\beta(t)$ shows where along the segment bending more t
 In the proximal LAD, its band lay above zero for $t$ between 0.27 and 0.47 and below zero for $t$ between 0.78 and 0.82.
 In the mid LAD, the band contained zero along the whole segment.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \resultfigure[0.85\textwidth]{content/results/figures/models/profile_beta.pdf}{content/results/figures/mock/profile_beta.pdf}
   \caption{Coefficient function $\beta(t)$ of the curvature profile model of the proximal LAD (left) and the mid LAD (right), with its 95\% band for the whole segment at once, from the proximal ($t = 0$) to the distal end ($t = 1$).}
   \label{fig:results-beta}
 \end{figure}
 
-\FloatBarrier

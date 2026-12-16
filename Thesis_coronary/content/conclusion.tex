@@ -1,2 +1,49 @@
 \chapter{Conclusion}
 \label{ch:conclusion}
+% - 2026-12-16 (user: "more concise and keep the audience engaged"): 7 -> 5 paragraphs, 27 -> 16 sentences.
+%   Findings and main finding merged (direction depends on how and when measured), "Overall" folded into the
+%   caveat sentence. User's own point kept (summary choice decided the direction in earlier work, sec:lit-measure;
+%   "litterature" typo fixed). CUT: separate Medis/known-groups sentences (one sentence left), the future-work sentence
+%   on shape beyond curvature (stays in sec:disc-profile). No new number or cite.
+% - 2026-12-16 (user, plan twinkling-kindling-spring: "more academic, align with the introduction, Aida for
+%   inspiration"): rewritten in the order of Aida's Conclusion (discussion-style §6) and the Introduction (aim,
+%   representation and FPCA, three models, measure and design decide the direction). No new number or cite.
+%   962 and 391: sec:disc-outcome; 0.87: Discussion opening and results/03_models.tex; 1.00 cross-sectional:
+%   sec:disc-curvature and results/04_plaque_cohort.tex; Bonferroni: Discussion opening; pLAD beta(t) middle
+%   (0.27-0.47): sec:disc-profile; Medis and known groups: sec:disc-measurement (curvature ICC 0.95 closest);
+%   future work: sec:disc-outcome (another cohort), sec:disc-profile (plaque position, CFD, shape beyond curvature).
+%   Severity left out as not essential.
+% - 2026-12-16 (user): summary only, no new information. Answer from the Discussion opening (p-values there, not
+%   repeated); lesson from the Discussion opening ("How the curvature was represented changed what was found") and
+%   sec:disc-curvature (OR 0.87 longitudinal, 1.00 cross-sectional, results/04_plaque_cohort.tex); pLAD beta(t) clear of
+%   zero 0.27-0.47 (results/03_models.tex); CFD as the next step is stated in sec:disc-profile.
+% - 2026-12-16 (user: "make the last sentence even stronger"): "a decade before the plaque appears" moved forward;
+%   "decides" echoes the Introduction ("the measure decides whether and in which direction a relation is found");
+%   "may" kept (four unadjusted tests, only the pLAD profile passes Bonferroni).
+%   Same day (user: "both"): "before it is visible on CCTA" (plaque below detection possible at baseline, root
+%   CLAUDE.md outcome wording); "how and when" as the paragraph above (0.87 longitudinal, 1.00 same scan). Prediction
+%   sentence softened as the Discussion opening: pLAD Delta C 0.0061, results/03_models.tex l. 198.
+% - 2026-12-16 (user, review fixes 1-6): "baseline scans showed no plaque" (sec:disc-outcome); "segments with greater
+%   curvature" and both pLAD stretches (Discussion opening, sec:disc-profile); "association" for "direction" (same-scan
+%   OR 1.00 is null); caveat sentence split, "Bonferroni"; "suggested" (sec:disc-measurement).
+
+This thesis asked whether the shape of the coronary arteries on a plaque-free scan is associated with who develops plaque, beyond the established risk factors.
+Of 962 randomly sampled participants of the Herlev--{\O}sterbro cohort whose baseline scans showed no plaque, 391 had developed plaque at the follow-up scan about 10 years later.
+
+From each baseline scan, CoronaryExplorer extracted the centerlines and lumen surfaces of the RCA, LAD and LCx, from which three features were derived: the bifurcation angle, the LAD/LCx asymmetry and the average curvature of each segment.
+No summary of curvature is established, and in earlier studies the choice of summary decided the direction of its association with plaque.
+The curvature along the proximal and mid LAD was therefore also described as a whole function by FPCA.
+Without a ground truth for these scans, the agreement with Medis and the differences between known groups suggested that the features follow the geometry of the arteries.
+
+The bifurcation angle and the LAD/LCx asymmetry were not associated with plaque.
+Curvature was, but its association depended on how and when it was measured.
+Segments with greater curvature had lower odds of developing plaque (odds ratio 0.87 per SD), whereas with the geometry and the plaque taken from the same scan the association disappeared (odds ratio 1.00).
+Described as a shape, the proximal LAD told a different story, as bending in the middle of the segment went with higher odds, in the direction expected from low wall shear stress at the inner wall of a bend, and bending shortly before the first diagonal went with lower odds.
+The features raised the cross-validated C-statistic by at most 0.006 and did not meaningfully improve the prediction of who developed plaque beyond the risk factors.
+
+These are associations adjusted for the risk factors, not evidence that the geometry causes plaque.
+Only the test of the proximal LAD profile would have passed a Bonferroni correction for the four tests.
+Another general population cohort with serial CCTA is needed to confirm them.
+Recording where along each segment plaque develops, and simulating the blood flow through these arteries, would show whether the bends linked to plaque lie where the wall shear stress is low.
+
+In conclusion, the shape of a coronary artery may carry information about plaque a decade before it is visible on CCTA, and how and when that shape is measured decides what it reveals.

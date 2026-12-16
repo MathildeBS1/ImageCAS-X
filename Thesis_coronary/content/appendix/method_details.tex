@@ -1,3 +1,21 @@
+% 2026-12-16 (user: "write section A of the appendix more concise and ... easy to understand on the first read"; plan
+%   sparkling-purring-harbor): prose of app:angle-origin to app:model-fitting shortened and reordered (reason first,
+%   one fact per sentence, each check next to its result in app:model-fitting); the segment rules checked against
+%   helpers.landmark_cuts. Facts, numbers, labels, tables, figure and citation unchanged; app:coefficients unchanged.
+% 2026-12-16 (user, plan scalable-weaving-kazoo: appendix tidy-up): layout only, no number changed. Floats [!htbp] and a
+%   \FloatBarrier at the end of each section with floats; tab:app-coef-bif and tab:app-coef-curv merged into one table
+%   (both labels on it, Results 03 cites both); fig:app-segments redrawn on the real tree of ImageCAS-X scan 195
+%   (segment_landmarks_figure.py, boundaries by helpers.landmark_cuts; in this scan OM1 is the only obtuse marginal, so
+%   the LCx mid-distal boundary lies half way from OM1 to the end, the (pm + L)/2 default of landmark_cuts). The three
+%   tables of app:coefficients are [H], so they follow the text instead of filling two half-empty float pages, and
+%   tab:app-segment-events is a 3 x 3 grid (artery by segment, plaque in brackets) instead of nine rows; same counts; it comes first, as
+%   the text cites it first. \raggedbottom from app:coefficients to the end of the chapter (then \flushbottom), so the
+%   space left by the tables falls at the page bottom instead of between them. tab:app-segments columns 0.27 ->
+%   0.26 linewidth and tab:app-association in a \resizebox, both had run past the margin.
+% 2026-12-16 (coherence check): extended curvature log-likelihood -1,839.42 -> -1,839.41 (models_report (6).md l. 68;
+%   gives LR 5.60); CV strata name the curvature profile models (s06.profile_cv, stratified on the segment outcome).
+% 2026-12-16 (user, plan quirky-knitting-deer; models_report (5).md, run_all.sh 2026-12-16 after commit 13949c6 (data_counts; s03 medis on every Medis tree)): curvature LR 5.60; extended curvature age 1.86 (1.51 to 2.31) and log
+%   follow-up 11.16 (4.05 to 30.74) (report l.54-73); quadrature |Δs| 2.8e-05 (l.72); mid LAD profile LR 8.38, p 0.039 (l.310).
 % 2026-12-12 (user: "rewrite A.1 to be more concise"): app:angle-origin cut from four paragraphs and two tables to two
 %   paragraphs and one table; tab:app-angle-tilt cut (its 2 and 10 mm values kept in the text, 63.0 at 5 mm dropped);
 %   the definition of O (stated in Methods 02a) cut. Facts and numbers otherwise unchanged.
@@ -52,6 +70,7 @@
 % Appendix: Details of the Methods (app:method-details). Written 2026-12-01 (user: the specifications a reader of
 %   Methods does not need go to an appendix, with as few changes in Methods as possible). Methods points here from
 %   02a (app:angle-origin), 02b (app:cross-sections), 03 (app:medis-pairs) and 04 (app:model-fitting).
+% 2026-12-14 (user): the spline linearity check removed from app:model-fitting (s06 model_checks still computes it).
 % Code behind each section:
 %   cross-sections  CGPS_data/thesis_final/helpers.section and daughter_asymmetry: plane normal from the
 %                   points TANGENT = 1 mm before and after; only the mesh within CUT_RADIUS = 10 mm; the smallest
@@ -73,16 +92,19 @@
 \section{Placement of the Bifurcation Point}
 \label{app:angle-origin}
 
-The bifurcation point $O$ can only be placed approximately, since the centerline runs through the middle of the widened confluence of the two lumens, so an error of a millimetre or more is plausible.
-Such an error tilts a line drawn from $O$ to a point on an artery, and the tilt shrinks as the point lies further from $O$.
-For two straight arteries 75 degrees apart with $O$ placed 1\,mm upstream of the true split, the angle between such lines reads 50.4 degrees to points 2\,mm along the arteries and 68.5 degrees to points 10\,mm along.
+The bifurcation point $O$ can only be placed approximately, because the centerline runs through the middle of the wide region where the two lumens merge.
+An error of a millimetre or more is therefore plausible.
+Such an error tilts a line drawn from $O$ to a point on an artery, most for points close to $O$.
+For two straight arteries 75 degrees apart, with $O$ placed 1\,mm upstream of the true split, lines to points 2\,mm along the arteries give 50.4 degrees and lines to points 10\,mm along give 68.5 degrees.
 
-The line fitted through the points 5 to 10\,mm from $O$ (Section~\ref{sec:method-angle}) does not pass through $O$, so moving $O$ only shifts the fitted stretch along the artery.
-On the same two arteries, the fitted angle stays at 75 degrees with $O$ up to 3\,mm upstream, while the angle between lines from $O$, averaged over the same depths, falls to 43.7 degrees (Table~\ref{tab:app-angle-offset}).
-In return, a bend within the stretch enters the angle, so two arteries that leave 60 degrees apart and curve away from each other on circles of 30\,mm radius give a fitted angle of 88.6 degrees and an averaged angle from $O$ of 74.3 degrees.
-The interval follows Medrano-Gracia et al., who chose it because the angle varies little with depth there \cite{medranogracia2016atlas}.
+The line fitted through the points 5 to 10\,mm from $O$ (Section~\ref{sec:method-angle}) does not pass through $O$.
+Moving $O$ therefore only shifts the fitted stretch along the artery.
+On the same two arteries, the fitted angle stays at 75 degrees with $O$ up to 3\,mm upstream, while lines from $O$, averaged over the same depths, fall to 43.7 degrees (Table~\ref{tab:app-angle-offset}).
+In return, a bend within the stretch enters the fitted angle.
+Two arteries that leave 60 degrees apart and curve away from each other with a radius of 30\,mm give a fitted angle of 88.6 degrees and an angle from $O$ of 74.3 degrees.
+Medrano-Gracia et al. chose the interval because the angle varies little with depth there \cite{medranogracia2016atlas}.
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{Bifurcation angle of two straight arteries 75 degrees apart when the bifurcation point $O$ is placed upstream of the true split, measured with the fitted lines of Section~\ref{sec:method-angle} and with lines from $O$ averaged over depths 5 to 10\,mm.}
   \label{tab:app-angle-offset}
@@ -94,37 +116,37 @@ The interval follows Medrano-Gracia et al., who chose it because the angle varie
     \hline
   \end{tabular}
 \end{table}
+\FloatBarrier
 
 \section{Cross-Sections of the Lumen}
 \label{app:cross-sections}
-The diameters of the LAD/LCx asymmetry (Section~\ref{sec:method-ratio}) were measured where a plane cut the lumen surface at each of the eleven points of an artery.
-The plane was perpendicular to the centerline between the points 1\,mm before and 1\,mm after the cut point, and only the surface within 10\,mm of the point was cut.
-Of the closed contours that enclosed the centerline point, the smallest was used.
-Close to $O$, the two lumens have not yet separated, so a plane through one artery can cut a single contour around both.
-A cut therefore gave no diameter when its contour also enclosed the point where the centerline of the other artery crossed the plane, or when the artery ended before the cut.
+The diameters of the LAD/LCx asymmetry (Section~\ref{sec:method-ratio}) were measured on cross-sections of the lumen surface at the eleven points of each artery.
+Each cross-section was a plane perpendicular to the centerline, with its direction taken from the points 1\,mm before and after the cut point, and only the surface within 10\,mm of the point was cut.
+The smallest closed contour around the centerline point gave the diameter.
+Close to $O$, a plane through one artery can cut a single contour around both lumens, since they have not yet separated.
+A cut therefore gave no diameter when its contour also enclosed the other artery's centerline, or when the artery ended before the cut.
 
 \section{Division into Segments}
 \label{sec:app-split}
 The curvature model uses the average curvature of each segment (Section~\ref{sec:method-split}).
 CoronaryExplorer labels the LAD, the LCx and the RCA and the side branches D1, D2, OM1, OM2 and the PDA, but not the proximal, mid and distal segments.
 The segment boundaries were therefore placed at the origins of these side branches (Table~\ref{tab:app-segments}, Figure~\ref{fig:app-segments}).
-In the LAD, the proximal segment ran from the bifurcation point $O$ to the origin of D1, the mid segment to the origin of D2 and the distal segment to the end.
-The LCx was divided in the same way at the origins of OM1 and OM2.
-In the RCA, the acute margin was placed at 0.67 of the distance from the ostium to the PDA origin, and the proximal segment ended half way to it.
-The PDA origin was taken as the first landmark branch beyond 0.3 of the RCA length.
+The LAD was divided at the origins of D1 and D2, and the LCx at the origins of OM1 and OM2.
+In the RCA, the distal segment ended at the PDA origin, taken as the first landmark branch beyond 0.3 of the RCA length.
+The acute margin lay at 0.67 of the distance from the ostium to the PDA origin, and the proximal segment ended half way to it.
 
-When an artery had no labelled side branch of its own kind, a side branch of at least 15\,mm took its place.
-Without such a branch, the boundaries were set by fixed fractions of the artery length.
-The LAD proximal--mid boundary was then placed at 0.25 of the artery length, and the LCx boundaries at one third of the length and half way from there to the distal end.
-Only a labelled D2 set the LAD mid--distal boundary, which otherwise lay at 0.29 of the distance from the proximal--mid boundary to the distal end.
+When the LAD had no labelled diagonal, or the LCx no labelled obtuse marginal, a side branch of at least 15\,mm took its place.
+Without such a branch, the proximal--mid boundary lay at 0.25 of the length of the LAD and at one third of the length of the LCx.
+Without a second landmark, the LCx mid--distal boundary lay half way from the first to the distal end.
+The LAD mid--distal boundary was set only by a labelled D2, and otherwise lay at 0.29 of the distance from the proximal--mid boundary to the distal end.
 Without a PDA origin, the RCA ended at its distal end.
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{Landmarks of the proximal, mid and distal segments of the three arteries. Distances run along the centerline. The fractions 0.29 and 0.67 are the median positions of the mid--distal boundaries in the segment-labelled Medis centerlines. D1 and D2, first and second diagonal branch; OM1 and OM2, first and second obtuse marginal branch; PDA, posterior descending artery.}
   \label{tab:app-segments}
   \small
-  \begin{tabular}{lp{0.27\linewidth}p{0.27\linewidth}p{0.27\linewidth}}
+  \begin{tabular}{lp{0.26\linewidth}p{0.26\linewidth}p{0.26\linewidth}}
     \hline
     Artery & Proximal & Mid & Distal \\
     \hline
@@ -135,80 +157,96 @@ Without a PDA origin, the RCA ended at its distal end.
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{content/appendix/figures/segment_landmarks_figure.pdf}
-  \caption{Division of the LAD (left), the LCx (middle) and the RCA (right) into proximal, mid and distal segments at their landmarks, on made-up arteries with the boundaries placed by the thesis code. A short line across an artery marks each boundary, and side branches are grey.}
+  \caption{Division of the LAD (left), the LCx (middle) and the RCA (right) into proximal, mid and distal segments at their landmarks, in one scan of the ImageCAS-X data set with the boundaries placed by the thesis code \cite{bransby2026imagecasx}. A short line across an artery marks each boundary, and the other branches are grey. This LCx has no OM2, so its mid--distal boundary lies half way from the OM1 origin to the distal end.}
   \label{fig:app-segments}
 \end{figure}
+\FloatBarrier
 
 \section{Pairs in the Comparison with Medis}
 \label{app:medis-pairs}
-In the comparison of Section~\ref{sec:method-medis-agreement}, each feature was computed by the same functions on the CoronaryExplorer centerlines and lumen surface and on the Medis centerlines and lumen contours, and no step on the CoronaryExplorer side used Medis.
-The angle and the asymmetry were compared as computed for the models, while curvature was compared only where the Medis artery was complete.
-A Medis artery counted as complete when the first segment label along its path was its proximal segment, the last was its distal segment, and all three of its segments occurred.
+In the comparison of Section~\ref{sec:method-medis-agreement}, each feature was computed by the same functions on both trees, and no step on the CoronaryExplorer side used Medis.
+The angle and the asymmetry were compared as computed for the models.
+Curvature was compared only where the Medis artery was complete.
+A Medis artery was complete when its first segment label was proximal, its last was distal and all three segments occurred.
 It also had to be at least as long as the shortest CoronaryExplorer artery of the same kind with a curvature value.
 
-To check that the two centerlines followed the same vessel, the stretch both cover was found by projecting the ends of each centerline onto the other, and it had to be at least 10\,mm long.
-Along this stretch, the 90th percentile of the distances from each centerline to the other was computed, and the larger of the two had to be at most 2\,mm.
-For the angle and the asymmetry, the LAD and the LCx both had to pass this check, and the first 10\,mm of each from its own $O$ also had to lie within 2\,mm of the left main and the same artery of the other tree.
-The pairs that failed the check were reported in a separate row for each feature, and the distance between the two bifurcation points $O$ was reported for every pair.
+A pair entered the main comparison only when the two centerlines followed the same vessel.
+The stretch both cover was found by projecting the ends of each centerline onto the other, and it had to be at least 10\,mm long.
+Along this stretch, the 90th percentile of the distances from each centerline to the other had to be at most 2\,mm in both directions.
+For the angle and the asymmetry, the LAD and the LCx both had to pass, and the first 10\,mm of each from its own $O$ had to lie within 2\,mm of the left main and the same artery of the other tree.
+The pairs that failed were reported in a separate row for each feature.
+The distance between the two bifurcation points was reported for every pair.
 
-Curvature was averaged over the stretch both centerlines cover, less 5\,mm at each end so that both curvature profiles had values over the whole stretch, and only when at least 10\,mm remained.
-These averages therefore come from a stretch set by both trees, while the models use the average over each segment of CoronaryExplorer alone.
+To have both curvature profiles defined over the whole stretch, curvature was averaged over the stretch both centerlines cover less 5\,mm at each end, and only when at least 10\,mm remained.
+These averages come from a stretch set by both trees, whereas the models average each CoronaryExplorer segment on its own.
 
 \section{Fitting and Checking the Models}
 \label{app:model-fitting}
-The likelihood of the curvature model was computed with 30 quadrature nodes (Section~\ref{sec:method-curvature-model}), and the extended model was refitted with 60 nodes to check that the estimates did not depend on this number.
+The likelihood of the curvature model was computed with 30 quadrature nodes (Section~\ref{sec:method-curvature-model}).
+Refitted with 60 nodes, the extended model changed its coefficients by at most $1.8 \times 10^{-4}$, the SD of the random intercept by $2.8 \times 10^{-5}$ and the log-likelihood by $4.5 \times 10^{-4}$.
+The variance inflation factors of the covariates in the extended models lay between 1.03 and 1.77 (Table~\ref{tab:app-model-checks}).
+
 A model was only fitted when at least five participants, or segments in the curvature model, had the outcome and at least five did not.
-In the cross-validation, the folds were stratified on the outcome of the bifurcation model and on plaque in any of the nine segments for the curvature model, so that every fold held a similar share of participants who developed plaque.
+To give every cross-validation fold a similar share of participants who developed plaque, the folds were stratified on the outcome of the bifurcation model and of each curvature profile model, and on plaque in any of the nine segments for the curvature model.
 
-The linear form of each continuous covariate was checked in the extended models.
-For age, systolic blood pressure, total and HDL cholesterol, the log follow-up time and the geometric features, the nonlinear term of a restricted cubic spline with knots at the 10th, 50th and 90th percentiles was added in turn and tested by a likelihood ratio test with $q = 1$.
-Collinearity was assessed by the variance inflation factor of each covariate.
-Both checks were reported, and the covariates were kept linear.
-
-Between 30 and 60 nodes, the coefficients of the extended curvature model differed by at most $1.8 \times 10^{-4}$, the SD of the random intercept by $2.7 \times 10^{-5}$ and the log-likelihood by $4.5 \times 10^{-4}$.
-The likelihood ratio statistics of the spline terms lay between 0.01 and 5.16, and the variance inflation factors between 1.03 and 1.77 (Table~\ref{tab:app-model-checks}).
-
-\begin{table}[!htb]
+\begin{table}[!htbp]
   \centering
-  \caption{Checks of the extended bifurcation and curvature models. For each continuous covariate, the likelihood ratio test ($q = 1$) of the nonlinear term of a restricted cubic spline; for every covariate, the variance inflation factor (VIF).}
+  \caption{Variance inflation factors of the covariates of the extended bifurcation and curvature models.}
   \label{tab:app-model-checks}
   \footnotesize
-  \begin{tabular}{@{}lcccccc@{}}
+  \begin{tabular}{@{}lcc@{}}
     \toprule
-    & \multicolumn{3}{c}{Bifurcation model} & \multicolumn{3}{c}{Curvature model} \\
-    \cmidrule(lr){2-4} \cmidrule(l){5-7}
-    Covariate & Spline LR & $p$ & VIF & Spline LR & $p$ & VIF \\
+    Covariate & Bifurcation model & Curvature model \\
     \midrule
-    Age & 1.04 & 0.31 & 1.77 & 0.01 & 0.92 & 1.71 \\
-    Systolic blood pressure & 0.02 & 0.90 & 1.62 & 2.33 & 0.13 & 1.55 \\
-    Total cholesterol & 0.13 & 0.72 & 1.21 & 0.72 & 0.40 & 1.19 \\
-    HDL cholesterol & 0.24 & 0.62 & 1.31 & 0.02 & 0.90 & 1.30 \\
-    Male sex & & & 1.25 & & & 1.21 \\
-    Current smoking & & & 1.07 & & & 1.07 \\
-    Log follow-up & 5.16 & 0.023 & 1.05 & 2.85 & 0.091 & 1.05 \\
-    Bifurcation angle & 0.26 & 0.61 & 1.10 & & & \\
-    $|a|$ & 0.92 & 0.34 & 1.04 & & & \\
-    Curvature & & & & 3.27 & 0.071 & 1.03 \\
+    Age & 1.77 & 1.71 \\
+    Systolic blood pressure & 1.62 & 1.55 \\
+    Total cholesterol & 1.21 & 1.19 \\
+    HDL cholesterol & 1.31 & 1.30 \\
+    Male sex & 1.25 & 1.21 \\
+    Current smoking & 1.07 & 1.07 \\
+    Log follow-up & 1.05 & 1.05 \\
+    Bifurcation angle & 1.10 & \\
+    $|a|$ & 1.04 & \\
+    Curvature & & 1.03 \\
     \bottomrule
   \end{tabular}
 \end{table}
+\FloatBarrier
 
+\raggedbottom
 \section{Coefficients of the Main Models}
 \label{app:coefficients}
 
 The curvature model held 7,638 segment rows, and the segments with plaque were spread over the nine segments as in Table~\ref{tab:app-segment-events}.
-The odds ratios of all covariates of the bifurcation and the curvature model are given in Tables~\ref{tab:app-coef-bif} and~\ref{tab:app-coef-curv}.
+The odds ratios of all covariates of the bifurcation and the curvature model are given in Table~\ref{tab:app-coef-bif}.
 The likelihood ratio tests of the four main tests and the odds ratios of their geometric features, shown in Figures~\ref{fig:results-association} and~\ref{fig:results-fpca-components}, are given in Table~\ref{tab:app-association}.
 
-\begin{table}[!htb]
+\begin{table}[H]
+  \centering
+  \caption{Segment rows of the curvature model, with the segments with plaque in brackets.}
+  \label{tab:app-segment-events}
+  \footnotesize
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Artery & Proximal & Mid & Distal \\
+    \midrule
+    LAD & 833 (202) & 875 (160) & 869 (63) \\
+    LCx & 715 (65) & 805 (28) & 765 (10) \\
+    RCA & 923 (76) & 935 (101) & 918 (32) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
   \centering
   \caption{Likelihood ratio tests and odds ratios per SD of the geometric features in the four main tests. Events are participants who developed plaque in the outcome of the model, and in the curvature model segments with plaque. The curvature odds ratio is per within-segment SD and conditional on the participant random intercept, and each score is per SD of its own scores.}
   \label{tab:app-association}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
+  \resizebox{\textwidth}{!}{%
   \begin{tabular}{@{}llrrlcc@{}}
     \toprule
     Model & Participants & Events & Feature & Odds ratio per SD (95\% CI) & LR ($q$) & $p$ \\
@@ -216,85 +254,49 @@ The likelihood ratio tests of the four main tests and the odds ratios of their g
     Bifurcation & 797 & 213 & Angle & 1.08 (0.91 to 1.28) & 1.27 (2) & 0.53 \\
      & & & $|a|$ & 1.05 (0.89 to 1.24) & & \\
     \addlinespace
-    Curvature & 954 & 737 & Curvature & 0.87 (0.78 to 0.98) & 5.59 (1) & 0.018 \\
+    Curvature & 954 & 737 & Curvature & 0.87 (0.78 to 0.98) & 5.60 (1) & 0.018 \\
     \addlinespace
     Profile, proximal LAD & 599 & 159 & Score 1 & 1.12 (0.92 to 1.37) & 11.39 (3) & 0.0098 \\
      & & & Score 2 & 0.81 (0.67 to 1.00) & & \\
      & & & Score 3 & 0.79 (0.65 to 0.97) & & \\
     \addlinespace
-    Profile, mid LAD & 782 & 150 & Score 1 & 0.91 (0.74 to 1.12) & 8.51 (3) & 0.037 \\
+    Profile, mid LAD & 782 & 150 & Score 1 & 0.91 (0.74 to 1.12) & 8.38 (3) & 0.039 \\
      & & & Score 2 & 0.76 (0.62 to 0.94) & & \\
      & & & Score 3 & 0.89 (0.73 to 1.08) & & \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
-\begin{table}[!htb]
-  \centering
-  \caption{Segment rows of the curvature model and the segments with plaque.}
-  \label{tab:app-segment-events}
-  \footnotesize
-  \begin{tabular}{@{}lcc@{}}
-    \toprule
-    Segment & Rows & Plaque \\
-    \midrule
-    Proximal LAD & 833 & 202 \\
-    Mid LAD & 875 & 160 \\
-    Distal LAD & 869 & 63 \\
-    Proximal LCx & 715 & 65 \\
-    Mid LCx & 805 & 28 \\
-    Distal LCx & 765 & 10 \\
-    Proximal RCA & 923 & 76 \\
-    Mid RCA & 935 & 101 \\
-    Distal RCA & 918 & 32 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
 
-\begin{table}[!htb]
+\begin{table}[H]
   \centering
-  \caption{Odds ratios with 95\% CI of the base and the extended bifurcation model. Continuous covariates are per SD, and log follow-up is per unit of the logarithm of the years.}
+  \caption{Odds ratios with 95\% CI of the base and the extended bifurcation and curvature models. Continuous covariates are per SD, curvature per within-segment SD, and log follow-up per unit of the logarithm of the years. The curvature model is conditional on the participant random intercept, and its nine segment intercepts are not shown.}
   \label{tab:app-coef-bif}
-  \footnotesize
-  \begin{tabular}{@{}lcc@{}}
-    \toprule
-    & Base & Extended \\
-    \midrule
-    Age & 1.46 (1.17 to 1.82) & 1.45 (1.17 to 1.81) \\
-    Systolic blood pressure & 1.09 (0.89 to 1.33) & 1.09 (0.89 to 1.34) \\
-    Total cholesterol & 1.20 (1.01 to 1.44) & 1.20 (1.00 to 1.43) \\
-    HDL cholesterol & 0.99 (0.83 to 1.19) & 1.00 (0.83 to 1.20) \\
-    Male sex & 1.74 (1.21 to 2.50) & 1.69 (1.16 to 2.45) \\
-    Current smoking & 1.06 (0.58 to 1.92) & 1.05 (0.58 to 1.92) \\
-    Log follow-up & 3.53 (1.27 to 9.83) & 3.60 (1.29 to 10.06) \\
-    Bifurcation angle & & 1.08 (0.91 to 1.28) \\
-    $|a|$ & & 1.05 (0.89 to 1.24) \\
-    \addlinespace
-    Log-likelihood & $-433.38$ & $-432.75$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{table}[!htb]
-  \centering
-  \caption{Odds ratios with 95\% CI of the base and the extended curvature model, conditional on the participant random intercept. Continuous covariates are per SD, curvature per within-segment SD, and log follow-up per unit of the logarithm of the years. The nine segment intercepts are not shown.}
   \label{tab:app-coef-curv}
   \footnotesize
-  \begin{tabular}{@{}lcc@{}}
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccc@{}}
     \toprule
-    & Base & Extended \\
+    & \multicolumn{2}{c}{Bifurcation model} & \multicolumn{2}{c}{Curvature model} \\
+    \cmidrule(lr){2-3} \cmidrule(l){4-5}
+    & Base & Extended & Base & Extended \\
     \midrule
-    Age & 1.84 (1.48 to 2.28) & 1.86 (1.50 to 2.31) \\
-    Systolic blood pressure & 1.29 (1.06 to 1.56) & 1.29 (1.06 to 1.57) \\
-    Total cholesterol & 1.19 (1.01 to 1.42) & 1.20 (1.01 to 1.43) \\
-    HDL cholesterol & 0.88 (0.73 to 1.05) & 0.88 (0.73 to 1.06) \\
-    Male sex & 2.51 (1.76 to 3.59) & 2.51 (1.75 to 3.58) \\
-    Current smoking & 1.14 (0.63 to 2.07) & 1.15 (0.64 to 2.08) \\
-    Log follow-up & 11.07 (4.02 to 30.49) & 11.16 (4.05 to 30.75) \\
-    Curvature & & 0.87 (0.78 to 0.98) \\
+    Age & 1.46 (1.17 to 1.82) & 1.45 (1.17 to 1.81) & 1.84 (1.48 to 2.28) & 1.86 (1.51 to 2.31) \\
+    Systolic blood pressure & 1.09 (0.89 to 1.33) & 1.09 (0.89 to 1.34) & 1.29 (1.06 to 1.56) & 1.29 (1.06 to 1.57) \\
+    Total cholesterol & 1.20 (1.01 to 1.44) & 1.20 (1.00 to 1.43) & 1.19 (1.01 to 1.42) & 1.20 (1.01 to 1.43) \\
+    HDL cholesterol & 0.99 (0.83 to 1.19) & 1.00 (0.83 to 1.20) & 0.88 (0.73 to 1.05) & 0.88 (0.73 to 1.06) \\
+    Male sex & 1.74 (1.21 to 2.50) & 1.69 (1.16 to 2.45) & 2.51 (1.76 to 3.59) & 2.51 (1.75 to 3.58) \\
+    Current smoking & 1.06 (0.58 to 1.92) & 1.05 (0.58 to 1.92) & 1.14 (0.63 to 2.07) & 1.15 (0.64 to 2.08) \\
+    Log follow-up & 3.53 (1.27 to 9.83) & 3.60 (1.29 to 10.06) & 11.07 (4.02 to 30.49) & 11.16 (4.05 to 30.74) \\
+    Bifurcation angle & & 1.08 (0.91 to 1.28) & & \\
+    $|a|$ & & 1.05 (0.89 to 1.24) & & \\
+    Curvature & & & & 0.87 (0.78 to 0.98) \\
     \addlinespace
-    SD of the random intercept & 1.70 (1.50 to 1.92) & 1.69 (1.50 to 1.91) \\
-    Log-likelihood & $-1{,}842.21$ & $-1{,}839.42$ \\
+    SD of the random intercept & & & 1.70 (1.50 to 1.92) & 1.69 (1.50 to 1.91) \\
+    Log-likelihood & $-433.38$ & $-432.75$ & $-1{,}842.21$ & $-1{,}839.41$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
+\FloatBarrier
+\flushbottom

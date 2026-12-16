@@ -1,3 +1,12 @@
+% 2026-12-16 (user: "is the data chapter correct and up to date?" -> "yes"): "Every participant underwent CCTA
+%   at baseline and at follow-up" cut. 557 of the 2,103 have no baseline volume, and the sheets hold
+%   quality_baseline_no_cta / _cacs_only / _cta_poor for all 2,103 (not yet counted: data_chapter.py data_counts now
+%   counts them). Decide after the next run whether the 557 are these participants.
+% 2026-12-16 (user: "we only use the baseline volumes and the follow up volumes do exists if the values are in the
+%   visual analysis"): only the baseline volumes are counted (1,797, of whom 1,546 in the visual analysis); the 1,530
+%   follow-up volumes on disk are not named, since every follow-up scan of the visual analysis exists.
+% 2026-12-16 (user, plan quirky-knitting-deer; models_report (5).md, run_all.sh 2026-12-16 after commit 13949c6 (data_counts; s03 medis on every Medis tree)): [n] -> 3,327 = 1,797 BL + 1,530 FU volumes, one per participant;
+%   1,546 BL volumes of participants in the BL sheet (data_counts).
 % 2026-12-10 (user: "assume Fuchs applies to both baseline and follow-up"): "The baseline scans" -> "The scans", the
 %   follow-up clarify removed. CAREFUL: fuchs2016normal describes the CGPS scans from February 2010 (baseline era) only;
 %   that the follow-up used the same scanner and protocol is the user's assumption, not in the source. Confirm with Kit.
@@ -27,13 +36,12 @@
 \section{CCTA Volumes}
 \label{sec:data-cohort}
 
-Every participant underwent CCTA at baseline and at follow-up.
-The scans were acquired on a 320-detector scanner (Aquilion One, Toshiba) with prospective ECG triggering,
+The CCTA scans of both visits were acquired on a 320-detector scanner (Aquilion One, Toshiba) with prospective ECG triggering,
 which exposed a window of 350\,ms centred at 75\% of the interval between two heartbeats (the R--R interval)
 \cite{fuchs2016normal}.
 At higher heart rates the window covered a larger part of the cardiac cycle and could include systole, and the phase
 with the least motion was chosen automatically and reconstructed in slices of 0.5\,mm \cite{fuchs2016normal}.
 Each scan was stored as a three-dimensional volume.
-The data set held [n] baseline and follow-up volumes.
-The baseline volumes were the input to CoronaryExplorer, which extracted the centerlines and the lumen from which the geometric features were computed (Sections~\ref{sec:method-tracer} and~\ref{sec:method-features}).
+The data set held the baseline volumes of 1,797 participants, 1,546 of whom were in the visual analysis (Section~\ref{sec:data-plaque-location}).
+These volumes were the input to CoronaryExplorer, which extracted the centerlines and the lumen from which the geometric features were computed (Sections~\ref{sec:method-tracer} and~\ref{sec:method-features}).
 The follow-up scans contributed through their visual analysis (Section~\ref{sec:data-plaque-location}).

@@ -1,3 +1,8 @@
+% 2026-12-16 (user, plan fluffy-foraging-volcano): Appendix app:fpca retired, so the pointer after "Formally, the shapes
+%   are the eigenfunctions ..." is cut (wang2016fda kept). The FVE sentence now also says how the FVE is computed
+%   (sum of the first K eigenvalues over the sum of all; from the cut app:fpca-shapes and the FPCA toy deep dive step 9b;
+%   helpers.fpca divides by all 50 eigenvalues). Uncited: the eigenvalues summing to the total variance is the trace
+%   identity, and the score variance lambda_k is already stated (wang2016fda) above.
 % 2026-12-10 (user: "draft the beta(t) paragraph for the technical background", then "put it in"). NEW closing
 %   paragraph and eq:tech-fpca-beta: the K score terms of a GLM equal one integral of the deviation times the
 %   coefficient function beta(t) = sum beta_k phi_k(t). gertheiss2024fda read 2026-12-10 in papers/"Functional Data
@@ -233,7 +238,7 @@ FPCA finds the shapes one at a time (Figure~\ref{fig:tech-fpca-steps}).
 The first shape is the pattern along which the deviations vary the most.
 In the example of Figure~\ref{fig:tech-fpca-steps}, it is a shift of the whole function away from the mean, and 21\% of the variance remains once it is removed (top row).
 The second shape is the pattern of the largest variation remaining, and so on.
-Formally, the shapes are the eigenfunctions $\phi_k(t)$ of the covariance function of the deviations (Appendix~\ref{app:fpca}) \cite{wang2016fda}.
+Formally, the shapes are the eigenfunctions $\phi_k(t)$ of the covariance function of the deviations \cite{wang2016fda}.
 
 \begin{figure}[!htb]
   \centering
@@ -276,7 +281,9 @@ and together they form the mode of variation of the component (Figure~\ref{fig:t
 How many components to keep, $K$, has to be chosen.
 Every added component describes the functions more closely but brings its own estimation error \cite{wang2016fda}.
 When the scores enter a regression model, each component also adds a coefficient.
-The share of the total variance that the first $K$ components explain is called the fraction of variance explained (FVE), and Section~\ref{sec:method-fpca} reports it for the components kept there.
+The share of the total variance that the first $K$ components explain is called the fraction of variance explained (FVE).
+Since the eigenvalues split the total variance between the components, the FVE is the sum of the first $K$ eigenvalues divided by the sum of all of them.
+Section~\ref{sec:method-fpca} reports it for the components kept there.
 
 When the first $K$ scores enter the linear predictor of a GLM with coefficients $\beta_1, \dots, \beta_K$, their terms add up to one integral over the function \cite[Section~3.2.1]{gertheiss2024fda},
 \begin{equation}

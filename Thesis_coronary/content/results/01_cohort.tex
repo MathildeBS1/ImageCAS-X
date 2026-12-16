@@ -1,3 +1,26 @@
+% 2026-12-16 (user: "fit 7.2 before 7.1 so there are no gaps"): the tab:results-features float moved before
+%   sec:results-missing in the source, so it fills the end of the page before tab:results-missing instead of
+%   following it; the two tables swap numbers (features 7.1, missing values 7.2); the \FloatBarrier at the end of sec:results-cohort
+%   removed, so the Reliability text fills the page below tab:results-missing. Text unchanged.
+% 2026-12-16 (user: "make the results plots fit nicely again so there are no empty gaps"): tab:results-missing and
+%   tab:results-features [!htbp] (were [!htb]), so Table 7.2 no longer sits alone on a page before the FloatBarrier.
+% 2026-12-16 (coherence check): tab:results-missing reason row "Bifurcation angle missing" (94) renamed "No left main
+%   label, or LAD or LCx missing" (60 + 34; the angle is missing in 113); tab:results-features caption states the
+%   degrees-per-mm conversion (Methods 02c gives kappa in mm^-1).
+% 2026-12-16 (user: "go from the other start with the output from coronary explorer"): fig:results-flow and the
+%   opening paragraph start from the 1,797 BL participants with CoronaryExplorer output (data/01_ct_volumes.tex, one
+%   per BL volume) -> 251 not in the visual analysis -> 1,546; the rest as below. 251 = 1,797 - 1,546 (sheet_coverage
+%   "centerlines, not in the BL sheet", data_counts). The 557 of the sheets without a volume are no longer in the flow.
+% 2026-12-16 (user: "make the flow figure without kit from the numbers that work with the data chapter"):
+%   fig:results-flow and the opening paragraph start from the Data chapter's numbers: 2,103 in the visual analysis ->
+%   557 without a baseline CCTA volume -> 1,546 (data/01_ct_volumes.tex, data_counts) -> 528 plaque at baseline ->
+%   1,018 -> 26 follow-up not gradable -> 992 -> 30 missing risk factor or follow-up -> 962. Source: models_report
+%   (5).md, outcome_counts "with centerlines and lumen" column (1,546; 1,018; 992) and s04 flow (962); 528 = 1,546 -
+%   1,018, 26 = 1,018 - 992, 30 = 992 - 962. Replaces 1,377 -> 74 -> 1,303 -> 311 "No CoronaryExplorer output": the
+%   311 lacked the BL centerlines, and every one of the 1,797 BL volumes has centerlines (data_counts, tracer_probe),
+%   so they had no baseline volume in the data set; CoronaryExplorer did not fail on them. The exclusions are now
+%   counted in the order volume, plaque, follow-up grading, risk factors, so 74 -> 26 (the other 48 have no volume).
+%   No count from Kit is needed.
 % 2026-12-16 (user, plan quirky-knitting-deer; models_report (4).md): tab:results-missing gains an "Other" row per
 %   feature so the reasons add up to 113, 165 and 1,020 (report l.1066-1094: error:KeyError, angle <5, asymmetry <5,
 %   curvature 36 segments). These are exceptions in the code (KeyError), still to look into. Every other number
@@ -168,9 +191,9 @@
 \label{sec:results-cohort}
 
 Figure~\ref{fig:results-flow} shows the selection of the study cohort and of the participants in the three models.
-Of the 2,103 participants, 1,377 were free of atherosclerotic plaque at baseline.
-Of these, 74 were excluded as their follow-up scan could not be graded reliably.
-CoronaryExplorer gave no output for 311 more, and 30 had a missing risk factor or follow-up time.
+CoronaryExplorer gave output for the baseline scans of 1,797 participants, and 1,546 of these were in the visual analysis (Section~\ref{sec:data-cohort}).
+Of these, 1,018 were free of atherosclerotic plaque at baseline.
+A further 26 were excluded as their follow-up scan could not be graded reliably, and 30 had a missing risk factor or follow-up time.
 The remaining 962 participants formed the study cohort.
 Over a median follow-up of 10.1 years (IQR 9.7 to 12.8), 391 (40.6\%) of them developed plaque.
 
@@ -190,14 +213,16 @@ Over a median follow-up of 10.1 years (IQR 9.7 to 12.8), 391 (40.6\%) of them de
     ]
     % main path on the left (x = -3), exclusions on the right of x = 0.1
     \coordinate (ex) at (0.1, 0);
-    \node[box] (all) at (-3, 0) {Participants with visual analysis and\\patient characteristics \mbox{($n = 2{,}103$)}};
-    \node[box, below=of all] (free) {Plaque-free at baseline \mbox{($n = 1{,}377$)}};
-    \node[box, below=of free] (grad) {Follow-up scan gradable \mbox{($n = 1{,}303$)}};
+    \node[box] (all) at (-3, 0) {Participants with CoronaryExplorer\\output at baseline \mbox{($n = 1{,}797$)}};
+    \node[box, below=5mm of all] (vol) {In the visual analysis \mbox{($n = 1{,}546$)}};
+    \node[box, below=4mm of vol] (free) {Plaque-free at baseline \mbox{($n = 1{,}018$)}};
+    \node[box, below=5mm of free] (grad) {Follow-up scan gradable \mbox{($n = 992$)}};
     \node[key, below=8mm of grad] (rf) {\textbf{Study cohort} \mbox{($n = 962$)}\\Developed plaque \mbox{($n = 391$)}};
 
-    \foreach \a/\b/\n/\t in {all/free/e1/{Excluded \mbox{($n = 726$)}\\Plaque at baseline},
-                             free/grad/e2/{Excluded \mbox{($n = 74$)}\\A follow-up segment could not\\be graded reliably},
-                             grad/rf/e3/{Excluded\\No CoronaryExplorer output \mbox{($n = 311$)}\\Missing risk factor or follow-up time \mbox{($n = 30$)}}} {
+    \foreach \a/\b/\n/\t in {all/vol/e0/{Excluded \mbox{($n = 251$)}\\Not in the visual analysis},
+                             vol/free/e1/{Excluded \mbox{($n = 528$)}\\Plaque at baseline},
+                             free/grad/e2/{Excluded \mbox{($n = 26$)}\\A follow-up segment not graded reliably},
+                             grad/rf/e3/{Excluded \mbox{($n = 30$)}\\Missing risk factor or follow-up time}} {
       \draw[arr] (\a) -- (\b);
       \coordinate (m) at ($(\a.south)!0.5!(\b.north)$);
       \node[excl, anchor=west] (\n) at (m -| ex) {\t};
@@ -244,6 +269,33 @@ Of these segments, 722 were graded minimal, 273 mild and 64 moderate or worse.
 
 
 
+\begin{table}[!htbp]
+  \centering
+  \caption{Distribution of the geometric features in the 962 participants of the study cohort. Curvature is in degrees per mm, the bifurcation angle in degrees, and the LAD/LCx asymmetry is $|a| = |\ln(D_{\mathrm{LCx}}/D_{\mathrm{LAD}})|$. Curvature in degrees per mm is $180/\pi$ times the curvature in mm$^{-1}$ of Eq.~\eqref{eq:method-profile}. The missing values are in Section~\ref{sec:results-missing}.}
+  \label{tab:results-features}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    & Mean (SD) & Median (IQR) \\
+    \midrule
+    Bifurcation angle & 69.3 (28.9) & 65.5 (48.1 to 87.2) \\
+    $|a|$ & 0.172 (0.160) & 0.125 (0.061 to 0.231) \\
+    \addlinespace
+    \multicolumn{3}{@{}l}{\emph{Curvature}} \\
+    \quad Proximal LAD & 3.15 (1.28) & 2.87 (2.31 to 3.69) \\
+    \quad Mid LAD & 3.07 (1.46) & 2.67 (2.12 to 3.63) \\
+    \quad Distal LAD & 4.45 (1.93) & 4.06 (2.90 to 5.71) \\
+    \quad Proximal LCx & 4.32 (2.07) & 3.88 (2.95 to 5.14) \\
+    \quad Mid LCx & 4.07 (1.93) & 3.47 (2.75 to 4.86) \\
+    \quad Distal LCx & 4.03 (1.99) & 3.55 (2.64 to 4.93) \\
+    \quad Proximal RCA & 3.45 (1.52) & 3.14 (2.34 to 4.24) \\
+    \quad Mid RCA & 2.96 (1.39) & 2.68 (2.13 to 3.39) \\
+    \quad Distal RCA & 2.88 (1.31) & 2.56 (2.11 to 3.29) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \subsection{Missing Values}
 \label{sec:results-missing}
 
@@ -255,7 +307,7 @@ Of the 797 participants in the bifurcation model, 110 (13.8\%) had a proximal LA
 Segments in which curvature could not be computed developed plaque less often than the others in the proximal LAD and the proximal and distal LCx, and about as often or more often in the other six segments.
 Participants without a usable curve developed plaque less often than those with one, both in the proximal LAD (18.5\% and 26.5\%) and in the mid LAD (14.4\% and 19.2\%).
 
-\begin{table}[!htb]
+\begin{table}[!htbp]
   \centering
   \caption{Participants and segments with a geometric feature missing or available, the reasons a value was missing, and the number that developed plaque in each group. For the bifurcation angle and the LAD/LCx asymmetry, this means plaque in the proximal LAD or LCx; for curvature and the curvature profiles, plaque in the same segment.}
   \label{tab:results-missing}
@@ -274,7 +326,7 @@ Participants without a usable curve developed plaque less often than those with 
     \quad Other & $<$5 & & \\
     \addlinespace
     LAD/LCx asymmetry & 165 & 42 (25.5) & 213 (26.7) \\
-    \quad Bifurcation angle missing & 94 & & \\
+    \quad No left main label, or LAD or LCx missing & 94 & & \\
     \quad A cut without a diameter & 67 & & \\
     \quad Other & $<$5 & & \\
     \addlinespace
@@ -313,34 +365,7 @@ Participants without a usable curve developed plaque less often than those with 
 \subsection{Geometric Features in the Cohort}
 \label{sec:results-features}
 
-\begin{table}[!htb]
-  \centering
-  \caption{Distribution of the geometric features in the 962 participants of the study cohort. Curvature is in degrees per mm, the bifurcation angle in degrees, and the LAD/LCx asymmetry is $|a| = |\ln(D_{\mathrm{LCx}}/D_{\mathrm{LAD}})|$. The missing values are in Section~\ref{sec:results-missing}.}
-  \label{tab:results-features}
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lcc@{}}
-    \toprule
-    & Mean (SD) & Median (IQR) \\
-    \midrule
-    Bifurcation angle & 69.3 (28.9) & 65.5 (48.1 to 87.2) \\
-    $|a|$ & 0.172 (0.160) & 0.125 (0.061 to 0.231) \\
-    \addlinespace
-    \multicolumn{3}{@{}l}{\emph{Curvature}} \\
-    \quad Proximal LAD & 3.15 (1.28) & 2.87 (2.31 to 3.69) \\
-    \quad Mid LAD & 3.07 (1.46) & 2.67 (2.12 to 3.63) \\
-    \quad Distal LAD & 4.45 (1.93) & 4.06 (2.90 to 5.71) \\
-    \quad Proximal LCx & 4.32 (2.07) & 3.88 (2.95 to 5.14) \\
-    \quad Mid LCx & 4.07 (1.93) & 3.47 (2.75 to 4.86) \\
-    \quad Distal LCx & 4.03 (1.99) & 3.55 (2.64 to 4.93) \\
-    \quad Proximal RCA & 3.45 (1.52) & 3.14 (2.34 to 4.24) \\
-    \quad Mid RCA & 2.96 (1.39) & 2.68 (2.13 to 3.39) \\
-    \quad Distal RCA & 2.88 (1.31) & 2.56 (2.11 to 3.29) \\
-    \bottomrule
-  \end{tabular}
-\end{table}
 
 The bifurcation angle had a mean of 69.3 degrees (SD 28.9), and on average the wider of the LAD and the LCx was 19\% larger in diameter than the narrower one (Table~\ref{tab:results-features}).
 Average curvature was highest in the distal LAD and the LCx, and lowest in the mid and distal RCA.
 
-\FloatBarrier

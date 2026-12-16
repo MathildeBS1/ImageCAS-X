@@ -9,8 +9,8 @@ with a DTU red line, DTU red head bars with white bold text), read left to right
   1 Cross-validation  the participants divided into ten groups (columns), one row per fold, the held-out group of
                       each fold in DTU red, the training groups grey; 'repeated 50 times' under the grid
   2 Held-out risks    the binary outcome as in card 4 of fig:method-overview (a real LAD piece of ImageCAS-X scan 195
-                      with obstructive plaque, 1, above a plaque-free one, 0), each followed by its held-out risks as
-                      red dots on a risk axis from 0 to 1, higher for those who developed obstructive plaque
+                      with plaque, 1, above a plaque-free one, 0), each followed by its held-out risks as
+                      red dots on a risk axis from 0 to 1, higher for those who developed plaque
   3 Added value       the three measures as miniatures, base model grey and extended black as in fig:method-overview:
                       ROC curves (C-statistic), a calibration plot (observed against predicted risk near the
                       diagonal) and two bars (Brier score, lower for the extended model)
@@ -21,6 +21,8 @@ from method_overview_figure.plaque_artery (its docstring says how they are drawn
 2026-12-06 (user): "less generic, fit the style of the other figures and use DTU red": the cards and head bars of
 fig:method-overview; held out in DTU red instead of purple (DTU red is otherwise a frame colour only, figure_colours);
 the plain 'outcome' label replaced by the outcome arteries and the held-out risks, and the three measures drawn.
+2026-12-16 (user, plan graceful-mapping-avalanche): the "1" artery with any plaque (method_overview_figure.ANY),
+as card 4 of fig:method-overview, instead of obstructive plaque.
 """
 import sys
 from pathlib import Path
@@ -101,7 +103,7 @@ def card_folds(card):
 def card_risks(card, sc, rng):
     """The binary outcome (1 above 0), each with its held-out risks as red dots on a 0-1 axis."""
     a_art, a_ax0, a_ax1 = (0.04, 0.56), 0.74, card.w - 0.08
-    rows = ((0.60, 1.0, "1", rng.beta(4, 5, 14)), (0.12, 0.0, "0", rng.beta(2, 7, 24)))
+    rows = ((0.60, mo.ANY, "1", rng.beta(4, 5, 14)), (0.12, 0.0, "0", rng.beta(2, 7, 24)))
     for b0, amount, lab, risks in rows:
         b1 = b0 + 0.40
         mo.plaque_artery(card, (a_art[0], b0, a_art[1], b1), sc, 8.0, 18.0, amount=amount)

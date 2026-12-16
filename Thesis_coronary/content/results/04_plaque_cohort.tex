@@ -1,3 +1,7 @@
+% 2026-12-16 (user, plan graceful-mapping-avalanche): severity curvature LR 13.59 -> 13.60 and OR for any plaque 0.88 ->
+%   0.87 (models_report (5).md; p = 0.0035 from chi2(3)); "obstructive" -> "moderate or worse" (the Methods term;
+%   "obstructive" is defined nowhere in the text).
+% 2026-12-16 (user, plan quirky-knitting-deer; models_report (5).md, run_all.sh 2026-12-16 after commit 13949c6 (data_counts; s03 medis on every Medis tree)): longitudinal curvature LR 5.59 -> 5.60 (report l.73).
 % 2026-12-16 (user, plan quirky-knitting-deer; models_report (4).md, run_all.sh 2026-12-16): baseline-grade curvature
 %   LR 8.90 -> 8.89 (report l.409; the 2026-12-12 run gave 8.90). p = 0.0035 kept: the report rounds to 0.004; 0.0035
 %   is the chi-square(3) tail of 13.59. Every other number unchanged.
@@ -95,14 +99,15 @@
 \label{sec:results-severity}
 
 The severity models used the grade of the plaque at follow-up instead of only whether it developed.
-In the bifurcation model, 142 participants had minimal, 62 mild and 9 obstructive (moderate or worse) in the proximal LAD or LCx, so the 71 with mild or obstructive plaque formed the highest grade.
-In the curvature model, 501 segments had minimal, 196 mild and 40 obstructive plaque, and 6,901 had none (Figure~\ref{fig:results-severity}).
+In the bifurcation model, 142 participants had minimal, 62 mild and 9 moderate or worse plaque in the proximal LAD or LCx.
+The 71 with mild or worse plaque therefore formed the highest grade.
+In the curvature model, 501 segments had minimal, 196 mild and 40 moderate or worse plaque, and 6,901 had none (Figure~\ref{fig:results-severity}).
 
 In the bifurcation model, adding the angle and the asymmetry, each with its own odds ratio at the two cut points, gave a likelihood ratio statistic of 6.39 with $q = 4$ ($p = 0.17$; Table~\ref{tab:results-severity}).
 The odds ratio per SD of $|a|$ was 1.05 (95\% CI 0.89 to 1.24) for any plaque and 1.24 (1.01 to 1.53) for mild or worse.
 The odds ratio of the angle was 1.09 (0.92 to 1.29) and 0.88 (0.68 to 1.14).
 
-In the curvature model, the likelihood ratio statistic was 13.59 with $q = 3$ ($p = 0.0035$), and the odds ratio per within-segment SD fell from 0.88 for any plaque to 0.83 for mild or worse and 0.46 for obstructive plaque.
+In the curvature model, the likelihood ratio statistic was 13.60 with $q = 3$ ($p = 0.0035$), and the odds ratio per within-segment SD fell from 0.87 for any plaque to 0.83 for mild or worse and 0.46 for moderate or worse plaque.
 
 \begin{table}[!htb]
   \centering
@@ -114,7 +119,7 @@ In the curvature model, the likelihood ratio statistic was 13.59 with $q = 3$ ($
     Model & $n$ & LR ($q$) & $p$ \\
     \midrule
     Bifurcation & 797 participants & 6.39 (4) & 0.17 \\
-    Curvature & 7,638 segments & 13.59 (3) & 0.0035 \\
+    Curvature & 7,638 segments & 13.60 (3) & 0.0035 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -122,7 +127,7 @@ In the curvature model, the likelihood ratio statistic was 13.59 with $q = 3$ ($
 \begin{figure}[!htb]
   \centering
   \resultfigure{content/results/figures/models/severity.pdf}{content/results/figures/mock/severity.pdf}
-  \caption{Odds ratios per SD with 95\% CI of the geometric features for a follow-up grade at or above each cut point, from the partial proportional odds model, on a log scale. In the bifurcation model, mild and obstructive plaque form one grade. Under each cut point is the odds ratio, and under it $n$, the number of participants, in the curvature model segments, at or above the cut point, as named under each panel. The likelihood ratio tests are in Table~\ref{tab:results-severity}. The curvature odds ratios are per within-segment SD and conditional on the participant random intercept.}
+  \caption{Odds ratios per SD with 95\% CI of the geometric features for a follow-up grade at or above each cut point, from the partial proportional odds model, on a log scale. In the bifurcation model, mild and moderate or worse plaque form one grade. Under each cut point is the odds ratio, and under it $n$, the number of participants, in the curvature model segments, at or above the cut point, as named under each panel. The likelihood ratio tests are in Table~\ref{tab:results-severity}. The curvature odds ratios are per within-segment SD and conditional on the participant random intercept.}
   \label{fig:results-severity}
 \end{figure}
 
@@ -138,7 +143,7 @@ In the bifurcation model, adding the angle and the asymmetry gave a likelihood r
 In the longitudinal model, the statistic was 1.27 ($p = 0.53$) and the odds ratios 1.08 and 1.05.
 
 In the curvature model, adding curvature gave a likelihood ratio statistic of 0.00 with $q = 1$ ($p = 0.99$), and an odds ratio per within-segment SD of 1.00 (95\% CI 0.90 to 1.11).
-In the longitudinal model, the statistic was 5.59 ($p = 0.018$) and the odds ratio 0.87 (Figure~\ref{fig:results-cross}).
+In the longitudinal model, the statistic was 5.60 ($p = 0.018$) and the odds ratio 0.87 (Figure~\ref{fig:results-cross}).
 
 \begin{figure}[!htb]
   \centering
@@ -157,7 +162,7 @@ In the longitudinal model, the statistic was 5.59 ($p = 0.018$) and the odds rat
 The severity models were also fitted on the grade of the plaque in the baseline scan.
 In the bifurcation model, adding the angle and the asymmetry gave a likelihood ratio statistic of 7.05 with $q = 4$ ($p = 0.13$; Figure~\ref{fig:results-cross-severity}).
 The odds ratio per SD of $|a|$ was 1.13 (95\% CI 0.99 to 1.30) for any plaque and 1.22 (1.01 to 1.48) for mild or worse, and that of the angle 1.10 (0.95 to 1.27) and 1.06 (0.88 to 1.29).
-For curvature, the likelihood ratio statistic was 8.89 with $q = 3$ ($p = 0.031$), and the odds ratio rose from 1.01 for any plaque to 1.16 for mild or worse and 1.27 for obstructive plaque.
-On the follow-up grade, the statistics were 6.39 ($p = 0.17$) in the bifurcation model and 13.59 ($p = 0.0035$) in the curvature model.
+For curvature, the likelihood ratio statistic was 8.89 with $q = 3$ ($p = 0.031$), and the odds ratio rose from 1.01 for any plaque to 1.16 for mild or worse and 1.27 for moderate or worse plaque.
+On the follow-up grade, the statistics were 6.39 ($p = 0.17$) in the bifurcation model and 13.60 ($p = 0.0035$) in the curvature model.
 
 \FloatBarrier

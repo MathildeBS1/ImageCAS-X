@@ -1,3 +1,12 @@
+% 2026-12-16 (user, after the readiness audit): Known Groups text in the past tense, as the rest of Results;
+%   "also" cut (no contrast words in Results). Captions keep the present tense.
+% 2026-12-16 (user: "... also remove any in the text in the synced version"): the \FloatBarrier after
+%   fig:results-known-groups removed; it pushed the Bland-Altman and known-groups figures onto two half-empty pages.
+% 2026-12-16 (coherence check): tab:results-medis caption "All 31 participants" -> 39 (the pairs of the table and the
+%   text; models_report (6).md l. 962).
+% 2026-12-16 (user, plan quirky-knitting-deer; models_report (5).md, run_all.sh 2026-12-16 after commit 13949c6 (data_counts; s03 medis on every Medis tree)): Medis comparison on all 600 trees (599 divided), was 403.
+%   Pairs, bias, limits, ICC(C,1) from report l.716-846; curvature x 57.2958 to degrees per mm. Figures
+%   bland_altman.pdf and examples_*.png must be copied from the server's results/2026-12-16/.
 % 2026-12-14 (user): mean LAD and LCx diameters of right-dominant hearts added to the dominance paragraph (3.18 and
 %   2.92 mm, n = 711; models_report_final.md l. 685-686), for the voxel-size point in Discussion sec:disc-bifurcation.
 % 2026-12-10 (user: "make the result section figures and plot fit as nicely and close together as possible"): layout only;
@@ -53,23 +62,23 @@
 % 2026-11-26 (user): the Bland-Altman figure moved to Appendix app:medis-ba (appendix/hypertension_arteries.tex);
 %   the text points to it once, and to the curvature panel for the sentence read off it.
 
-The bifurcation angle could be compared in 241 participants (Table~\ref{tab:results-medis}).
-The bias was 1.1\textdegree{}, the limits of agreement were $-17.9$\textdegree{} and 20.1\textdegree{}, and the ICC was 0.92.
+The bifurcation angle could be compared in 344 participants (Table~\ref{tab:results-medis}).
+The bias was 1.1\textdegree{}, the limits of agreement were $-18.7$\textdegree{} and 20.8\textdegree{}, and the ICC was 0.92.
 
-The LAD/LCx asymmetry could be compared in only 31 participants, all with plaque at the LM bifurcation (Table~\ref{tab:results-medis}).
-The bias of $|a|$ was 0.015, and the ICC was 0.68, lower than for the other two features.
+The LAD/LCx asymmetry could be compared in only 39 participants, all with plaque at the LM bifurcation (Table~\ref{tab:results-medis}).
+The bias of $|a|$ was 0.021, and the ICC was 0.65, lower than for the other two features.
 
-The curvature could be compared in 276 LADs, 236 LCx arteries and 302 RCAs (Table~\ref{tab:results-medis}).
+The curvature could be compared in 403 LADs, 338 LCx arteries and 414 RCAs (Table~\ref{tab:results-medis}).
 CoronaryExplorer gave a higher curvature than Medis in all three arteries, by 0.30 degrees per mm on average and most in the LAD.
 The differences were larger in the more curved arteries (Figure~\ref{fig:results-medis-ba}, bottom row).
-The ICC was 0.95 in the LAD, 0.94 in the LCx and 0.95 in the RCA.
+The ICC was 0.94 in the LAD, 0.96 in the LCx and 0.95 in the RCA.
 
 Figure~\ref{fig:results-medis-ba} shows the Bland--Altman plots of the three features.
 For each feature, the pair with the largest difference and the pair with the closest agreement are shown in Appendix~\ref{app:medis-examples}.
 
 \begin{table}[htbp]
   \centering
-  \caption{Agreement of the geometric features between CoronaryExplorer and Medis. Differences are CoronaryExplorer minus Medis. Limits of agreement as defined in Section~\ref{sec:method-medis-pairs}. The angle is in degrees. Curvature is averaged over the part of the artery that both centerlines cover, less 5\,mm at each end, in degrees per mm. All 31 participants with the asymmetry have plaque at the LM bifurcation.}
+  \caption{Agreement of the geometric features between CoronaryExplorer and Medis. Differences are CoronaryExplorer minus Medis. Limits of agreement as defined in Section~\ref{sec:method-medis-pairs}. The angle is in degrees. Curvature is averaged over the part of the artery that both centerlines cover, less 5\,mm at each end, in degrees per mm. All 39 participants with the asymmetry have plaque at the LM bifurcation.}
   \label{tab:results-medis}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -77,15 +86,15 @@ For each feature, the pair with the largest difference and the pair with the clo
     \toprule
     & Pairs & Bias & Limits of agreement & ICC(3,1) \\
     \midrule
-    Bifurcation angle & 241 & 1.1 & $-17.9$ to 20.1 & 0.92 \\
+    Bifurcation angle & 344 & 1.1 & $-18.7$ to 20.8 & 0.92 \\
     \addlinespace
-    LAD/LCx asymmetry $|a|$ & 31 & 0.015 & $-0.170$ to 0.201 & 0.68 \\
+    LAD/LCx asymmetry $|a|$ & 39 & 0.021 & $-0.167$ to 0.209 & 0.65 \\
     \addlinespace
     \multicolumn{5}{@{}l}{\emph{Curvature}} \\
-    \quad LAD & 276 & 0.40 & $-0.27$ to 1.06 & 0.95 \\
-    \quad LCx & 236 & 0.30 & $-0.41$ to 1.01 & 0.94 \\
-    \quad RCA & 302 & 0.21 & $-0.31$ to 0.73 & 0.95 \\
-    \quad All arteries & 814 & 0.30 & $-0.35$ to 0.95 & 0.95 \\
+    \quad LAD & 403 & 0.40 & $-0.27$ to 1.07 & 0.94 \\
+    \quad LCx & 338 & 0.28 & $-0.40$ to 0.96 & 0.96 \\
+    \quad RCA & 414 & 0.21 & $-0.28$ to 0.70 & 0.95 \\
+    \quad All arteries & 1,155 & 0.30 & $-0.34$ to 0.93 & 0.95 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -114,11 +123,11 @@ For each feature, the pair with the largest difference and the pair with the clo
 \providecommand{\clarify}[1]{\textcolor{red}{\textbf{Clarification needed:} #1}}
 
 The LAD/LCx asymmetry feature could be calculated for 711 right-dominant, 59 co-dominant and 69 left-dominant participants (Figure~\ref{fig:results-known-groups}, left).
-The mean asymmetry is 0.171 higher in left- than in right-dominant hearts (95\% CI 0.131 to 0.212), with a one-sided permutation $p$-value of $5.0 \times 10^{-4}$, and co-dominant hearts lie between the two.
-This difference lies in the LCx.
-In right-dominant hearts, the mean diameter is 3.18\,mm in the LAD and 2.92\,mm in the LCx.
-The LCx diameter is 0.60\,mm larger in left-dominant hearts (95\% CI 0.43 to 0.75\,mm).
-The LAD diameter differs by 0.07\,mm (95\% CI $-0.09$ to 0.23\,mm).
+The mean asymmetry was 0.171 higher in left- than in right-dominant hearts (95\% CI 0.131 to 0.212), with a one-sided permutation $p$-value of $5.0 \times 10^{-4}$, and co-dominant hearts lay between the two.
+This difference lay in the LCx.
+In right-dominant hearts, the mean diameter was 3.18\,mm in the LAD and 2.92\,mm in the LCx.
+The LCx diameter was 0.60\,mm larger in left-dominant hearts (95\% CI 0.43 to 0.75\,mm).
+The LAD diameter differed by 0.07\,mm (95\% CI $-0.09$ to 0.23\,mm).
 
 \begin{figure}[!ht]
   \centering
@@ -127,8 +136,7 @@ The LAD diameter differs by 0.07\,mm (95\% CI $-0.09$ to 0.23\,mm).
   \caption{Known-groups comparisons in the plaque-free cohort, one dot per participant, with the median and interquartile range of each group in black. On the left is the LAD/LCx asymmetry $a$ by coronary dominance, with the dashed line at $a = 0$; the $p$-value is from a one-sided permutation test of left- against right-dominant hearts. On the right is the mean curvature in normotensive participants and participants with long-standing hypertension. The curvature of each artery was converted to SD units over the participants in the comparison and averaged over the LAD, LCx and RCA, and the one-sided $p$-value comes from the odds ratio per SD in a logistic regression adjusted for age, sex and body surface area.}
   \label{fig:results-known-groups}
 \end{figure}
-\FloatBarrier
 
 The curvature feature could be calculated for 131 normotensive participants and 269 participants with long-standing hypertension (Figure~\ref{fig:results-known-groups}, right).
-Adjusted for age, sex and body surface area, the odds ratio of long-standing hypertension per SD of the curvature averaged over the three arteries is 1.85 (95\% CI 1.28 to 2.69), with a one-sided $p$-value of $5.8 \times 10^{-4}$.
-The curvature of each artery is also higher with long-standing hypertension (Appendix~\ref{app:hypertension-arteries}).
+Adjusted for age, sex and body surface area, the odds ratio of long-standing hypertension per SD of the curvature averaged over the three arteries was 1.85 (95\% CI 1.28 to 2.69), with a one-sided $p$-value of $5.8 \times 10^{-4}$.
+The curvature of each artery was higher with long-standing hypertension (Appendix~\ref{app:hypertension-arteries}).

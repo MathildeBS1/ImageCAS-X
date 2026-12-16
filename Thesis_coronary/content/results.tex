@@ -3,12 +3,17 @@
 
 % 2026-12-10 (user: figures "as close together as possible"): looser float limits in this chapter only, so a figure
 %   can share a page with text or a table instead of standing alone; the LaTeX defaults are restored after it.
+% 2026-12-16 (user: "fit 7.2 before 7.1 so there are no gaps"): \floatpagefraction 0.75 -> 0.9, so tab:results-missing
+%   (about 0.8 of the text height) takes the top of a page with text below instead of a float page of its own.
+% 2026-12-16 (user: "can you without loosing information fix page 45 and 65"): \textfloatsep 20pt -> 10pt in this
+%   chapter, so the headings of 7.2 and 7.4 fit below the top tables instead of leaving about five empty lines.
 \begingroup
 \renewcommand{\topfraction}{0.85}
 \renewcommand{\bottomfraction}{0.7}
 \renewcommand{\textfraction}{0.1}
-\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\floatpagefraction}{0.9}
 \setcounter{totalnumber}{4}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
 
 \input{content/results/01_cohort}
 \input{content/results/02_reliability}

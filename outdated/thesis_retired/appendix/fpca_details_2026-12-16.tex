@@ -1,3 +1,14 @@
+% 2026-12-16 (user: "expand the fpca analysis with the best figures from beta deep dive prioritize what my external
+%   censor will find interesting"; plan scalable-weaving-kazoo): new section A Worked Example (app:fpca-toy) with
+%   fig:app-fpca-toy-shapes and fig:app-fpca-toy-beta (figures/fpca_toy_figure.py, the toy data of
+%   research_notes/FPCA toy example deep dive/, asserted there against helpers.fpca and s06 profile_beta). Made up: the
+%   five curves, psi = (0.45, -0.20, 0.10) and SE 0.15 each. Numbers in the text from toy_numbers.tex: FVE 56.9, 34.6,
+%   7.9%; band multiplier 2.795; upper band -0.037 at t = 0.9 (the only position where the band excludes zero). Uncited
+%   readings (as the rest of this appendix). The sign figure (s10_sign) was not added: the sign sentence of
+%   app:fpca-model needs no figure. app:fpca-model: settings moved into tab:app-fpca-settings, the sign sentence
+%   into the table; the weighted-sum sentence cut (Eq. eq:method-fpca-beta and fig:app-fpca-toy-beta show it), and the opener
+%   of app:fpca-model shortened; the band formula written with c so the line can break (it ran past the margin). The
+%   last lines still fall on the next page, which openright leaves before Appendix D anyway; prose kept on the cosine, the scale, the standard error and why the band is simultaneous.
 % 2026-12-10 (user): CUT from app:fpca-model the two sentences on the integral form of the score terms and the
 %   functional GLM with the coefficient function in the first K eigenfunctions (wang2016fda; PDF not in papers/,
 %   claim unverified). Both now in the Technical Background, eq:tech-fpca-beta (gertheiss2024fda, read). The
@@ -61,6 +72,34 @@ On the grid, FPCA is therefore a principal component analysis with the positions
 
 Functions with the same peak at different positions give a flat mean that resembles none of them, so a position must mean the same on every function \cite{wang2016fda}.
 
+\section{A Worked Example}
+\label{app:fpca-toy}
+
+To follow each step of the curvature profile model on numbers small enough to check by hand, the FPCA and the coefficient function were worked through on five made-up curves recorded at the five positions $t = 0.1, 0.3, 0.5, 0.7$ and $0.9$ (Figure~\ref{fig:app-fpca-toy-shapes}).
+Each curve was first shifted by its own mean, as in the curvature profile model (Section~\ref{sec:method-fpca}), so a curve that bends equally along the whole segment becomes flat.
+The first three components explain 57\%, 35\% and 8\% of the variation of the shifted curves.
+Together they rebuild the first curve almost exactly, while the first component alone keeps only its fall from the start to the end of the segment.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{content/appendix/figures/fpca_toy_shapes.pdf}
+  \caption{FPCA of five made-up curves at five positions, with no participant data. Left: the curves shifted by their own mean, with their mean $\mu(t)$ (dashed) and the first curve in black. Middle: the three eigenfunctions $\phi_k(t)$ with their FVE. Right: the first curve rebuilt from $\mu(t)$ and the first $K$ components.}
+  \label{fig:app-fpca-toy-shapes}
+\end{figure}
+
+The coefficient function then follows from the coefficients of the standardised scores (Figure~\ref{fig:app-fpca-toy-beta}).
+With the made-up coefficients $\psi_1 = 0.45$, $\psi_2 = -0.20$ and $\psi_3 = 0.10$, each eigenfunction is weighted by $\psi_k/\sqrt{\lambda_k}$, and $\beta(t)$ is the sum of the three weighted shapes (Eq.~\eqref{eq:method-fpca-beta}).
+In this example, $\beta(t)$ is highest at the middle position and lowest at the distal end.
+With a standard error of 0.15 for each coefficient, the band multiplies the standard error of $\beta(t)$ by $\{\chi^2_{3,0.95}\}^{1/2} = 2.80$ (Section~\ref{app:fpca-model}), and it excludes zero only at the last position.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{content/appendix/figures/fpca_toy_beta.pdf}
+  \caption{Coefficient function of the made-up example of Figure~\ref{fig:app-fpca-toy-shapes}. Left: the coefficients $\psi_k$ per SD of the scores. Middle: each eigenfunction weighted by $\psi_k/\sqrt{\lambda_k}$, and their sum $\beta(t)$ (black). Right: $\beta(t)$ with its 95\% band for all positions at once.}
+  \label{fig:app-fpca-toy-beta}
+\end{figure}
+\FloatBarrier
+
 % 2026-12-10 (user: results figures restyled): fig:app-fpca-modes (profile_modes.pdf, s06 models --profiles) moved here
 %   from the two beta(t) figures of Results 03; moved back to Results as fig:results-fpca-modes the same day (user: the
 %   shapes of the three components in Results, as in the Technical Background).
@@ -70,19 +109,35 @@ Functions with the same peak at different positions give a flat mean that resemb
 \section{Settings of the Curvature Profile Model}
 \label{app:fpca-model}
 
-This section gives the details of the curvature profile model of Section~\ref{sec:method-fpca}.
+The settings of the curvature profile model (Section~\ref{sec:method-fpca}) are listed in Table~\ref{tab:app-fpca-settings}.
 
 To check the stability of the $K$ components, each component of the full sample was compared with the most similar component of each bootstrap sample by the absolute cosine between the two shapes over the 50 positions.
 The cosine is 1 when the two shapes agree up to their sign.
-A component counted as stable when the median of this value over the 200 samples was at least 0.9.
-The sign of each eigenfunction was fixed so that its value at the start of the segment was positive.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Settings of the curvature profile model, the same in the proximal and the mid LAD.}
+  \label{tab:app-fpca-settings}
+  \footnotesize
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Setting & Value \\
+    \midrule
+    Grid & 50 equally spaced positions on $[0, 1]$ \\
+    Components $K$ & 3, fixed before the outcome was linked \\
+    Bootstrap samples for the stability check & 200 \\
+    Stable component & Median absolute cosine at least 0.9 \\
+    Sign of each eigenfunction & Positive at the start of the segment \\
+    Multiplier of the band & $\{\chi^2_{3,0.95}\}^{1/2} = 2.80$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 In Eq.~\eqref{eq:method-fpca-beta}, the division by $\sqrt{\lambda_k}$ returns $\psi_k$ to the scale of the curvature profile.
 Flipping the sign of $\phi_k$ also flips $\xi_{ik}$ and $\psi_k$, so $\beta(t)$ does not depend on the sign convention.
 
-At each position, $\beta(t)$ is a weighted sum of the $\psi_k$ with the weights $\phi_k(t)/\sqrt{\lambda_k}$.
-Its standard error was computed from the covariance matrix of the $\psi_k$ of the fitted model, with the eigenfunctions held fixed.
-The band was $\beta(t) \pm \{\chi^2_{K,0.95}\}^{1/2}\,\mathrm{SE}\{\beta(t)\}$, where $\chi^2_{K,0.95}$ is the 95th percentile of the chi-squared distribution with $K$ degrees of freedom.
+The standard error of $\beta(t)$ was computed from the covariance matrix of the $\psi_k$ of the fitted model, with the eigenfunctions held fixed.
+The band was $\beta(t) \pm c\,\mathrm{SE}\{\beta(t)\}$ with $c = \{\chi^2_{K,0.95}\}^{1/2}$, where $\chi^2_{K,0.95}$ is the 95th percentile of the chi-squared distribution with $K$ degrees of freedom.
 This multiplier covers every weighted sum of the $K$ coefficients at once, so the band holds at all positions together with a probability of at least 0.95.
 A band that excludes zero at some position therefore implies that the Wald test of the $K$ scores rejects at 0.05.
 Holding the eigenfunctions fixed leaves out the uncertainty in their shapes, so the band is somewhat too narrow.

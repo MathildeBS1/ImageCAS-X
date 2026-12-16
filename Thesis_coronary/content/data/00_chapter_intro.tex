@@ -1,3 +1,9 @@
+% 2026-12-16 (user: "is the data chapter correct and up to date?" -> "yes"): the 2,103 are the participants
+%   delivered (Kit: 2,987 with a study id and both scan dates, minus every stenosis empty and the baseline clinical
+%   exclusions), not the whole cohort; "on these participants" cut, since 251 of the 1,797 volumes and 183 of the 600
+%   Medis trees are outside the 2,103 (data_counts, models_report (5).md); the caption says each count is its own.
+% 2026-12-16 (user, plan quirky-knitting-deer; models_report (5).md, run_all.sh 2026-12-16 after commit 13949c6 (data_counts; s03 medis on every Medis tree)): CCTA volumes [n] -> 1,797 (data_counts: BL volumes, participants); Medis 599 -> 600
+%   (user: every Medis tree is taken to have plaque; supersedes the 600 -> 599 of 2026-11-29).
 % 2026-11-28 (user): "in-house tracer" / "the tracer" renamed CoronaryExplorer in prose (CoronaryExplorer_Radiology_AI.pdf); labels and file names keep "tracer".
 % Data chapter, 2 to 3 pages: the three complementary data sets. Section files in numeric order:
 % 01 baseline CT volumes, 02 visual analysis (baseline and follow-up), 03 Medis centerlines and contours.
@@ -24,23 +30,24 @@
 \label{ch:data}
 
 This thesis uses data from the Copenhagen General Population Study (CGPS), a prospective cohort study of adults from the Greater Copenhagen area, randomly selected from the Danish Civil Registration System.
-A subset of the participants underwent CCTA, and the 2,103 who were scanned again at a follow-up visit about ten years later form the Herlev--{\O}sterbro cohort.
+A subset of the participants underwent CCTA and were scanned again at a follow-up visit about ten years later, and they form the Herlev--{\O}sterbro cohort.
+The visual analysis of 2,103 of them was delivered for this thesis.
 The follow-up scan was part of the study for every participant and was not ordered for a clinical reason.
 The study cohort is defined in Section~\ref{sec:method-population}.
-Three data sets on these participants were used, summarised in Table~\ref{tab:data-overview}.
+Three data sets from the cohort were used, summarised in Table~\ref{tab:data-overview}.
 
 \begin{table}[htbp]
   \centering
-  \caption{The three data sets, each linked to the others by the participant's study identifier.}
+  \caption{The three data sets, each linked to the others by the participant's study identifier. Each data set is counted on its own; how many of its participants are in the visual analysis is given in Sections~\ref{sec:data-cohort} and~\ref{sec:data-medis}.}
   \label{tab:data-overview}
   \small
   \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}X l r >{\raggedright\arraybackslash}p{0.2\linewidth}}
     \toprule
     Data set & Content & Visit & Participants & Used for \\
     \midrule
-    CCTA volumes (Section~\ref{sec:data-cohort}) & contrast-enhanced CT volumes of the heart & baseline & [n] & CoronaryExplorer and geometric features \\
+    CCTA volumes (Section~\ref{sec:data-cohort}) & contrast-enhanced CT volumes of the heart & baseline & 1,797 & CoronaryExplorer and geometric features \\
     Visual analysis (Section~\ref{sec:data-plaque-location}) & stenosis grade per segment and risk factors & both & 2,103 & cohort, outcome and covariates \\
-    Medis centerlines and contours (Section~\ref{sec:data-medis}) & centerlines labelled by segment and lumen contours of segments with atherosclerotic plaque & baseline & 599 & reference for CoronaryExplorer \\
+    Medis centerlines and contours (Section~\ref{sec:data-medis}) & centerlines labelled by segment and lumen contours of segments with atherosclerotic plaque & baseline & 600 & reference for CoronaryExplorer \\
     \bottomrule
   \end{tabularx}
 \end{table}

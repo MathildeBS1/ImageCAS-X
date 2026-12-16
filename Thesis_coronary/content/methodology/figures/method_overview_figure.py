@@ -13,13 +13,15 @@ heads and theta; the caption names what each drawing shows. Cards in the order o
                    with its nine segments coloured, stronger where the artery bends
   3 Reliability    a Bland-Altman miniature (comparison with Medis) and two groups of dots (known groups)
   4 Models         the inputs (the six risk factors as the glyphs of fig:intro-design, '+', the three models with
-                   their feature keys, one row per model), the outcome (obstructive plaque: 6-22 mm of the real LAD cut
-                   open, its lumen narrowed by a yellow plaque at both cut edges), association (odds ratios with intervals)
+                   their feature keys, one row per model), the outcome (plaque: 6-22 mm of the real LAD cut open, its lumen
+                   a little narrowed by a yellow plaque at both cut edges), association (odds ratios with intervals)
                    and added value (two ROC curves: base grey, extended black)
-  5 Secondary      the colour key, a plaque-free artery (grey dot) above one with mild plaque at baseline (black dot),
-                   and per feature (its key as row label) the odds ratio of each cohort with its interval
+  5 Secondary      severity (four LAD pieces with growing plaque, grades 0-3), the cross-sectional design (one artery
+                   with plaque, 1, without the '10 years' arrow) and, per feature of the secondary models (angle,
+                   asymmetry, average curvature as row labels), the odds ratio of the main model (grey) and of a
+                   secondary analysis (black) with its interval
 Terms used, all defined before the figure's \\ref or in its own stage sentence: CoronaryExplorer, Medis, LM, LAD,
-LCx, O, theta, curvature, obstructive plaque, follow-up, odds ratio.
+LCx, O, theta, curvature, plaque, follow-up, odds ratio.
 
 Data. The arteries are real tracings: ImageCAS-X scan 195 (the public data set in ~/Desktop/Speciale/ImageCAS-X_dataset,
 CoronaryExplorer centerlines and lumen surface), the tree of fig:intro-design, read by Scan of
@@ -85,6 +87,11 @@ plaque (bottom) instead of plaque-free vs mild, without the dots; the figure goe
 as two arteries, obstructive plaque labelled 1 above a plaque-free one labelled 0. Card 5 (2.30 in) repeats card 4's
 reading for the other cohort: an artery with a little plaque at baseline, '10 years', the same 1/0 outcome, then the
 odds ratios of both cohorts per feature.
+2026-12-16 (user, plan graceful-mapping-avalanche: "redraw the figure to match the current design"): any plaque is the
+only outcome and the secondary analyses are severity and the cross-sectional design. Card 4's '1' artery a little
+narrowed (ANY = 0.35) instead of obstructive. Card 5 rewritten: the grades 0-3 (amount 0, 0.30, 0.60, 1.0), one artery
+with plaque in the same scan (no arrow), and grey (main) / black (secondary) odds ratios in three rows (the curvature
+profile is not in the secondary models); the plaque-at-baseline cohort is gone.
 Writes method_overview_figure.{pdf,png} and each stage alone, method_overview_stage1-5.png, next to this file.
 """
 import sys
@@ -521,9 +528,12 @@ def years_arrow(card, a0, a1, b):
     card.text((a0 + a1) / 2, b + 0.09, "10 years", color=INK2)
 
 
+ANY = 0.35  # the plaque of the binary outcome: any plaque, the lumen only a little narrowed
+
+
 def outcome_pair(card, sc, a0, a1):
-    """The binary outcome: an artery with obstructive plaque (1) above a plaque-free one (0), labelled at the right."""
-    for (b0, b1), amount, lab in (((0.43, 0.75), 1.0, "1"), ((0.05, 0.37), 0.0, "0")):
+    """The binary outcome: an artery with plaque (1) above a plaque-free one (0), labelled at the right."""
+    for (b0, b1), amount, lab in (((0.43, 0.75), ANY, "1"), ((0.05, 0.37), 0.0, "0")):
         plaque_artery(card, (a0, b0, a1, b1), sc, 8.0, 18.0, amount=amount)
         card.text(a1 + 0.05, (b0 + b1) / 2, lab, color=INK)
 
@@ -549,7 +559,7 @@ def stage_models(card, sc):
         for j, draw in enumerate(draws):
             a = a0 + j * (gw + sep)
             draw(OnCard(ax, card.region((a, b - gh / 2, a + gw, b + gh / 2), (0, 0), (0.36, 0.24))))
-    # about 10 years later the binary outcome: obstructive plaque (1) or not (0)
+    # about 10 years later the binary outcome: plaque (1) or not (0)
     years_arrow(card, 0.84, 1.18, 0.40)
     outcome_pair(card, sc, 1.22, 1.72)
     # association (odds ratios with intervals) and added value (base grey, extended black)
@@ -565,22 +575,32 @@ def stage_models(card, sc):
 
 
 def stage_secondary(card, sc):
-    """The same models in a second cohort, read as card 4: an artery with a little plaque at baseline, the 10 years,
-    the same binary outcome (1 above 0), then per feature (its key as the row label) the odds ratio of each cohort
-    with its interval (grey: plaque-free cohort, black: plaque at baseline)."""
+    """The two secondary analyses, then their odds ratios beside the main ones. Left, severity: four LAD pieces with
+    growing plaque, the ordered grades 0 (none) to 3 (moderate or worse), labelled at the right. Middle, the
+    cross-sectional design: one artery with plaque labelled 1 and no '10 years' arrow (plaque in the same baseline
+    scan). Right, per feature of the secondary models (its key as the row label: angle, asymmetry, average curvature)
+    the odds ratio of the main model (grey) and of a secondary analysis (black), each with its interval."""
     w, ax = card.w, card.ax
-    plaque_artery(card, (0.03, 0.26, 0.42, 0.54), sc, 8.0, 18.0, amount=0.30)
-    years_arrow(card, 0.50, 0.86, 0.40)
-    outcome_pair(card, sc, 0.90, 1.26)
-    lo_y, hi_y, b_lo, b_hi = -0.6, 3.6, 0.06, 0.74
-    T = card.region((1.66, b_lo, w - 0.05, b_hi), (-0.9, lo_y), (1.2, hi_y), equal=False)
-    forest(ax, T, [[0.30, 0.20], [0.20, 0.05], [0.45, -0.35], [0.25, 0.30]],
-           [[0.05, -0.20], [-0.05, -0.40], [0.20, -0.80], [0.00, -0.15]],
-           [[0.55, 0.60], [0.45, 0.50], [0.70, 0.10], [0.50, 0.75]], [MUTED, INK], offsets=(0.17, -0.17))
+    # severity: the grades 0 to 3, bottom to top
+    hb, gap = 0.165, 0.02
+    for g, amount in enumerate((0.0, 0.30, 0.60, 1.0)):
+        b0 = 0.035 + g * (hb + gap)
+        plaque_artery(card, (0.04, b0, 0.40, b0 + hb), sc, 8.0, 18.0, amount=amount)
+        card.text(0.45, b0 + hb / 2, str(g), color=INK)
+    # the cross-sectional design: plaque in the same scan, no follow-up
+    plaque_artery(card, (0.58, 0.26, 0.96, 0.54), sc, 8.0, 18.0, amount=ANY)
+    card.text(1.01, 0.40, "1", color=INK)
+    # the odds ratios: grey the main model, black the secondary analysis
+    keys = lad_keys(sc)[:3]
+    lo_y, hi_y, b_lo, b_hi = -0.6, 2.6, 0.08, 0.72
+    T = card.region((1.48, b_lo, w - 0.06, b_hi), (-0.9, lo_y), (1.2, hi_y), equal=False)
+    forest(ax, T, [[0.30, 0.20], [0.20, 0.45], [-0.25, 0.15]],
+           [[0.05, -0.05], [-0.05, 0.15], [-0.45, -0.15]],
+           [[0.55, 0.45], [0.45, 0.75], [-0.05, 0.45]], [MUTED, INK], offsets=(0.17, -0.17))
     gw, gh = 0.22, 0.12
-    for k, draw in enumerate(lad_keys(sc)):  # each row labelled with its feature's key
-        b = b_lo + ((3 - k) - lo_y) / (hi_y - lo_y) * (b_hi - b_lo)
-        draw(OnCard(ax, card.region((1.44, b - gh / 2, 1.44 + gw, b + gh / 2), (0, 0), (0.36, 0.24)), lw=0.8))
+    for k, draw in enumerate(keys):  # each row labelled with its feature's key
+        b = b_lo + ((2 - k) - lo_y) / (hi_y - lo_y) * (b_hi - b_lo)
+        draw(OnCard(ax, card.region((1.18, b - gh / 2, 1.18 + gw, b + gh / 2), (0, 0), (0.36, 0.24)), lw=0.8))
 
 
 def main():
