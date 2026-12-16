@@ -107,6 +107,9 @@ one logistic GLM each for the pLAD and the mLAD (PROFILE_SEGS), on the curvature
   (profile_cv, 2026-12-07, user): per participant as for the bifurcation model, same folds, repeats and measures; the
   standardisation and the FPCA (mean curve, K components, score SDs) refitted in each training fold with K fixed, the
   held-out curves scored on the training components (helpers.fpca_score).
+  RCA (Appendix app:secondary-profile; 2026-12-16, user: chosen after the main results were known): the same model in
+  the pRCA, mRCA and dRCA (RCA_PROFILE_SEGS), each with its own FPCA; beta(t) with its band only, no test, no
+  cross-validation, no stability; profile_beta_rca.pdf.
 
 Model checks of the extended main models (added 2026-11-30, user: assumptions of the
 covariates), reported, never used to change a model:
@@ -377,6 +380,11 @@ def run_models(P, S, nodes=30, G=None):
             res["missing"] = profile_missing(S, P, G, seg)
             if "test" in res:
                 out["tests"][f"profile {seg}"] = res["test"]
+        out["profile rca"] = {}
+        for seg in RCA_PROFILE_SEGS:
+            R, X = profile_rows(C, G, seg)
+            out["profile rca"][seg] = res = profile_fit(P, R, X, boot=0) if len(R) else {"n": (0, 0)}
+            res["missing"] = profile_missing(S, P, G, seg)
     return out
 
 
@@ -384,6 +392,7 @@ def run_models(P, S, nodes=30, G=None):
 
 PROFILE_SEGS = ("plad", "mlad")  # as prespecified (user, 2026-12-09: "make the profile model only pLAD and mLAD with any
 # plaque"); the dLAD and RCA added on 2026-12-07 are dropped again (exploratory fits in profile_questions.py)
+RCA_PROFILE_SEGS = ("prca", "mrca", "drca")  # Appendix app:secondary-profile (2026-12-16, user): beta(t) only, no test
 
 
 def profile_rows(C, G, seg):
@@ -508,6 +517,30 @@ def profile_report(prof):
     return rep
 
 
+def profile_rca_report(prof):
+    """Appendix app:secondary-profile: per RCA segment the participants and events, the rows left out, the FVE per
+    component and where the band of beta(t) excludes zero; no test."""
+    from helpers import count
+    rep = ["## Secondary: curvature profile in the RCA\n",
+           f"The curvature profile model of each RCA segment (own FPCA, K = {helpers.K}); beta(t) with its 95% band, "
+           "an estimate only, no test.\n"]
+    for seg, r in prof.items():
+        n, ev = r["n"]
+        rep.append(f"### {helpers.SEG_LABEL[seg]}\n\nParticipants {count(n)}, with the outcome ({OUTCOME_LABEL}) in the "
+                   f"segment {count(ev)}.\n")
+        if "missing" in r:
+            m = r["missing"]
+            rep += helpers.md_table(["", "n left out", "kept", "left out"],
+                                    [("no curve", count(m["left out"]), m["kept"], m["left out share"])]
+                                    + [(f"  {k}", count(v), "", "") for k, v in m["reasons"].items()])
+        if "beta" not in r:
+            rep.append(f"Not fitted: fewer than {helpers.MIN_CELL} events or non-events.\n")
+            continue
+        rep.append("FVE, %: " + ", ".join(f"{100 * v:.1f}" for v in r["fve"]) + "\n")
+        rep.append(band_line(r) + "\n")
+    return rep
+
+
 def profile_plot_rows(prof):
     """{segment label: tidy dict} of the fitted profile models, the input of draw_beta, draw_modes and
     draw_components."""
@@ -525,6 +558,12 @@ def plot_profiles(prof, folder, suffix=""):
     return draw_beta(rows, Path(folder) / f"profile_beta{suffix}") + \
         draw_components(rows, Path(folder) / f"profile_components{suffix}") + \
         draw_modes(rows, Path(folder) / f"profile_modes{suffix}")
+
+
+def plot_beta_rca(prof, folder):
+    """profile_beta_rca: beta(t) of the three RCA segments side by side (Appendix app:secondary-profile)."""
+    rows = profile_plot_rows(prof)
+    return draw_beta(rows, Path(folder) / "profile_beta_rca") if rows else []
 
 
 T_LABEL = "Position $t$, proximal (0) to distal (1)"  # which end is which (2026-12-10, user: clearer figures)
@@ -914,6 +953,8 @@ def report(out, S, script=None, title="Association models (Methods §Statistical
     rep += (coef_table(fits["Mundlak split"]) + ["\nBetween- and within-participant odds ratios; estimates only, no "
                                                  "test.\n"] if "Mundlak split" in fits
             else ["Not fitted (no main curvature model).\n"])
+    if "profile rca" in out:
+        rep += profile_rca_report(out["profile rca"])
     rep += profile_report(out["profile"]) if "profile" in out else \
         ["## Curvature profile models\n", "Not fitted: no curves given (--profiles).\n"]
     if "cv" in out:
@@ -1200,6 +1241,13 @@ def check_models():
         assert sec not in text, sec
     with tempfile.TemporaryDirectory() as d:
         assert all(f.stat().st_size > 0 for f in plot_forest({"Longitudinal": out}, d))
+    G = pd.DataFrame([{"id": i, "seg": s, **{f"g{j}": v for j, v in enumerate(rng.normal(size=helpers.GRID_N))}}
+                      for s in PROFILE_SEGS + RCA_PROFILE_SEGS for i in C["id"].unique()])
+    with np.errstate(over="ignore"):
+        og = run_models(P, S, nodes=10, G=G)
+    assert set(og["profile"]) == set(PROFILE_SEGS) and set(og["profile rca"]) == set(RCA_PROFILE_SEGS)
+    assert not any(t.startswith("profile") and t.split()[-1] in RCA_PROFILE_SEGS for t in og["tests"]), og["tests"]
+    assert "## Secondary: curvature profile in the RCA" in report(og, C)
     check_profile_models(rng, P, C)
     print("association_models: all checks passed")
 
@@ -1270,6 +1318,11 @@ def check_profile_models(rng, P, C):
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         assert len(plot_profiles(prof, d)) == 6  # profile_beta, profile_components and profile_modes, pdf and png
+        rca = {"prca": r, "mrca": {"n": (3, 1), "missing": m}, "drca": r}
+        assert sorted(Path(f).name for f in plot_beta_rca(rca, d)) == ["profile_beta_rca.pdf", "profile_beta_rca.png"]
+    text = "\n".join(profile_rca_report(rca))
+    assert "FVE" in text and "beta(t): the band" in text and "Not fitted" in text and "LR" not in text, text
+    assert set(RCA_PROFILE_SEGS) <= set(helpers.SEG_LABEL) and not set(RCA_PROFILE_SEGS) & set(PROFILE_SEGS)
 
 
 # ---------------------------------------------------------------- main
@@ -1297,6 +1350,8 @@ def main_models():
     print("figures:", ", ".join(str(f) for f in plot_forest({"Longitudinal": out}, Path(args.out).parent)))
     if "profile" in out:
         print("figures:", ", ".join(str(f) for f in plot_profiles(out["profile"], Path(args.out).parent)))
+    if "profile rca" in out:
+        print("figures:", ", ".join(str(f) for f in plot_beta_rca(out["profile rca"], Path(args.out).parent)))
 
 
 def fit_cohort(bl, fu, rows, profiles, args):

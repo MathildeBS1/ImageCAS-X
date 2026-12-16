@@ -2116,9 +2116,9 @@ minimum length before any outcome is linked.
 PROFILE_SEGS = ("plad", "mlad", "dlad")  # in this order: part 0, 1, 2 of helpers.segment_grids
 
 
-PROFILE_ARTERIES = ("LAD",)  # the arteries with profile grids; segments helpers.NAMES[artery], parts 0, 1, 2. The RCA
-# (2026-12-07) was dropped on 2026-12-10 (user: run_all.sh computes only what the thesis needs; profile_questions.py
-# makes its own RCA grids); lad_grids still takes artery="RCA".
+PROFILE_ARTERIES = ("LAD", "RCA")  # the arteries with profile grids; segments helpers.NAMES[artery], parts 0, 1, 2. The
+# RCA (2026-12-07) was dropped on 2026-12-10 and is back on 2026-12-16 (user: the RCA profile models of Appendix
+# app:secondary-profile, fitted by s06 models).
 
 
 def lad_grids(lad, ids, artery="LAD"):
