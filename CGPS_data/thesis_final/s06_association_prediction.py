@@ -107,9 +107,10 @@ one logistic GLM each for the pLAD and the mLAD (PROFILE_SEGS), on the curvature
   (profile_cv, 2026-12-07, user): per participant as for the bifurcation model, same folds, repeats and measures; the
   standardisation and the FPCA (mean curve, K components, score SDs) refitted in each training fold with K fixed, the
   held-out curves scored on the training components (helpers.fpca_score).
-  RCA (Appendix app:secondary-profile; 2026-12-16, user: chosen after the main results were known): the same model in
-  the pRCA, mRCA and dRCA (RCA_PROFILE_SEGS), each with its own FPCA; beta(t) with its band only, no test, no
-  cross-validation, no stability; profile_beta_rca.pdf.
+  Other segments (2026-12-16, user: "compute all beta for the nine segments", "make it just one beta file"; chosen
+  after the main results were known): the same model in the other seven segments (OTHER_PROFILE_SEGS: dLAD, the
+  three LCx and the three RCA segments), each with its own FPCA; beta(t) with its band only, no test, no
+  cross-validation, no stability. profile_beta.pdf then holds beta(t) of all nine segments, one row per artery.
 
 Model checks of the extended main models (added 2026-11-30, user: assumptions of the
 covariates), reported, never used to change a model:
@@ -380,10 +381,10 @@ def run_models(P, S, nodes=30, G=None):
             res["missing"] = profile_missing(S, P, G, seg)
             if "test" in res:
                 out["tests"][f"profile {seg}"] = res["test"]
-        out["profile rca"] = {}
-        for seg in RCA_PROFILE_SEGS:
+        out["profile other"] = {}
+        for seg in OTHER_PROFILE_SEGS:
             R, X = profile_rows(C, G, seg)
-            out["profile rca"][seg] = res = profile_fit(P, R, X, boot=0) if len(R) else {"n": (0, 0)}
+            out["profile other"][seg] = res = profile_fit(P, R, X, boot=0) if len(R) else {"n": (0, 0)}
             res["missing"] = profile_missing(S, P, G, seg)
     return out
 
@@ -392,7 +393,7 @@ def run_models(P, S, nodes=30, G=None):
 
 PROFILE_SEGS = ("plad", "mlad")  # as prespecified (user, 2026-12-09: "make the profile model only pLAD and mLAD with any
 # plaque"); the dLAD and RCA added on 2026-12-07 are dropped again (exploratory fits in profile_questions.py)
-RCA_PROFILE_SEGS = ("prca", "mrca", "drca")  # Appendix app:secondary-profile (2026-12-16, user): beta(t) only, no test
+OTHER_PROFILE_SEGS = tuple(s for s in helpers.SEGS if s not in PROFILE_SEGS)  # beta(t) only, no test (2026-12-16, user)
 
 
 def profile_rows(C, G, seg):
@@ -517,13 +518,13 @@ def profile_report(prof):
     return rep
 
 
-def profile_rca_report(prof):
-    """Appendix app:secondary-profile: per RCA segment the participants and events, the rows left out, the FVE per
-    component and where the band of beta(t) excludes zero; no test."""
+def profile_other_report(prof):
+    """The other seven segments: per segment the participants and events, the rows left out, the FVE per component and
+    where the band of beta(t) excludes zero; no test."""
     from helpers import count
-    rep = ["## Secondary: curvature profile in the RCA\n",
-           f"The curvature profile model of each RCA segment (own FPCA, K = {helpers.K}); beta(t) with its 95% band, "
-           "an estimate only, no test.\n"]
+    rep = ["## Secondary: curvature profile in the other segments\n",
+           f"The curvature profile model of each of the other seven segments (own FPCA, K = {helpers.K}); beta(t) with "
+           "its 95% band, an estimate only, no test.\n"]
     for seg, r in prof.items():
         n, ev = r["n"]
         rep.append(f"### {helpers.SEG_LABEL[seg]}\n\nParticipants {count(n)}, with the outcome ({OUTCOME_LABEL}) in the "
@@ -549,21 +550,18 @@ def profile_plot_rows(prof):
             for seg, r in prof.items() if "test" in r}
 
 
-def plot_profiles(prof, folder, suffix=""):
-    """profile_beta<suffix> (Results fig:results-beta), profile_components<suffix> (Results
-    fig:results-fpca-components) and profile_modes<suffix> (the modes, kept to choose from)."""
+def plot_profiles(prof, folder, suffix="", other=None):
+    """profile_beta<suffix> (Results fig:results-beta; with other, the fits of the other segments, beta(t) of all nine
+    segments in helpers.SEGS order), profile_components<suffix> (Results fig:results-fpca-components) and
+    profile_modes<suffix> (the modes, kept to choose from), the last two of prof only."""
     rows = profile_plot_rows(prof)
     if not rows:
         return []
-    return draw_beta(rows, Path(folder) / f"profile_beta{suffix}") + \
+    every = {**prof, **(other or {})}
+    betas = profile_plot_rows({s: every[s] for s in helpers.SEGS if s in every})
+    return draw_beta(betas, Path(folder) / f"profile_beta{suffix}") + \
         draw_components(rows, Path(folder) / f"profile_components{suffix}") + \
         draw_modes(rows, Path(folder) / f"profile_modes{suffix}")
-
-
-def plot_beta_rca(prof, folder):
-    """profile_beta_rca: beta(t) of the three RCA segments side by side (Appendix app:secondary-profile)."""
-    rows = profile_plot_rows(prof)
-    return draw_beta(rows, Path(folder) / "profile_beta_rca") if rows else []
 
 
 T_LABEL = "Position $t$, proximal (0) to distal (1)"  # which end is which (2026-12-10, user: clearer figures)
@@ -573,22 +571,29 @@ def draw_beta(rows, stem):
     """beta(t) with its simultaneous 95% band, one panel per segment side by side, shared y (2026-12-10, user: one
     beta(t) figure, the modes to the appendix). rows: {segment label: {"beta", "band"}}. Each segment in its colour of
     the extremes figure (s05, SERIES by part: proximal yellow, mid pink, distal purple; 2026-12-10, user), the line
-    deepened so a thin line shows on white."""
+    deepened so a thin line shows on white. More than three segments: three per row (2026-12-16, all nine segments,
+    one row per artery); x label on the bottom row, y label on the first column."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(1, len(rows), figsize=(helpers.FIG_W, 2.3), sharey=True, constrained_layout=True,
+    ncol = min(3, len(rows))
+    nrow = -(-len(rows) // ncol)
+    fig, axes = plt.subplots(nrow, ncol, figsize=(helpers.FIG_W, 2.3 * nrow), sharey=True, constrained_layout=True,
                              squeeze=False)
-    for ax, (lab, r) in zip(axes[0], rows.items()):
+    for ax in axes.flat[len(rows):]:
+        ax.set_visible(False)
+    for i, (ax, (lab, r)) in enumerate(zip(axes.flat, rows.items())):
         t = np.linspace(0, 1, len(r["beta"]))
         c = helpers.SERIES[next((i for i, p in enumerate(helpers.PARTS) if lab.lower().startswith(p.lower())), 0)]
         ax.fill_between(t, *r["band"], color=helpers.tint(c, 0.6), lw=0)
         ax.plot(t, r["beta"], color=helpers.darken(c, 0.12), lw=1.2)
         ax.axhline(0, color=helpers.INK2, lw=0.7)
         ax.text(0.03, 0.97, lab, transform=ax.transAxes, ha="left", va="top", fontsize=8.5, color=helpers.INK)
-        ax.set_xlabel(T_LABEL, fontsize=8.5, color=helpers.INK2)
+        if i + ncol >= len(rows):
+            ax.set_xlabel(T_LABEL, fontsize=8.5, color=helpers.INK2)
         ax.set_xlim(0, 1)
         helpers.style(ax)
-    axes[0, 0].set_ylabel(r"$\beta(t)$ (log odds scale)", fontsize=8.5, color=helpers.INK2)
+    for row in axes:
+        row[0].set_ylabel(r"$\beta(t)$ (log odds scale)", fontsize=8.5, color=helpers.INK2)
     return helpers.save(fig, stem)
 
 
@@ -953,8 +958,8 @@ def report(out, S, script=None, title="Association models (Methods §Statistical
     rep += (coef_table(fits["Mundlak split"]) + ["\nBetween- and within-participant odds ratios; estimates only, no "
                                                  "test.\n"] if "Mundlak split" in fits
             else ["Not fitted (no main curvature model).\n"])
-    if "profile rca" in out:
-        rep += profile_rca_report(out["profile rca"])
+    if "profile other" in out:
+        rep += profile_other_report(out["profile other"])
     rep += profile_report(out["profile"]) if "profile" in out else \
         ["## Curvature profile models\n", "Not fitted: no curves given (--profiles).\n"]
     if "cv" in out:
@@ -1242,12 +1247,12 @@ def check_models():
     with tempfile.TemporaryDirectory() as d:
         assert all(f.stat().st_size > 0 for f in plot_forest({"Longitudinal": out}, d))
     G = pd.DataFrame([{"id": i, "seg": s, **{f"g{j}": v for j, v in enumerate(rng.normal(size=helpers.GRID_N))}}
-                      for s in PROFILE_SEGS + RCA_PROFILE_SEGS for i in C["id"].unique()])
+                      for s in helpers.SEGS for i in C["id"].unique()])
     with np.errstate(over="ignore"):
         og = run_models(P, S, nodes=10, G=G)
-    assert set(og["profile"]) == set(PROFILE_SEGS) and set(og["profile rca"]) == set(RCA_PROFILE_SEGS)
-    assert not any(t.startswith("profile") and t.split()[-1] in RCA_PROFILE_SEGS for t in og["tests"]), og["tests"]
-    assert "## Secondary: curvature profile in the RCA" in report(og, C)
+    assert set(og["profile"]) == set(PROFILE_SEGS) and set(og["profile other"]) == set(OTHER_PROFILE_SEGS)
+    assert not any(t.startswith("profile") and t.split()[-1] in OTHER_PROFILE_SEGS for t in og["tests"]), og["tests"]
+    assert "## Secondary: curvature profile in the other segments" in report(og, C)
     check_profile_models(rng, P, C)
     print("association_models: all checks passed")
 
@@ -1318,11 +1323,12 @@ def check_profile_models(rng, P, C):
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         assert len(plot_profiles(prof, d)) == 6  # profile_beta, profile_components and profile_modes, pdf and png
-        rca = {"prca": r, "mrca": {"n": (3, 1), "missing": m}, "drca": r}
-        assert sorted(Path(f).name for f in plot_beta_rca(rca, d)) == ["profile_beta_rca.pdf", "profile_beta_rca.png"]
-    text = "\n".join(profile_rca_report(rca))
+        other = {s: r for s in OTHER_PROFILE_SEGS} | {"mcx": {"n": (3, 1), "missing": m}}
+        files = plot_profiles(prof, d, other=other)
+        assert len(files) == 6 and not list(Path(d).glob("profile_beta_*")), files  # still one beta(t) file
+    text = "\n".join(profile_other_report(other))
     assert "FVE" in text and "beta(t): the band" in text and "Not fitted" in text and "LR" not in text, text
-    assert set(RCA_PROFILE_SEGS) <= set(helpers.SEG_LABEL) and not set(RCA_PROFILE_SEGS) & set(PROFILE_SEGS)
+    assert len(OTHER_PROFILE_SEGS) == 7 and not set(OTHER_PROFILE_SEGS) & set(PROFILE_SEGS)
 
 
 # ---------------------------------------------------------------- main
@@ -1349,9 +1355,8 @@ def main_models():
     print(text)
     print("figures:", ", ".join(str(f) for f in plot_forest({"Longitudinal": out}, Path(args.out).parent)))
     if "profile" in out:
-        print("figures:", ", ".join(str(f) for f in plot_profiles(out["profile"], Path(args.out).parent)))
-    if "profile rca" in out:
-        print("figures:", ", ".join(str(f) for f in plot_beta_rca(out["profile rca"], Path(args.out).parent)))
+        print("figures:", ", ".join(str(f) for f in plot_profiles(out["profile"], Path(args.out).parent,
+                                                                    other=out.get("profile other"))))
 
 
 def fit_cohort(bl, fu, rows, profiles, args):

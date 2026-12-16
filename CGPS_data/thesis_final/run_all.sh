@@ -15,8 +15,8 @@
 # the thesis, so no old experiments"): dated folders; s01 label_counts dropped (a probe); s03 Medis examples, known
 # groups and data_chapter outcome_counts (the segment Sankey of Results) added; s05 extremes only the figures of the
 # thesis (component 1; pLAD and mLAD, 3 options x every view since 2026-12-10, user); s05 profiles the LAD only; s06 without the interaction model.
-# 2026-12-16 (user: everything the appendix needs in run_all): s05 profiles also the RCA grids, s06 models the RCA
-# profile models (app:secondary-profile), and bifurcation_window.py (app:secondary-proximal).
+# 2026-12-16 (user: everything the appendix needs in run_all): s05 profiles the grids of all nine segments, s06 models
+# beta(t) of all nine in profile_beta.pdf, and bifurcation_window.py (app:secondary-proximal).
 # What each step feeds is named in its step line.
 
 set -euo pipefail
@@ -48,7 +48,7 @@ step "outcome_counts: who developed plaque and where, segment Sankey (Results se
 python $S/data_chapter.py outcome_counts --ct-rows $R/cohort_tables --out $D/outcome_counts.md --figures $D \
     --rows $R/outcome_counts_rows
 
-step "s05 profiles: pLAD, mLAD and the three RCA segments (sec:method-fpca, app:secondary-profile)"
+step "s05 profiles: all nine segments (sec:method-fpca)"
 python $S/s05_curvature_profile.py profiles --rows $R/profile_grids --ct-rows $R/cohort_tables --out $D/profile_grids.md
 
 step "s05 extremes: component 1 near +2 and -2 SD, pLAD and mLAD, 3 options x every view to choose from (fig:results-fpca-extremes; ids printed here only)"
@@ -72,7 +72,7 @@ step "s03 known groups: curvature by hypertension, asymmetry by dominance (sec:r
 python $S/s03_reliability.py hypertension --rows $R/hypertension_curvature --out $D/hypertension_curvature.md
 python $S/s03_reliability.py dominance --cohort clean --workers 8 --rows $R/dominance_check --out $D/dominance_check.md
 
-step "s06 models: the main models, Appendix analyses (incl. the RCA profile models) and cross-validation (reads the outcome)"
+step "s06 models: the main models, Appendix analyses (incl. beta(t) of the other seven segments) and cross-validation (reads the outcome)"
 python $S/s06_association_prediction.py models --rows $R/cohort_tables --profiles $R/profile_grids --folds 10 \
     --repeats 50 --out $D/association_models.md
 
@@ -111,7 +111,7 @@ step "done"
 echo "Reports and every thesis figure: $D/"
 echo "Rows (server only): $R/"
 echo "Thesis figures to copy after the data rules are checked:"
-echo "  $D/association_forest.pdf, profile_beta.pdf, profile_beta_rca.pdf, profile_components.pdf, severity.pdf, cross_sectional.pdf, cross_sectional_severity.pdf -> results/figures/models/"
+echo "  $D/association_forest.pdf, profile_beta.pdf, profile_components.pdf, severity.pdf, cross_sectional.pdf, cross_sectional_severity.pdf -> results/figures/models/"
 echo "  $D/segment_grades_plaque_free.pdf -> results/figures/cohort/"
 echo "  $D/chosen_extreme/profile_extremes_LAD_{proximal,mid}_pc1.png -> results/figures/fpca/"
 echo "  $D/bland_altman.pdf, examples_*.png, hypertension_curvature_*.pdf, dominance_scatter_clean.pdf"
