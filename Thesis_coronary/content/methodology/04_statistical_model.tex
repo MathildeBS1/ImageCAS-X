@@ -1,3 +1,6 @@
+% 2026-12-16 (user, plan noble-rolling-pearl: repetition between Technical Background and Methods): the per-SD
+%   reason cut (it stays in Technical sec:tech-glmi-odds); the follow-up pointer to sec:tech-glmi-odds dropped, since
+%   the follow-up term was cut from the Technical Background.
 % 2026-12-10 (user: "make sure the methodology match the introduction exactly"; "remove the bifurcation [interaction]
 %   model entirely"): the bifurcation interaction model (angle x signed a, eq:method-lp-bif-int) is removed from the
 %   thesis, reversing 2026-12-07; three models, as the Introduction. Cut: its opener sentence, its row of
@@ -338,9 +341,9 @@ All models used the logit link, which gives each coefficient as an odds ratio (S
 \subsection{Study Cohort, Outcome and Covariates}
 \label{sec:method-population}
 
-The study cohort consisted of the Herlev--{\O}sterbro participants without coronary plaque at baseline, defined by a segment involvement score (SIS) of zero (Section~\ref{sec:data-plaque-location}).
+The study cohort consisted of the Herlev--{\O}sterbro participants without coronary plaque at baseline, defined by a segment involvement score (SIS) of zero.
 Measuring the features in plaque-free coronary trees ensured that an association with plaque at follow-up could not be explained by geometry already altered by the disease (Section~\ref{sec:lit-risk}).
-Participants with at least one segment of the follow-up scan that could not be graded reliably were also excluded, and the cohort that remained is described in Section~\ref{sec:results-cohort}.
+Participants with a the follow-up scan that could not be graded reliably were also excluded, and the cohort that remained is described in Section~\ref{sec:results-cohort}.
 
 The outcome was incident coronary plaque, defined in a segment as plaque of any grade, minimal or worse, at follow-up in the visual analysis (Section~\ref{sec:data-plaque-location}).
 The outcome was observed at the follow-up scan of every participant in the cohort, so it was analysed as binary, with the length of follow-up as a covariate (Section~\ref{sec:method-covariates}).
@@ -360,10 +363,10 @@ For the curvature model, each of the nine segments had its own outcome, related 
 \label{sec:method-covariates}%
 To keep an association with the features from standing in for an established risk factor, all three models were adjusted for the six risk factors of SCORE2 \cite{score2_2021}: age, sex, current smoking, systolic blood pressure, total cholesterol and HDL cholesterol.
 Taking them from SCORE2 fixed the set in advance by an external source, and each factor entered as its own linear term with a coefficient estimated for incident coronary plaque.
-The factors and the geometric features were divided by their SD, so that their odds ratios are per SD and can be compared between covariates measured in different units (Section~\ref{sec:tech-glmi-odds}).
+The factors and the geometric features were divided by their SD (Section~\ref{sec:tech-glmi-odds}).
 For curvature, the mean and SD were taken over the participants separately for each segment, so a standardised curvature of one marks a segment one SD more curved than the same segment in the other participants.
-The risk of developing plaque grows with the time between the two scans, so the follow-up time entered as its logarithm with a coefficient $\gamma$ estimated from the data (Section~\ref{sec:tech-glmi-odds}).
-Participants without CoronaryExplorer output, a risk factor or the follow-up time were left out, and each model used the participants or segments with its geometric features and a graded outcome in the segments of its outcome (Section~\ref{sec:results-missing}).
+The risk of developing plaque grows with the time between the two scans, so the follow-up time entered as its logarithm with a coefficient $\gamma$ estimated from the data.
+Participants without a visual analysis, risk factor or the follow-up time were left out, and each model used the participants or segments with its geometric features and a graded outcome in the segments of its outcome (Section~\ref{sec:results-missing}).
 The covariates of the three models are summarised in Table~\ref{tab:method-covariates}.
 
 \begin{table}[htbp]

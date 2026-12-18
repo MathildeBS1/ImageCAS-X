@@ -227,9 +227,6 @@ Most of what is known about coronary geometry and plaque comes from arteries tha
 In such arteries, it cannot be determined whether the geometry predisposed the artery to plaque or the plaque remodelled the artery (Section~\ref{sec:lit-risk}).
 This thesis approached the question from the other end.
 The geometry was measured in 962 randomly sampled participants from the general population whose baseline scans showed no plaque, although very small plaque may have been missed at visual grading.
-All were scanned again at a planned follow-up after a median of 10.1 years, and by then 391 of them (40.6\%) had developed plaque (Section~\ref{sec:results-cohort}).
-None of the studies reviewed in Section~\ref{sec:lit-risk} followed plaque-free arteries for this long.
-In the main analysis of this thesis, plaque visible on CCTA cannot have altered the geometry it is related to.
 
 The main limitation of the design concerns the outcome.
 Each scan was graded visually by only one of six cardiologists (Section~\ref{sec:data-plaque-location}), and without a second reading the agreement between readers could not be assessed.
@@ -249,9 +246,16 @@ Future work could extract plaque volume automatically between the lumen and the 
 The geometric features were computed automatically from the output of CoronaryExplorer, an in-house deep learning segmentation model.
 The model was fine-tuned on scans from another scanner, which makes the Herlev--{\O}sterbro scans out of distribution, and its errors are likely larger here, as it was more uncertain on nearly all of them than on its own test scans (Figure~\ref{fig:method-tracer-shift}).
 Without a ground truth for these scans, the size of the errors is unknown, but two indirect checks suggest that the features follow the true geometry of the arteries.
-First, both known groups differed in the expected direction (Section~\ref{sec:results-known-groups}).
-As the LCx also gives rise to the PDA in left-dominant hearts, the asymmetry was 0.171 higher in left- than in right-dominant hearts, and the difference was located in the LCx, indicating that the feature reflects the relative size of the two arteries.
-Likewise, curvature was higher in participants with long-standing hypertension (odds ratio 1.85 per SD, 95\% CI 1.28 to 2.69), consistent with the bending of arteries exposed to prolonged high pressure.
+First, the features were compared with Medis, an independent extraction from the same scans (Table~\ref{tab:results-medis}).
+As two independent extractions are unlikely to make the same errors, close agreement suggests that both capture the true geometry.
+Curvature agreed most closely, with an ICC of 0.95.
+CoronaryExplorer measured it 0.30 degrees per mm higher than Medis, which likely reflects that the Medis centerlines had been smoothed before delivery, in addition to the 5\,mm scale of the curvature extraction (Section~\ref{sec:method-curvature}, Figure~\ref{fig:app-medis-examples-curvature}).
+A bias shared by the whole cohort leaves the odds ratios unchanged, as the features entered the models per SD.
+The angle and the asymmetry agreed less well.
+The angle had an ICC of 0.92 but wide limits of agreement, from $-18.7$ to 20.8 degrees, and the ICC of 0.65 for the asymmetry rests on only 39 participants with diseased arteries.
+However, errors from the scan itself, such as motion, noise or the limited resolution in small arteries, go undetected, as both extractions are limited in similar ways.
+The repeatability of the features could not be assessed either, as each participant had only one baseline scan.
+As Medis was only available for participants with plaque at baseline, and the ICC depends on how much the geometry varies between participants, the ICC could differ in the study cohort.
 
 % - koo2016icc: section on how to interpret ICC ("A low ICC could not only reflect the low degree of rater or
 %   measurement agreement but also relate to the lack of variability among the sampled subjects"). Same-vessel check:
@@ -263,16 +267,11 @@ Likewise, curvature was higher in participants with long-standing hypertension (
 %   PDF not in papers/): curvature "11.1% higher in the ES phase on artery level", same 5 mm Menger curvature, 71
 %   patients with suspected CAD; no heart-rate analysis, so heart rate is not attributed to it. Segment boundaries:
 %   uncited reasoning (landmark boundaries, Appendix sec:app-split).
-Second, the features were compared with Medis, an independent extraction from the same scans (Table~\ref{tab:results-medis}).
-As two independent extractions are unlikely to make the same errors, close agreement suggests that both capture the true geometry.
-Curvature agreed most closely, with an ICC of 0.95.
-CoronaryExplorer measured it 0.30 degrees per mm higher than Medis, which likely reflects that the Medis centerlines had been smoothed before delivery, in addition to the 5\,mm scale of the curvature extraction (Section~\ref{sec:method-curvature}, Figure~\ref{fig:app-medis-examples-curvature}).
-A bias shared by the whole cohort leaves the odds ratios unchanged, as the features entered the models per SD.
-The angle and the asymmetry agreed less well.
-The angle had an ICC of 0.92 but wide limits of agreement, from $-18.7$ to 20.8 degrees, and the ICC of 0.65 for the asymmetry rests on only 39 participants with diseased arteries.
-However, errors from the scan itself, such as motion, noise or the limited resolution in small arteries, go undetected, as both extractions are limited in similar ways.
-The repeatability of the features could not be assessed either, as each participant had only one baseline scan.
-As Medis was only available for participants with plaque at baseline, and the ICC depends on how much the geometry varies between participants, the ICC could differ in the study cohort.
+Second, 
+both known groups differed in the expected direction (Section~\ref{sec:results-known-groups}).
+As the LCx also gives rise to the PDA in left-dominant hearts, the asymmetry was expected to be higher in these hearts than in right-dominant hearts, and this study found it 0.171 higher.
+The difference lay in the LCx, indicating that the feature reflects the relative size of the two arteries.
+Likewise, participants with long-standing hypertension were expected and had more curved arteries (odds ratio 1.85 per SD of curvature, 95\% CI 1.28 to 2.69), consistent with the bending of arteries exposed to prolonged high pressure.
 Future work should fine-tune CoronaryExplorer on scans from the Herlev--{\O}sterbro scanner and test it against manually annotated ground truth on these scans.
 
 \section{Bifurcation}
@@ -309,10 +308,8 @@ Even without errors, the segmentation is limited by its resolution, as CoronaryE
 %   opened (PDFs not in papers/).
 Segments that curve more were less likely to develop plaque (odds ratio 0.87 per SD, 95\% CI 0.78 to 0.98). 
 This finding is the opposite of what the current theory on the link between low wall shear stress and plaque on the inner wall of a bend would predict (Section~\ref{sec:wss}).
-Past studies have disagreed widely on the direction of the association between tortuous arteries and coronary disease (Section~\ref{sec:lit-measure}).
-In referred patients, arteries with more sharp bends or a higher tortuosity index were less often diseased, which agrees with the direction found here.
-Flow simulations and stenosed coronary trees point the other way, with average curvature associated with low WSS and with stenosis (Section~\ref{sec:lit-wss}), as does the greater average turning angle in arteries with CAD (Section~\ref{sec:lit-measure}).
-All of these studies that used real arteries were cross-sectional.
+Past studies have disagreed widely on the direction of the association between tortuous arteries and coronary disease (Section~\ref{sec:lit-clinical}).
+Almost all of these studies that used real arteries were cross-sectional.
 
 % - Design comparison. Cross-sectional OR: results/04_plaque_cohort.tex. Severity numbers: results/04_plaque_cohort.tex.
 %   Caveat on who is included: sec:method-cross (user 2026-12-10). The centerline is skeletonised from the predicted
@@ -342,12 +339,15 @@ When this thesis used the same cross-sectional design, the inverse association d
 In the longitudinal severity model, the curvature odds ratios fell from 0.87 at minimal or worse to 0.83 at mild or worse and 0.46 at moderate or worse (the last resting on only 40 segments), whereas with the geometry and outcome measured from the same scan, they rose from 1.01 to 1.16 and 1.27.
 The two designs diverged most where the plaque was most severe, suggesting that the direction of the association may depend on whether the geometry is measured before or after plaque develops.
 
+% - 2026-12-17 (user): summary-dependence of the information bias (average curvature vs a count of sharp bends, e.g.
+%   li2011tortuosity) is uncited reasoning, the user's own hypothesis; hedged with "may". CITATION WANTED if kept.
 A possible explanation is that plaque distorts the measured geometry.
 As the centerline is skeletonised from the predicted lumen (Section~\ref{sec:method-tracer}), plaque that narrows the lumen could make the centerline curve around the narrowing, adding a bend that the artery itself does not have.
 This could explain the cross-sectional odds ratios rising with plaque grade, as a tighter narrowing would displace the centerline further, and raise the average curvature of the segment.
 The measured curvature could then depend on the plaque it is meant to explain, a form of information bias \cite[p.~638]{delgadorodriguez2004bias}.
-This bias may have raised the estimates of any cross-sectional study that measures curvature on a centerline following the lumen.
-Remodelling is a separate problem, in which the plaque changes the artery itself rather than only its measurement (Section~\ref{sec:lit-risk}).
+This bias could have effected any cross-sectional study that measures curvature on a centerline following the lumen.
+How much of an effect may depend on how curvature is summarised, since a small detour around a narrowing raises the average curvature but rarely adds a bend sharp enough to be counted.
+Remodelling is a separate problem, in which the plaque changes the artery itself rather than only its measurement, which could also be an explanation of the different directions (Section~\ref{sec:lit-risk}).
 A longitudinal design largely avoids both problems, although plaque below the detection limit of CCTA may already be present at baseline.
 
 % - Selection: uncited reasoning; selection on a plaque-free baseline acts on the participant, so it would shift the OR
@@ -361,17 +361,11 @@ This can be examined with the Mundlak split, which gives one odds ratio for the 
 The split gave the participant mean an odds ratio of 0.76 per SD (95\% CI 0.56 to 1.03) and the deviation 0.89 (95\% CI 0.79 to 1.01), close to the 0.87 of the main model.
 Both intervals reach one, but the deviation within the participant pointed in the same direction as the main model, suggesting that selection alone does not explain the inverse association.
 
-Average curvature also inherits the errors of the centerline, which follows the 0.5\,mm voxels of the lumen mask and shifts with any noise or motion at the lumen wall (Section~\ref{sec:method-tracer}).
-As long as this error is unrelated to whether plaque develops, it acts as random error in a baseline measurement, which pulls the odds ratio towards one but cannot by itself produce an inverse association \cite[p.~639]{delgadorodriguez2004bias}.
-Neither selection nor measurement error therefore readily explains the direction of the longitudinal association, which remains unexplained.
-
+% - 2026-12-17 (user): the per-segment paragraph and the beta(t)/PFR limitation paragraph moved to
+%   app:secondary-segment and app:secondary-pfr.
 % - Per segment (user 2026-12-14: the Discussion reports the per-segment fit, not per artery): app:secondary-segment,
 %   results still a \todonote there. Per artery cut from the appendix 2026-12-16 (association_models.md only). Events per segment: tab:app-segment-events (one row per participant and segment,
 %   hence "in 10 participants"). Future work: CFD (wss_pilot.py is a pilot, not run on the real lumens).
-Finally, the association could differ between the segments.
-With one odds ratio per segment, curvature had odds ratios from 0.59 in the distal LCx to 1.26 in the proximal RCA, eight of the nine below one, and only the interval of the mid LAD (0.76, 95\% CI 0.59 to 0.97) lay below one (Appendix~\ref{app:secondary-segment}).
-Each rests on far fewer events than the shared odds ratio, and the distal LCx developed plaque in only 10 participants (Table~\ref{tab:app-segment-events}), which leaves such odds ratios uncertain.
-
 \section{Curvature Profile}
 \label{sec:disc-profile}
 % - 2026-12-16 (user, review fixes 2, 3, 6, 8): D2 fallback from the end of the pLAD (helpers.landmark_cuts,
@@ -496,14 +490,23 @@ Each rests on far fewer events than the shared odds ratio, and the distal LCx de
 %   against Medis in plaque-free arteries: sec:data-medis. Torsion from a skeletonised centerline likely noisy (no
 %   source found; not stated).
 
+% - 2026-12-17 (user): the second and third component readings restored from 302ef20 (removed in a8f71fa); the
+%   limitation that FPCA ranks components without the outcome (68.2% and 56.7% explained) moved up beside them from the
+%   limitations paragraph, which now opens on beta(t).
 Beyond how much a segment curves, the shape of its curvature profile was also associated with incident coronary plaque, in both the proximal LAD ($p = 0.0098$) and the mid LAD ($p = 0.039$).
 To make sure the shape did not repeat how much the segment bends overall, each curvature profile was shifted by its own mean before FPCA.
 The scores therefore describe where the segment bends more or less than its own average, and by how much.
 All six components were stable over the 200 bootstrap samples, which supports reading each of them as a shape of the artery.
 
 Of the three components, the first explained the most variation, 35.0\% and 28.8\%, but it was not associated with plaque in either segment.
-The association was instead found in the second component, with odds ratios of 0.81 (95\% CI 0.67 to 1.00) in the proximal and 0.76 (0.62 to 0.94) in the mid LAD, and in the third component of the proximal LAD, 0.79 (0.65 to 0.97) (Figure~\ref{fig:results-fpca-components}).
-Each score compares the bending in some parts of the segment with the bending in others, and its odds ratio cannot tell which of these parts the association comes from.
+The association was instead found in the second and third components (Figure~\ref{fig:results-fpca-components}).
+A higher score in the second component meant more bending at the ends of the segment and less in its middle.
+Its odds ratio was 0.81 (95\% CI 0.67 to 1.00) in the proximal LAD and 0.76 (0.62 to 0.94) in the mid LAD, suggesting that in both segments bending mostly in the middle went with higher odds of incident coronary plaque.
+The third component changed sign three times along the segment.
+A higher score meant more bending at the start and about two thirds of the way along, and less about a third of the way along and at the end.
+Its odds ratio was 0.79 (0.65 to 0.97) in the proximal LAD and close to one in the mid LAD, suggesting that in the proximal LAD bending mostly about a third of the way along and at the end went with higher odds.
+FPCA chose the components without using the outcome, and as they explained only 68.2\% and 56.7\% of the variation in the proximal and mid LAD, shapes related to plaque could lie outside them.
+Each score also compares the bending in some parts of the segment with that in others, and its odds ratio cannot tell which part the association comes from.
 
 $\beta(t)$ combines the three components into one association at each position along the segment (Figure~\ref{fig:results-beta}).
 In the proximal LAD, its band lay clear of zero in two places.
@@ -524,15 +527,6 @@ Simulating the blood flow through the CoronaryExplorer lumens would show whether
 Shifting each curve by its own mean also limits how $\beta(t)$ can be read.
 A segment that bends more than its average in the middle must then bend less than its average elsewhere.
 As bending in the middle tended to go with higher odds, bending at the start may have gone with lower odds solely because these segments bend less there.
-
-A main limitation of the profile model lies in its three components.
-FPCA ranks the components by the variation they explain, without using the outcome.
-With only 68.2\% and 56.7\% of the variation explained in the proximal and mid LAD, the shapes most related to plaque could lie in the variation left out.
-In addition, $\beta(t)$ is a weighted sum of the same three eigenfunctions (Eq.~\eqref{eq:method-fpca-beta}).
-As these vary smoothly along the whole segment, $\beta(t)$ would show the effect of a short bend related to plaque wider than it really is.
-To handle both the variation left out and the widened effect, penalised functional regression was fitted after the main results were known \cite{goldsmith2011pfr}.
-It estimates $\beta(t)$ directly against the outcome from many local spline functions.
-The fit used 2.8 and 2.4 effective degrees of freedom in the proximal and mid LAD (Appendix~\ref{app:secondary-pfr}), close to the three of the components, which is consistent with the components not restricting $\beta(t)$.
 
 Another limitation concerns the end of the mid LAD, which was placed at the origin of D2 (Appendix~\ref{sec:app-split}).
 In participants without a labelled D2, it was instead placed 0.29 of the way from the end of the proximal LAD to the distal end of the artery.

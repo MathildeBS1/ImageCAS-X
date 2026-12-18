@@ -1,3 +1,8 @@
+% 2026-12-16 (user: "change the visual analysis number to be how many there were when they were linked to coronary
+%   explorer output"): opener and table 2,103 -> 1,546 (BL sheet participants with CoronaryExplorer centerlines,
+%   models_report (6).md "centerlines and in the BL sheet"; Results sec:results-flow starts from it); caption adjusted.
+%   Then (user: "rewrite for the flow"): the linking moved after the data sets are introduced, as two sentences;
+%   the study-identifier link moved from the caption to the text.
 % 2026-12-16 (user: "is the data chapter correct and up to date?" -> "yes"): the 2,103 are the participants
 %   delivered (Kit: 2,987 with a study id and both scan dates, minus every stenosis empty and the baseline clinical
 %   exclusions), not the whole cohort; "on these participants" cut, since 251 of the 1,797 volumes and 183 of the 600
@@ -31,14 +36,15 @@
 
 This thesis uses data from the Copenhagen General Population Study (CGPS), a prospective cohort study of adults from the Greater Copenhagen area, randomly selected from the Danish Civil Registration System.
 A subset of the participants underwent CCTA and were scanned again at a follow-up visit about ten years later, and they form the Herlev--{\O}sterbro cohort.
-The visual analysis of 2,103 of them was delivered for this thesis.
 The follow-up scan was part of the study for every participant and was not ordered for a clinical reason.
-The study cohort is defined in Section~\ref{sec:method-population}.
 Three data sets from the cohort were used, summarised in Table~\ref{tab:data-overview}.
+The data sets were linked by the participant's study identifier.
+Both the visual analysis and the CoronaryExplorer output were available for 1,546 participants.
+The study cohort is defined in Section~\ref{sec:method-population}.
 
 \begin{table}[htbp]
   \centering
-  \caption{The three data sets, each linked to the others by the participant's study identifier. Each data set is counted on its own; how many of its participants are in the visual analysis is given in Sections~\ref{sec:data-cohort} and~\ref{sec:data-medis}.}
+  \caption{The three data sets used in this thesis. The visual analysis is counted for the participants with CoronaryExplorer output. How many participants of the other two data sets are in the visual analysis is given in Sections~\ref{sec:data-cohort} and~\ref{sec:data-medis}.}
   \label{tab:data-overview}
   \small
   \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}X l r >{\raggedright\arraybackslash}p{0.2\linewidth}}
@@ -46,7 +52,7 @@ Three data sets from the cohort were used, summarised in Table~\ref{tab:data-ove
     Data set & Content & Visit & Participants & Used for \\
     \midrule
     CCTA volumes (Section~\ref{sec:data-cohort}) & contrast-enhanced CT volumes of the heart & baseline & 1,797 & CoronaryExplorer and geometric features \\
-    Visual analysis (Section~\ref{sec:data-plaque-location}) & stenosis grade per segment and risk factors & both & 2,103 & cohort, outcome and covariates \\
+    Visual analysis (Section~\ref{sec:data-plaque-location}) & stenosis grade per segment and risk factors & both & 1,546 & cohort, outcome and covariates \\
     Medis centerlines and contours (Section~\ref{sec:data-medis}) & centerlines labelled by segment and lumen contours of segments with atherosclerotic plaque & baseline & 600 & reference for CoronaryExplorer \\
     \bottomrule
   \end{tabularx}

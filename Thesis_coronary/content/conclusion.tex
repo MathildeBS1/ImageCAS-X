@@ -26,20 +26,21 @@
 % - 2026-12-16 (user, review fixes 1-6): "baseline scans showed no plaque" (sec:disc-outcome); "segments with greater
 %   curvature" and both pLAD stretches (Discussion opening, sec:disc-profile); "association" for "direction" (same-scan
 %   OR 1.00 is null); caveat sentence split, "Bonferroni"; "suggested" (sec:disc-measurement).
+% - 2026-12-17 (user: "make slightly more academic and include more of the important results"): findings paragraph
+%   says "was associated with" for "went with"; reverses "p-values not repeated" above. Numbers, none new:
+%   bifurcation ORs 1.08 and 1.05, p 0.53 (results/03_models.tex l. 150-151, 04_plaque_cohort.tex l. 143); curvature
+%   0.87 (0.78 to 0.98), p 0.018 (Discussion opening); same scan 1.00 (0.90 to 1.11) (04_plaque_cohort.tex l. 145);
+%   profile LR p 0.0098 pLAD, 0.039 mLAD (Discussion opening); Delta C at most 0.0061 (03_models.tex l. 203).
 
 This thesis asked whether the shape of the coronary arteries on a plaque-free scan is associated with who develops plaque, beyond the established risk factors.
 Of 962 randomly sampled participants of the Herlev--{\O}sterbro cohort whose baseline scans showed no plaque, 391 had developed plaque at the follow-up scan about 10 years later.
 
-From each baseline scan, CoronaryExplorer extracted the centerlines and lumen surfaces of the RCA, LAD and LCx, from which three features were derived: the bifurcation angle, the LAD/LCx asymmetry and the average curvature of each segment.
-No summary of curvature is established, and in earlier studies the choice of summary decided the direction of its association with plaque.
-The curvature along the proximal and mid LAD was therefore also described as a whole function by FPCA.
-Without a ground truth for these scans, the agreement with Medis and the differences between known groups suggested that the features follow the geometry of the arteries.
-
-The bifurcation angle and the LAD/LCx asymmetry were not associated with plaque.
-Curvature was, but its association depended on how and when it was measured.
-Segments with greater curvature had lower odds of developing plaque (odds ratio 0.87 per SD), whereas with the geometry and the plaque taken from the same scan the association disappeared (odds ratio 1.00).
-Described as a shape, the proximal LAD told a different story, as bending in the middle of the segment went with higher odds, in the direction expected from low wall shear stress at the inner wall of a bend, and bending shortly before the first diagonal went with lower odds.
-The features raised the cross-validated C-statistic by at most 0.006 and did not meaningfully improve the prediction of who developed plaque beyond the risk factors.
+The bifurcation angle and the LAD/LCx asymmetry were not associated with incident coronary plaque in the proximal LAD or LCx (odds ratios 1.08 and 1.05 per SD; $p = 0.53$).
+Curvature was associated with plaque, but the association depended on how and when it was measured.
+Greater segment curvature was associated with lower odds of incident coronary plaque (odds ratio 0.87 per SD, 95\% CI 0.78 to 0.98; $p = 0.018$), whereas the association disappeared when the geometry and the plaque were taken from the same scan (odds ratio 1.00, 95\% CI 0.90 to 1.11).
+The shape of the curvature profile was associated with plaque beyond the average curvature of the segment, in both the proximal LAD ($p = 0.0098$) and the mid LAD ($p = 0.039$).
+In the proximal LAD, bending in the middle of the segment was associated with higher odds of plaque, consistent with low wall shear stress at the inner wall of a bend, whereas bending shortly before the first diagonal was associated with lower odds.
+The geometric features raised the cross-validated C-statistic by at most 0.006 and did not meaningfully improve the prediction of incident coronary plaque beyond the risk factors.
 
 These are associations adjusted for the risk factors, not evidence that the geometry causes plaque.
 Only the test of the proximal LAD profile would have passed a Bonferroni correction for the four tests.

@@ -1,3 +1,5 @@
+% 2026-12-17 (user): moved from the Discussion: per-segment event caveat (app:secondary-segment); the reason for PFR
+%   (smooth eigenfunctions widen a short bend, variation left out) and the edf reading (app:secondary-pfr).
 % 2026-12-16 (user: "remove the proximal stretch only from the appendix and only mention it as a limitation in the
 %   discussion"): section app:secondary-proximal with tab:app-proximal and its row of tab:app-secondary removed (in git
 %   history; numbers in models_report (6).md l.542-547); "four analyses" -> "three analyses". The Discussion keeps the
@@ -126,6 +128,7 @@ This gives curvature its own odds ratio in each of the nine segments, and the ni
 The odds ratios ranged from 0.59 in the distal LCx to 1.26 in the proximal RCA, and eight of the nine were below one (Table~\ref{tab:app-segment-or}).
 Only the interval of the mid LAD lay below one.
 The segment rows and the segments with plaque behind each odds ratio are given in Table~\ref{tab:app-segment-events}.
+Each odds ratio rests on far fewer events than the single odds ratio of the main model, with plaque in only 10 distal LCx segments, which leaves these estimates uncertain.
 
 \begin{table}[!htbp]
   \centering
@@ -153,7 +156,8 @@ The segment rows and the segments with plaque behind each odds ratio are given i
 \section{Penalised Functional Regression of the Curvature Profile}
 \label{app:secondary-pfr}
 
-To check whether the three components restricted the shape of $\beta(t)$ (Eq.~\eqref{eq:method-fpca-beta}), the coefficient function was also estimated by penalised functional regression, and this analysis was chosen after the main results were known.
+As $\beta(t)$ of the curvature profile model is a weighted sum of three eigenfunctions that vary smoothly along the whole segment (Eq.~\eqref{eq:method-fpca-beta}), it would show the effect of a short bend wider than it really is and miss shapes in the variation the components leave out.
+To check whether the three components restricted $\beta(t)$ in these ways, the coefficient function was also estimated by penalised functional regression, and this analysis was chosen after the main results were known.
 This method estimates $\beta(t)$ directly against the outcome from a large set of spline functions and keeps it smooth by a penalty \cite{goldsmith2011pfr}.
 Here, $\beta(t)$ was built from 20 cubic B-splines over the segment, with a penalty on the second differences of their coefficients.
 The weight of the penalty was chosen by restricted maximum likelihood, and the resulting effective degrees of freedom give the number of free parameters $\beta(t)$ in effect used.
@@ -165,7 +169,7 @@ The 95\% band for the whole segment at once was obtained from 10,000 draws from 
 To let $\beta(t)$ also carry how much the segment bends, the model was refitted on the unshifted curves without the average curvature in the base model.
 
 In the proximal LAD, $\beta(t)$ used 2.8 effective degrees of freedom ($p = 0.033$), and in the mid LAD it used 2.4 ($p = 0.014$) (Table~\ref{tab:app-pfr}, Figure~\ref{fig:app-pfr-beta}).
-In both segments, $\beta(t)$ had the same shape as in the curvature profile model.
+In both segments, $\beta(t)$ had the same shape as in the curvature profile model, and its effective degrees of freedom were close to the three of the components, which is consistent with the components not restricting $\beta(t)$.
 On the unshifted curves, $\beta(t)$ used about one effective degree of freedom more, and its shape was the same, moved down by a constant.
 
 \begin{table}[!htbp]

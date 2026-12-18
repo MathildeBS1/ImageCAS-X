@@ -1,3 +1,10 @@
+% 2026-12-16 (user, plan noble-rolling-pearl: repetition between Technical Background and Methods): the forward
+%   pointer for the FVE cut (Methods 05 says it was reported).
+% 2026-12-16 (user: beta(t) explained better): added why the sum becomes an integral (score inserted, sum moved inside)
+%   and the ordinary-GLM reading (positions in place of covariates), both uncited (ours, not gertheiss2024fda);
+%   'gives each position its own coefficient' cut from the 3.1.1 sentence; last sentence split.
+% 2026-12-16 (user): "approximated by" -> "reconstructed from" its first K components (easier to picture; the remainder
+%   r_i(t) is in eq:tech-fpca-kl and the next sentence). The word is ours, not wang2016fda's.
 % 2026-12-16 (user, plan fluffy-foraging-volcano): Appendix app:fpca retired, so the pointer after "Formally, the shapes
 %   are the eigenfunctions ..." is cut (wang2016fda kept). The FVE sentence now also says how the FVE is computed
 %   (sum of the first K eigenvalues over the sum of all; from the cut app:fpca-shapes and the FPCA toy deep dive step 9b;
@@ -256,7 +263,7 @@ whose variance across the functions is the eigenvalue $\lambda_k$ of the shape \
 A score is positive when the function deviates from the mean like the shape and negative when it deviates the opposite way.
 The sign of a shape is arbitrary, since flipping the shape and all its scores describes the same functions.
 A shape together with its scores is called a component.
-The function is approximated by its first $K$ components, adding each shape to the mean weighted by its score \cite{wang2016fda},
+The function can be reconstructed from its first $K$ components, adding each shape to the mean weighted by its score \cite{wang2016fda},
 \begin{equation}
   x_i(t) = \mu(t) + \sum_{k=1}^{K} \xi_{ik}\, \phi_k(t) + r_i(t).
   \label{eq:tech-fpca-kl}
@@ -283,7 +290,6 @@ Every added component describes the functions more closely but brings its own es
 When the scores enter a regression model, each component also adds a coefficient.
 The share of the total variance that the first $K$ components explain is called the fraction of variance explained (FVE).
 Since the eigenvalues split the total variance between the components, the FVE is the sum of the first $K$ eigenvalues divided by the sum of all of them.
-Section~\ref{sec:method-fpca} reports it for the components kept there.
 
 When the first $K$ scores enter the linear predictor of a GLM with coefficients $\beta_1, \dots, \beta_K$, their terms add up to one integral over the function \cite[Section~3.2.1]{gertheiss2024fda},
 \begin{equation}
@@ -292,6 +298,10 @@ When the first $K$ scores enter the linear predictor of a GLM with coefficients 
   \beta(t) = \sum_{k=1}^{K} \beta_k\, \phi_k(t).
   \label{eq:tech-fpca-beta}
 \end{equation}
-The function $\beta(t)$ is referred to as the coefficient function, and it gives each position its own coefficient \cite[Section~3.1.1]{gertheiss2024fda}.
+This follows from inserting the score (Equation~\ref{eq:tech-fpca-score}) into each term and moving the sum inside the integral.
+The integral works like the sum of an ordinary GLM, with the positions $t$ in place of the covariates.
+The deviation of the function at each position is multiplied by the coefficient of that position, and the products are added up along the function.
+The function $\beta(t)$ is referred to as the coefficient function \cite[Section~3.1.1]{gertheiss2024fda}.
 Where $\beta(t)$ is positive, a function that lies above the mean at position $t$ has a higher linear predictor, and where it is negative, a lower one.
-$\beta(t)$ is built from the $K$ coefficients of the scores, so it shows the same fitted model and can only take the shapes of the $K$ components.
+Being a sum of the $K$ shapes, $\beta(t)$ can only take forms that these shapes can build.
+It describes the same fitted model as the $K$ coefficients $\beta_k$.

@@ -1,3 +1,20 @@
+% 2026-12-16 (user, plan noble-rolling-pearl: repetition between Technical Background and Methods): cut what
+%   Technical sec:tech-fpca now says: 'which gives every position its own coefficient', the score terms adding up to
+%   the integral (eq:tech-fpca-beta; 'therefore' dropped from the next sentence) and 'can only take the shapes of the
+%   K components' (the sign sentence now names the coefficient function).
+% 2026-12-16 (user, plan validated-rolling-rabin: "make the section on beta longer ... the information otherwise held in
+%   the appendix that is not in the methodology should also be added. the one that earns its place"): ADDED from the
+%   retired app:fpca-grid and app:fpca-model (outdated/thesis_retired/appendix/fpca_details_2026-12-16.tex): FPCA on
+%   the grid = PCA with positions as variables; division by sqrt(lambda_k) returns psi to the profile scale; beta(t)
+%   independent of the sign convention; band coverage "at least 95%" and the Wald-test agreement (Scheffe: band off zero
+%   anywhere => psi' Sigma^-1 psi > chi2_{K,0.95}). NEW (matching code): eigenvectors scaled to unit size as functions
+%   and integrals as the mean over the 50 positions (helpers.fpca, s06 profile_beta W = V/sqrt(lam) * GRID_N; check
+%   l. 1266 asserts sum (x - mu) beta / 50 = sum psi z); the integral reading of beta(t) (own derivation from
+%   eq:tech-fpca-beta; "about" because the shift spreads the extra bend's mean over the segment, a second-order term);
+%   an even rise of the curve changes no score (the shift removes it); beta(t) only takes the K shapes (points to
+%   sec:tech-fpca, which states it). Band stretches reported: s06 band_regions/band_line. NOT brought back (user): the
+%   worked example and its two figures; the eigen-equation; the too-narrow caveat (cut earlier today, "not what they
+%   dont"). CHECK: the Scheffe multiplier is still uncited.
 % 2026-12-16 (user: "make them more concise, just write what they show, not what they dont"): band paragraph cut to
 %   three sentences. gertheiss2024fda read 2026-12-16 in papers/"Functional Data Analysis.pdf" (arXiv 2312.05523v1),
 %   Sec. 4.2, arXiv p. 23: "so-called simultaneous confidence bands can be interpreted globally. That means the provided
@@ -230,6 +247,9 @@ The shifted curve $x_i(t)$ is now positive where the segment bends more than its
 FPCA then subtracted the mean of these curves, $\mu(t)$, the bending pattern common to all participants, so the components describe how each participant departs from $\mu(t)$ (Section~\ref{sec:tech-fpca}).
 On the grid, $\mu(t)$ and the covariance of the deviations were estimated by the sample mean and covariance at the 50 positions.
 The eigenfunctions and eigenvalues were then found by the eigendecomposition of this $50 \times 50$ covariance matrix.
+FPCA on the grid is a principal component analysis with the 50 positions as variables.
+Each eigenvector was scaled to unit size as a function, $\int_0^1 \phi_k(t)^2\,\mathrm{d}t = 1$.
+Every integral along the segment was computed as the mean over the 50 positions.
 The sign of each eigenfunction was chosen to be positive at the start of the segment, which fixes the direction in which each score and its odds ratio are read.
 
 \subsubsection{Number of Components}
@@ -254,15 +274,22 @@ where $\xi_{ik}$ is the $k$th score of participant $i$ (Eq.~\eqref{eq:tech-fpca-
 The base model thus held 9 coefficients and the extended model 12.
 
 Each score describes a whole shape, not a position along the segment.
-To show where along the segment the bending mattered, the $K$ score terms were also written as one coefficient function (Eq.~\eqref{eq:tech-fpca-beta}).
+To show where along the segment the bending mattered, the $K$ score terms were also written as one coefficient function $\beta(t)$ (Eq.~\eqref{eq:tech-fpca-beta}).
 The coefficient $\psi_k$ was estimated on the score divided by its standard deviation, so the coefficient of the unscaled score $\xi_{ik}$ is $\psi_k/\sqrt{\lambda_k}$ and
 \begin{equation}
   \beta(t) = \sum_{k=1}^{K} \frac{\psi_k}{\sqrt{\lambda_k}}\, \phi_k(t) .
   \label{eq:method-fpca-beta}
 \end{equation}
-As every shifted curve averages zero along the segment, every eigenfunction and $\beta(t)$ average zero as well.
+The division by $\sqrt{\lambda_k}$ returns each coefficient to the scale of the curvature profile.
+A curve that lies above the mean curve over a short stretch around $t$ raises the log odds by about $\beta(t)$ times the extra curvature times the share of the segment that the stretch covers.
 A positive $\beta(t)$ means that bending more at position $t$ than the segment's own average went with higher odds of developing plaque in the segment.
+As every shifted curve averages zero along the segment, every eigenfunction and $\beta(t)$ average zero as well.
+A segment that bends more by the same amount along its whole length changes no score.
+Its extra bending enters the model through the average curvature alone.
+The coefficient function does not depend on the sign convention of the eigenfunctions, as flipping $\phi_k$ also flips $\xi_{ik}$ and $\psi_k$.
 
 To read $\beta(t)$ at every position, it was shown with a simultaneous 95\% band, which covers the whole function with a probability of 95\% \cite[Section~4.2]{gertheiss2024fda}.
 The band was $\beta(t) \pm 2.80\,\mathrm{SE}\{\beta(t)\}$, with the standard error from the covariance matrix of the estimated $\psi_k$ and the eigenfunctions held fixed.
-The multiplier $\{\chi^2_{3,0.95}\}^{1/2} = 2.80$ covers every weighted sum of the three coefficients at once, and therefore $\beta(t)$ at every position.
+The multiplier $\{\chi^2_{3,0.95}\}^{1/2} = 2.80$ covers every weighted sum of the three coefficients at once, and therefore $\beta(t)$ at every position, with a probability of at least 95\%.
+A band that excludes zero at some position implies that the Wald test of the three scores together rejects at the 0.05 level.
+The stretches of the segment where the band excluded zero were reported.

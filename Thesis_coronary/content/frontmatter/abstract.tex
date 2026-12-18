@@ -1,3 +1,7 @@
+% 2026-12-16 (user: "make the ending stronger", "just change the last few words"): "to be studied further" ->
+%   "is a promising marker ..., warranting validation in independent cohorts".
+% 2026-12-16 (user: "make the link. segmentation and centerlines and surface"): the broken extraction sentence split
+%   in two: segmentation -> centerlines and lumen surfaces (Methods sec:method-tracer), then "From these" -> features.
 % 2026-12-16 (user: "just cut the sentence and make sure the flow still works"): the bifurcation severity clause
 %   (p = 0.038, |a| OR 1.86 at moderate or worse) cut; it came from the run before mild and moderate or worse were
 %   merged (Results now p = 0.17). The sentence ends at p = 0.53; the next one introduces severity itself.
@@ -130,18 +134,19 @@ Here, geometry measured on plaque-free coronary computed tomography angiography 
 coronary plaque about 10 years later in 962 participants of the
 Copenhagen General Population Study.
 
-The in-house deep learning model CoronaryExplorer represented the arteries as three-dimensional centerlines and lumen
-surfaces, from which the left main bifurcation angle, the diameter asymmetry between the left anterior descending
+The in-house deep learning model CoronaryExplorer segmented the arteries and extracted their three-dimensional
+centerlines and lumen surfaces.
+From these, the left main bifurcation angle, the diameter asymmetry between the left anterior descending
 (LAD) and left circumflex (LCx) arteries and the average curvature of nine segments were derived automatically.
-To model the shape of curvature beyond its average, this thesis proposes treating the curvature profile of the
-proximal and mid LAD as a function, decomposed by functional principal component analysis.
-Logistic models were adjusted for the six SCORE2 risk factors and follow-up time.
+To model the shape of curvature beyond its average, this thesis proposes treating the curvature profile as a
+function, decomposed by functional principal component analysis.
+The method was demonstrated on the proximal and mid LAD, the two segments with the most outcomes.
+All logistic models were adjusted for the six SCORE2 risk factors and follow-up time.
 
 Over a median 10.1 years, 391 participants (40.6\%) developed plaque.
 Segmental curvature was inversely associated with incident coronary plaque (odds ratio 0.87 per standard deviation, 95\%
 confidence interval 0.78 to 0.98, $p = 0.018$), and the profile shape was associated with plaque in the proximal
-($p = 0.0098$) and mid LAD, with the coefficient function locating higher odds in the second quarter of the proximal
-LAD.
+($p = 0.0098$) and mid LAD.
 The bifurcation angle and LAD/LCx asymmetry were not associated with incident coronary plaque ($p = 0.53$).
 With ordinal severity as the outcome, the curvature odds ratio fell from 0.87 to 0.46 longitudinally ($p = 0.0035$),
 while it rose from 1.01 to 1.27 when geometry and plaque were taken from the same baseline scan ($p = 0.031$).
@@ -150,7 +155,5 @@ In conclusion, greater curvature was associated with lower odds, contrary to the
 hypothesis, and the opposite severity associations in the two designs suggest that plaque present at scanning may
 distort the association.
 Although the four main tests were not corrected for multiple testing, coronary geometry, particularly its curvature
-profile, shows promise as a marker of who develops plaque, with the coefficient function indicating which parts of
-the shape are associated with it.
-
+profile, is a promising marker of who develops plaque, warranting validation in independent cohorts.
 \endgroup

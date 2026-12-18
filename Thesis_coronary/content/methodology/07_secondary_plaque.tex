@@ -1,3 +1,14 @@
+% 2026-12-16 (user: "optimise more for better flow and easy understanding, cut unnecessary sentences that are hard to
+%   understand"): cut from the text (still true of the code): the curvature alpha_k replace the first segment intercept,
+%   the other eight kept as differences; Gauss-Hermite quadrature (as the main model); the symbols x_i, theta, |a|, kappa
+%   in the model sentences (named in words). Where-sentence shortened; "other covariates share one" moved to the model
+%   sentence. Cross-sectional: opener shortened, the two "reported beside" clauses merged into one sentence.
+% 2026-12-16 (user: "describe the difference between bifurcation and curvature in the groups", "call moderate or worse
+%   for obstruction", "prefer one sentence over two"): the grade keeps the name moderate or worse, its other name is
+%   obstruction (only in this thesis's own text, not the literature review); bifurcation (three levels, k = 1, 2, q = 4)
+%   and curvature (four levels, k = 1, 2, 3, q = 3) set side by side with the reason for the merge first; where-sentences
+%   merged; "so" removed from the cross-sectional opener and caveat; the BL severity models use the same grades. No
+%   change to the analysis.
 % 2026-12-12 (user): bifurcation severity merges mild and moderate or worse (s07 BIF_TOP = 2, decided 2026-12-11 after
 %   the run: 9 participants at moderate or worse, crossing cumulative probabilities); cut points k = 1, 2; LR q = 4.
 % 2026-12-11 (user: "remove the proportional odds, and say in the method that we only compute the partial proportional
@@ -65,40 +76,35 @@
 \section{Secondary Analyses}
 \label{sec:method-secondary}
 
-The first secondary analysis related the features to the severity of the plaque that developed, and the second repeated the curvature and the bifurcation model on the baseline scans alone, the design of most earlier studies.
+The first secondary analysis related the features to the severity of the plaque that developed, and the second repeated the curvature and the bifurcation model cross-sectionally on the baseline scans.
 
 \subsection{Severity of Plaque}
 \label{sec:method-severity}
 
-To examine whether the features relate to how severe the plaque became and not only to whether it developed, the follow-up grade was used as an ordered outcome with four levels: none, minimal, mild, and moderate or worse.
-Severe stenosis and occlusion were taken together with moderate stenosis.
-The outcome was related to the covariates and features of the main models by a partial proportional odds model, a cumulative logit model in which each feature has its own odds ratio at each cut point.
+To examine whether the features relate to how severe the plaque became, the follow-up grade was used as an ordered outcome with four levels: none, minimal, mild, and moderate or worse, where moderate or worse covers moderate and severe stenosis and occlusion and is referred to as obstruction.
+The grade was modelled by a partial proportional odds model, a cumulative logit model in which each feature has its own odds ratio at each cut point while the other covariates share one.
 For segment $j$ of participant $i$ it gives
 \begin{equation}
   \log \frac{P(Y_{ij} \geq k)}{1 - P(Y_{ij} \geq k)} = \alpha_k + \eta^{0}_{ij} + \boldsymbol{\beta}_k^{\top} \mathbf{x}_{ij} , \qquad k = 1, 2, 3 ,
   \label{eq:method-ppo}
 \end{equation}
-where $Y_{ij}$ is the grade, from 0 for none to 3 for moderate or worse, and $\alpha_k$ is the intercept of cut point $k$.
-The vector $\mathbf{x}_{ij}$ holds the standardised features, and $\boldsymbol{\beta}_k$ their coefficients at cut point $k$.
-The term $\eta^{0}_{ij}$ holds the remaining terms of the main model, with one coefficient over the three cut points.
-In the curvature model, the $\alpha_k$ replace the intercept of the first segment, and the other eight segment intercepts were kept as differences from it.
+where $Y_{ij}$ is the grade from 0 for none to 3 for moderate or worse, $\alpha_k$ is the intercept of cut point $k$, $\boldsymbol{\beta}_k$ holds the coefficients of the standardised features $\mathbf{x}_{ij}$ at cut point $k$, and $\eta^{0}_{ij}$ holds the remaining terms of the main model.
 An odds ratio above one at cut point $k$ means higher odds of a grade of $k$ or higher.
 
-For the bifurcation model, $Y_i$ was the worst grade of the proximal LAD and the proximal LCx, with one row per participant, the covariates of Eq.~\eqref{eq:method-lp-bif} and $\mathbf{x}_i = (\tilde{\theta}_i, \widetilde{|a_i|})$.
-Few participants reached moderate or worse in these two segments, so mild and moderate or worse were taken together, which left the cut points $k = 1, 2$.
-For the curvature model, $Y_{ij}$ was the grade of each of the nine segments, with the covariates and the random intercept $b_i$ of Eq.~\eqref{eq:method-lp} and $\mathbf{x}_{ij} = \tilde{\kappa}_{ij}$, fitted by Gauss--Hermite quadrature as the main model.
-Both used the participants and segments of the main models.
-The features were tested against the risk factors by a likelihood ratio test, with $q = 4$ for the angle and the asymmetry and $q = 3$ for curvature.
+In the bifurcation model, the outcome was the worst grade of the proximal LAD and the proximal LCx, one per participant, with the covariates of Eq.~\eqref{eq:method-lp-bif} and the angle and the asymmetry as features.
+As too few participants developed obstruction in these two segments to estimate a third cut point, mild and moderate or worse were taken together, which left three levels and the cut points $k = 1, 2$.
+In the curvature model, the outcome was the grade of each of the nine segments, with all four levels, the covariates and the random intercept of Eq.~\eqref{eq:method-lp} and curvature as the feature.
+Both models used the participants and segments of the main models, and the features were tested against the risk factors by a likelihood ratio test, with $q = 4$ for the angle and the asymmetry at two cut points and $q = 3$ for curvature at three.
 
 \subsection{Cross-Sectional Comparison}
 \label{sec:method-cross}
 
-Earlier studies of the relation between geometry and plaque were mostly cross-sectional, with the geometry of people with and without plaque measured at one point in time, so the plaque may have altered the geometry that was measured (Section~\ref{sec:lit-risk}).
-To see whether the cross-sectional design itself changes the association, the curvature and the bifurcation model were also fitted with the features and the plaque taken from the same baseline scan.
-These models included every participant whose baseline scan was plaque-free or had plaque in at least one of the nine segments, with CoronaryExplorer output and the six risk factors.
-The outcome was plaque of any grade in the baseline scan, in each of the nine segments for the curvature model and in the proximal LAD or LCx for the bifurcation model, and a segment not graded at baseline was left out.
+Most earlier studies measured geometry and plaque in the same scan, where the plaque may already have altered the geometry (Section~\ref{sec:lit-risk}).
+To see whether this cross-sectional design changes the association, the curvature and the bifurcation model were refitted with the features and the plaque taken from the same baseline scan.
+These models included every participant whose baseline scan was plaque-free or had plaque in at least one of the nine segments and who had CoronaryExplorer output and the six risk factors.
+The outcome was plaque of any grade at baseline, in each of the nine segments for the curvature model and in the proximal LAD or LCx for the bifurcation model, leaving out segments not graded at baseline.
 
-The covariates were those of the main models without the follow-up time, and the features and risk factors were standardised over the participants of these models.
-Curvature was tested with $q = 1$ and the angle and the asymmetry together with $q = 2$, and the odds ratios per SD were reported beside those of the main models.
-The severity models were also fitted on the baseline grade of the same rows, without the follow-up time and with the same tests, and their odds ratios were reported beside those of the follow-up grade.
-These models also included participants with plaque at baseline, who were left out of the study cohort, so a difference between the two designs may reflect who was included as well as plaque changing the geometry.
+The covariates were those of the main models without the follow-up time, with the features and risk factors standardised over these participants.
+Curvature was tested with $q = 1$ and the angle and the asymmetry with $q = 2$, and the severity models were refitted on the baseline grade of the same rows with the same grades and tests.
+All odds ratios were reported beside those of the longitudinal models.
+As these rows also included the participants with plaque at baseline whom the study cohort left out, a difference between the two designs may reflect who was included as well as plaque altering the geometry.

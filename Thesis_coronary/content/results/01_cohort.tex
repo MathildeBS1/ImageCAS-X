@@ -234,7 +234,7 @@ Over a median follow-up of 10.1 years (IQR 9.7 to 12.8), 391 (40.6\%) of them de
     \draw (rf.south) -- (s0);
     \foreach \x/\n/\t/\o in {0/curv/{\textbf{Curvature model}\\\mbox{$n = 954$} participants\\7,638 segments\\737 with plaque}/{Excluded \mbox{($n = 8$)}\\Curvature could not be\\computed in any segment},
                              4.25/prof/{\textbf{Curvature profile model}\\Proximal LAD \mbox{($n = 599$)}\\159 with plaque\\Mid LAD \mbox{($n = 782$)}\\150 with plaque}/{Excluded:\ no usable curve\\Proximal LAD \mbox{($n = 363$)}\\Mid LAD \mbox{($n = 180$)}},
-                             -4.25/bif/{\textbf{Bifurcation model}\\\mbox{$n = 797$} participants\\213 with plaque in the\\proximal LAD or LCx}/{Excluded \mbox{($n = 165$)}\\Angle or LAD/LCx asymmetry\\could not be computed}} {
+                             -4.25/bif/{\textbf{Bifurcation model}\\\mbox{$n = 797$} participants\\213 with plaque in the\\proximal LAD or LCx}/{Excluded \mbox{($n = 165$)}\\No bifurcation angle or\\LAD/LCx asymmetry}} {
       \node[mexcl, anchor=north] (x\n) at ($(s0 -| \x, 0) + (0, -4mm)$) {\o};
       \node[model, below=3mm of x\n] (\n) {\t};
       \draw[arr] (x\n.south) -- (\n.north);
@@ -255,6 +255,11 @@ The curvature profile model included the 599 participants with a usable curve in
 \subsection{Where Plaque Developed}
 \label{sec:results-location}
 
+Of the 391 participants who developed plaque, 371 (94.9\%) had it in at least one of the nine segments of the LAD, the LCx and the RCA.
+The other 20 (5.1\%) had it only in the LM or a side branch, so all their segments in the curvature model counted as free of plaque.
+In total, plaque developed in 1,059 segments, and most of it was minimal at follow-up (Figure~\ref{fig:results-location}).
+Of these segments, 722 were graded minimal, 273 mild and 64 moderate or worse.
+
 \begin{figure}[!htb]
   \centering
   \resultfigure{content/results/figures/cohort/segment_grades_plaque_free.pdf}{content/results/figures/mock/segment_grades_plaque_free.pdf}
@@ -262,12 +267,14 @@ The curvature profile model included the 599 participants with a usable curve in
   \label{fig:results-location}
 \end{figure}
 
-Of the 391 participants who developed plaque, 371 (94.9\%) had it in at least one of the nine segments of the LAD, the LCx and the RCA.
-The other 20 (5.1\%) had it only in the LM or a side branch, so all their segments in the curvature model counted as free of plaque.
-In total, plaque developed in 1,059 segments, and most of it was minimal at follow-up (Figure~\ref{fig:results-location}).
-Of these segments, 722 were graded minimal, 273 mild and 64 moderate or worse.
 
 
+
+\subsection{Geometric Features in the Cohort}
+\label{sec:results-features}
+
+The bifurcation angle had a mean of 69.3 degrees (SD 28.9), and on average the wider of the LAD and the LCx was 19\% larger in diameter than the narrower one (Table~\ref{tab:results-features}).
+Average curvature was highest in the distal LAD and the LCx, and lowest in the mid and distal RCA.
 
 \begin{table}[!htbp]
   \centering
@@ -361,11 +368,4 @@ Participants without a usable curve developed plaque less often than those with 
 
 % Figure from CGPS_data/thesis_final/data_chapter.py outcome_counts (draw_grade_bars, segment_grades_plaque_free,
 %   --ct-rows for the analysed cohort); copy to figures/cohort/ after the server run. Exact counts: check the data rules.
-
-\subsection{Geometric Features in the Cohort}
-\label{sec:results-features}
-
-
-The bifurcation angle had a mean of 69.3 degrees (SD 28.9), and on average the wider of the LAD and the LCx was 19\% larger in diameter than the narrower one (Table~\ref{tab:results-features}).
-Average curvature was highest in the distal LAD and the LCx, and lowest in the mid and distal RCA.
 
