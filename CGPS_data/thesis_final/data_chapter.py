@@ -4169,9 +4169,10 @@ def draw_grade_bars_all(n, stem):
     nine = len(n["by segment grade"])
     purple = helpers.group_colours(3)
     grey = [helpers.tint(helpers.MUTED, 0.6), helpers.MUTED, helpers.darken(helpers.MUTED, 0.45)]
-    gap = 0.6  # space between the nine segments and the others
+    gap = 0.3  # space between the nine segments and the others
     y = np.arange(len(labels)) + np.where(np.arange(len(labels)) >= nine, gap, 0)
-    fig, ax = plt.subplots(figsize=(helpers.FIG_W, 0.22 * len(labels) + 1.0), constrained_layout=True)
+    fig, ax = plt.subplots(figsize=(helpers.FIG_W, 0.2 * len(labels) + 0.8), constrained_layout=True)
+    fig.get_layout_engine().set(h_pad=0.01, hspace=0)  # legend close to the bars (2026-12-19, user: less air)
     left = np.zeros(len(labels))
     big = counts.sum(axis=1).max()
     for j in range(len(grades)):
@@ -4187,7 +4188,7 @@ def draw_grade_bars_all(n, stem):
     ax.set_yticks(y, labels, fontsize=8)
     for t in ax.get_yticklabels()[nine:]:
         t.set_color(helpers.INK2)
-    ax.invert_yaxis()
+    ax.set_ylim(y[-1] + 0.45, y[0] - 0.45)  # no margin above the first bar or below the last
     ax.tick_params(axis="y", length=0)
     ax.set_xlabel("Segments with plaque at follow-up", fontsize=8.5, color=helpers.INK2)
     ax.set_xlim(0, max(left.max(), 1) * 1.08)

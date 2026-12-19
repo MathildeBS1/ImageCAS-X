@@ -33,14 +33,20 @@
 %   from "Study Population and CT Volumes", label kept.
 % 2026-11-29 (user): only the CCTA volumes are mentioned; the non-contrast calcium-score scan is cut (not used).
 %   Section renamed "CCTA Volumes".
+% 2026-12-19 (user): "both visits" -> "the baseline": fuchs2016normal describes the baseline visit only and no source
+%   for the follow-up acquisition was found; the baseline volumes are the ones segmented. Toshiba Medical Systems was
+%   bought by Canon (2016) and renamed Canon Medical Systems (2018), hence "now Canon Medical Systems" (reply to the
+%   question, "now Canon"). Follow-up scanner and protocol unconfirmed.
+%   Same day (user): the heart-rate/systole clause cut; nothing else relies on it. The least-motion phase and the 0.5 mm
+%   slices kept (resolution of the features).
 \section{CCTA Volumes}
 \label{sec:data-cohort}
 
-The CCTA scans of both visits were acquired on a 320-detector scanner (Aquilion One, Toshiba) with prospective ECG triggering,
+The baseline CCTA scans were acquired on a 320-detector scanner (Aquilion One, Toshiba, now Canon Medical
+Systems) with prospective ECG triggering,
 which exposed a window of 350\,ms centred at 75\% of the interval between two heartbeats (the R--R interval)
 \cite{fuchs2016normal}.
-At higher heart rates the window covered a larger part of the cardiac cycle and could include systole, and the phase
-with the least motion was chosen automatically and reconstructed in slices of 0.5\,mm \cite{fuchs2016normal}.
+The phase with the least motion was chosen automatically and reconstructed in slices of 0.5\,mm \cite{fuchs2016normal}.
 Each scan was stored as a three-dimensional volume.
 The data set held the baseline volumes of 1,797 participants, 1,546 of whom were in the visual analysis (Section~\ref{sec:data-plaque-location}).
 These volumes were the input to CoronaryExplorer, which extracted the centerlines and the lumen from which the geometric features were computed (Sections~\ref{sec:method-tracer} and~\ref{sec:method-features}).

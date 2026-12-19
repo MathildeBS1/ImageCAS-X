@@ -1,3 +1,10 @@
+% 2026-12-19 (reviewer: unclear whether the corrected annotations are ImageCAS-X or CoronaryExplorer; "a group of 4
+%   readers annotated 800 scans"; "no correction took place" for CGPS; acknowledge the predictions were not checked):
+%   bransby2026imagecasx read, p. 5 (Centerline Extraction): "The selected cases were divided equally among four trained
+%   analysts, who used the CoronaryExplorer tool to extract vessel centerlines and annotate the lumen"; centerlines
+%   "generated automatically and manually corrected", lumen contours from a 3D U-Net then "manually corrected" (Fig. 1
+%   caption, Lumen Segmentation). The source says "analysts", not "readers". "Without manual correction" for the CGPS
+%   scans rests on the reviewer's statement (Kit), no written source. Pointer to sec:method-validity (no ground truth).
 % 2026-12-16 (user, after the readiness audit): \clarify for Kit removed (how the centerlines are made and
 %   whether they are smoothed). Still OPEN off the page: ask Kit; the Discussion's centerline-shift argument depends on it.
 % Coronary centerline and lumen extraction with CoronaryExplorer (Kit Mills Bransby). Not the author's
@@ -57,8 +64,8 @@ The coronary centerlines and the lumen surface were extracted from the baseline 
 The extraction was not part of this thesis work, but it is described here so that the whole pipeline is shown.
 
 CoronaryExplorer was made from the foundation model nnFoundation, pretrained on 2.1 million CT, MRI and PET volumes \cite{bransby2026coronaryexplorer} and fine-tuned on the ImageCAS-X dataset.
-ImageCAS-X comprises 800 CCTA scans from a single hospital in China.
-Their centerlines and lumen masks were first extracted automatically and then corrected manually \cite{bransby2026imagecasx}.
+ImageCAS-X comprises 800 CCTA scans from a single hospital in China, annotated by four trained analysts.
+The analysts corrected automatically extracted centerlines and lumen masks by hand \cite{bransby2026imagecasx}.
 
 Each volume was resampled to cubic voxels of 0.5\,mm, and CoronaryExplorer labelled each voxel either as background or as the lumen of one of 14 coronary branches \cite{bransby2026coronaryexplorer}.
 The prediction was then postprocessed in two steps \cite{bransby2026coronaryexplorer}.
@@ -70,5 +77,7 @@ The lumen surface was extracted on a 0.2\,mm grid, finer than the voxels of the 
 The centerlines were made by skeletonising the predicted lumen, which reduces it to a thin line along its middle.
 This line was traced from the two ostia in steps of 0.5\,mm, which gave a left and a right centerline tree for each participant.
 Each centerline point is labelled with its branch, such as the LM, the LAD or a diagonal.
+The output for the DaneHeart-2 scans was used as predicted, without manual correction, and its reliability was
+assessed indirectly (Section~\ref{sec:method-validity}).
 
 

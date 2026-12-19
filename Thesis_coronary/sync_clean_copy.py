@@ -4,7 +4,7 @@ Thesis_coronary is the only source. The clean copy
 (../Thesis_A_Longitudinal_Study_of_Coronary_Geometry_and_Obstructive_Plaque, its own git repository, uploaded to
 Overleaf) holds the same text with three differences:
 - only the .tex files that main.tex reaches through \\input or \\include,
-- each of them without its leading comment block (comments in the body stay),
+- each of them without its leading comment block (comments in the body stay, except in NO_COMMENTS),
 - refs.bib with only the cited entries, and only the figures the text includes, plus figures/.
 
     python sync_clean_copy.py           # write the clean copy
@@ -21,6 +21,7 @@ DST = SRC.parent / "Thesis_A_Longitudinal_Study_of_Coronary_Geometry_and_Obstruc
 KEEP = {".git", ".gitignore", "main.pdf"}  # owned by the clean copy itself
 GRAPHIC_EXT = ["", ".pdf", ".png", ".jpg", ".jpeg"]
 EXTERNAL = {"dtu_logo.pdf"}  # found by LaTeX outside the thesis folder
+NO_COMMENTS = {Path("content/discussion.tex")}  # every comment-only line dropped, not only the header (user, 2026-12-17)
 
 
 def strip_comments(text):
@@ -33,6 +34,12 @@ def strip_header(text):
     while i < len(lines) and (not lines[i].strip() or lines[i].lstrip().startswith("%")):
         i += 1
     return "".join(lines[i:]).rstrip("\n") + "\n"
+
+
+def strip_comment_lines(text):
+    """Drop every line that holds only a comment, and the blank lines left doubled by it."""
+    lines = [line for line in text.splitlines() if not line.lstrip().startswith("%")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).rstrip("\n") + "\n"
 
 
 def tex_files():
@@ -90,7 +97,10 @@ def build():
     for rel in tex_files():
         raw = (SRC / rel).read_text()
         texts.append(strip_comments(raw))
-        out[rel] = strip_header(raw).encode()
+        clean = strip_header(raw)
+        if rel in NO_COMMENTS:
+            clean = strip_comment_lines(clean)
+        out[rel] = clean.encode()
     out[Path("refs.bib")] = bibliography(texts).encode()
     for rel in graphics(texts):
         out[rel] = (SRC / rel).read_bytes()

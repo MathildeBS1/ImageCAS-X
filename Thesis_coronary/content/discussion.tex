@@ -244,7 +244,7 @@ Future work could extract plaque volume automatically between the lumen and the 
 %   reasoning; the error sentences are uncited until van Smeden 2020 is in papers/ (header CHECK); the source does not
 %   say the sign reverses, so the text says "in either direction".
 The geometric features were computed automatically from the output of CoronaryExplorer, an in-house deep learning segmentation model.
-The model was fine-tuned on scans from another scanner, which makes the Herlev--{\O}sterbro scans out of distribution, and its errors are likely larger here, as it was more uncertain on nearly all of them than on its own test scans (Figure~\ref{fig:method-tracer-shift}).
+The model was fine-tuned on scans from another scanner, which makes the DaneHeart-2 scans out of distribution, and its errors are likely larger here, as it was more uncertain on nearly all of them than on its own test scans (Figure~\ref{fig:method-tracer-shift}).
 Without a ground truth for these scans, the size of the errors is unknown, but two indirect checks suggest that the features follow the true geometry of the arteries.
 First, the features were compared with Medis, an independent extraction from the same scans (Table~\ref{tab:results-medis}).
 As two independent extractions are unlikely to make the same errors, close agreement suggests that both capture the true geometry.
@@ -272,7 +272,7 @@ both known groups differed in the expected direction (Section~\ref{sec:results-k
 As the LCx also gives rise to the PDA in left-dominant hearts, the asymmetry was expected to be higher in these hearts than in right-dominant hearts, and this study found it 0.171 higher.
 The difference lay in the LCx, indicating that the feature reflects the relative size of the two arteries.
 Likewise, participants with long-standing hypertension were expected and had more curved arteries (odds ratio 1.85 per SD of curvature, 95\% CI 1.28 to 2.69), consistent with the bending of arteries exposed to prolonged high pressure.
-Future work should fine-tune CoronaryExplorer on scans from the Herlev--{\O}sterbro scanner and test it against manually annotated ground truth on these scans.
+Future work should fine-tune CoronaryExplorer on scans from the DaneHeart-2 scanner and test it against manually annotated ground truth on these scans.
 
 \section{Bifurcation}
 \label{sec:disc-bifurcation}

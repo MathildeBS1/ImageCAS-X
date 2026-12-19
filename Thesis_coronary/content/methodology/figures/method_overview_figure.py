@@ -92,6 +92,12 @@ only outcome and the secondary analyses are severity and the cross-sectional des
 narrowed (ANY = 0.35) instead of obstructive. Card 5 rewritten: the grades 0-3 (amount 0, 0.30, 0.60, 1.0), one artery
 with plaque in the same scan (no arrow), and grey (main) / black (secondary) odds ratios in three rows (the curvature
 profile is not in the secondary models); the plaque-at-baseline cohort is gone.
+2026-12-16 (user: "the difference ... from main to secondary is not clear enough"): card 5 labels the timing of each
+secondary outcome where card 4 has '10 years': '10 years' over the severity grades, 'same scan' over
+the 1/0 pair; the grey and black odds ratios labelled 'main' and 'secondary' above the forest plot.
+2026-12-16 (user: "make the cross sectional design clearer ... remove the geometric feature to have room"): card 5's
+feature keys beside the odds ratios removed; the cross-sectional design drawn as card 4's 1/0 outcome pair under 'same
+scan'; thin lines between severity, cross-sectional and the odds ratios.
 Writes method_overview_figure.{pdf,png} and each stage alone, method_overview_stage1-5.png, next to this file.
 """
 import sys
@@ -577,30 +583,31 @@ def stage_models(card, sc):
 def stage_secondary(card, sc):
     """The two secondary analyses, then their odds ratios beside the main ones. Left, severity: four LAD pieces with
     growing plaque, the ordered grades 0 (none) to 3 (moderate or worse), labelled at the right. Middle, the
-    cross-sectional design: one artery with plaque labelled 1 and no '10 years' arrow (plaque in the same baseline
-    scan). Right, per feature of the secondary models (its key as the row label: angle, asymmetry, average curvature)
-    the odds ratio of the main model (grey) and of a secondary analysis (black), each with its interval."""
+    cross-sectional design: an artery with plaque (1) above a plaque-free one (0), as card 4's outcome, under 'same
+    scan' where card 4 has '10 years'. Right, three rows of odds ratios of the main model (grey) and of a secondary
+    analysis (black), each with its interval, without the feature keys. Thin grey lines between the three parts."""
     w, ax = card.w, card.ax
     # severity: the grades 0 to 3, bottom to top
-    hb, gap = 0.165, 0.02
+    hb, gap = 0.13, 0.015
     for g, amount in enumerate((0.0, 0.30, 0.60, 1.0)):
         b0 = 0.035 + g * (hb + gap)
         plaque_artery(card, (0.04, b0, 0.40, b0 + hb), sc, 8.0, 18.0, amount=amount)
         card.text(0.45, b0 + hb / 2, str(g), color=INK)
-    # the cross-sectional design: plaque in the same scan, no follow-up
-    plaque_artery(card, (0.58, 0.26, 0.96, 0.54), sc, 8.0, 18.0, amount=ANY)
-    card.text(1.01, 0.40, "1", color=INK)
+    card.text(0.24, 0.71, "10 years", color=INK2)  # the grade at follow-up, as card 4
+    # the cross-sectional design: plaque (1) or not (0) in the same baseline scan, labelled as card 4's '10 years'
+    for (b0, b1), amount, lab in (((0.36, 0.62), ANY, "1"), ((0.04, 0.30), 0.0, "0")):
+        plaque_artery(card, (0.66, b0, 1.06, b1), sc, 8.0, 18.0, amount=amount)
+        card.text(1.11, (b0 + b1) / 2, lab, color=INK)
+    card.text(0.88, 0.71, "same scan", color=INK2)
+    for a in (0.56, 1.22):  # thin lines between the three parts
+        ax.plot(*np.array([card.pt(a, 0.08), card.pt(a, 0.72)]).T, color=tint(MUTED, 0.45), lw=0.5, zorder=5)
     # the odds ratios: grey the main model, black the secondary analysis
-    keys = lad_keys(sc)[:3]
-    lo_y, hi_y, b_lo, b_hi = -0.6, 2.6, 0.08, 0.72
-    T = card.region((1.48, b_lo, w - 0.06, b_hi), (-0.9, lo_y), (1.2, hi_y), equal=False)
+    T = card.region((1.34, 0.06, w - 0.08, 0.62), (-0.9, -0.6), (1.2, 2.6), equal=False)
+    card.text(1.56, 0.71, "main", color=MUTED)  # direct labels of the two colours
+    card.text(1.98, 0.71, "secondary", color=INK)
     forest(ax, T, [[0.30, 0.20], [0.20, 0.45], [-0.25, 0.15]],
            [[0.05, -0.05], [-0.05, 0.15], [-0.45, -0.15]],
            [[0.55, 0.45], [0.45, 0.75], [-0.05, 0.45]], [MUTED, INK], offsets=(0.17, -0.17))
-    gw, gh = 0.22, 0.12
-    for k, draw in enumerate(keys):  # each row labelled with its feature's key
-        b = b_lo + ((2 - k) - lo_y) / (hi_y - lo_y) * (b_hi - b_lo)
-        draw(OnCard(ax, card.region((1.18, b - gh / 2, 1.18 + gw, b + gh / 2), (0, 0), (0.36, 0.24)), lw=0.8))
 
 
 def main():

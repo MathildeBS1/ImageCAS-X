@@ -235,15 +235,15 @@
 
 The three geometric features were computed directly from the centerlines and lumen surfaces predicted by CoronaryExplorer (Section~\ref{sec:method-features}).
 Each feature was designed to be robust to small errors in these predictions, but a large segmentation error still carries through.
-No ground truth existed for the Herlev--{\O}sterbro scans, so the usual comparison by the Dice similarity coefficient or the Hausdorff distance could not be made, and how large the errors are is unknown.
+No ground truth existed for the DaneHeart-2 scans, so the usual comparison by the Dice similarity coefficient or the Hausdorff distance could not be made, and how large the errors are is unknown.
 
-Furthermore, CoronaryExplorer was fine-tuned on Siemens scans of the ImageCAS-X dataset (Section~\ref{sec:method-tracer}), while the Herlev--{\O}sterbro scans were acquired on a Toshiba scanner.
-Figure~\ref{fig:method-tracer-shift} shows the resulting distribution shift: the uncertainty of CoronaryExplorer was higher on nearly all of 292 Herlev--{\O}sterbro baseline scans than on a typical ImageCAS test scan, so its errors are likely larger on these scans.
+Furthermore, CoronaryExplorer was fine-tuned on Siemens scans of the ImageCAS-X dataset (Section~\ref{sec:method-tracer}), while the DaneHeart-2 scans were acquired on a Toshiba scanner.
+Figure~\ref{fig:method-tracer-shift} shows the resulting distribution shift: the uncertainty of CoronaryExplorer was higher on nearly all of 292 DaneHeart-2 baseline scans than on a typical ImageCAS test scan, so its errors are likely larger on these scans.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.8\textwidth]{content/methodology/figures/coronaryexplorer_entropy_cgps1.png}
-  \caption{Model uncertainty of CoronaryExplorer on the ImageCAS test scans ($n = 160$) and on Herlev--{\O}sterbro baseline scans (CGPS-1, $n = 292$), measured as the mean foreground entropy of the predicted segmentation. Each dot is one scan, and the dotted line marks the ImageCAS median. Figure by Kit Mills Bransby (unpublished).}
+  \caption{Model uncertainty of CoronaryExplorer on the ImageCAS test scans ($n = 160$) and on DaneHeart-2 baseline scans (CGPS-1, $n = 292$), measured as the mean foreground entropy of the predicted segmentation. Each dot is one scan, and the dotted line marks the ImageCAS median. Figure by Kit Mills Bransby (unpublished).}
   \label{fig:method-tracer-shift}
 \end{figure}
 
@@ -258,7 +258,7 @@ Without ground truth, the reliability of the features could only be estimated in
 \label{sec:method-medis-pairs}
 \label{sec:method-medis-agreement}
 
-For part of the Herlev--{\O}sterbro dataset, centerlines and lumen contours had already been extracted from the same volumes with the commercial software Medis (Section~\ref{sec:data-medis}).
+For part of the DaneHeart-2 dataset, centerlines and lumen contours had already been extracted from the same volumes with the commercial software Medis (Section~\ref{sec:data-medis}).
 The extraction was automatic, and a clinician afterwards corrected it only around the segments with plaque, so the Medis extraction cannot be treated as ground truth.
 It does, however, give a second extraction of the same vessels from the same images, against which CoronaryExplorer can be compared.
 This comparison was only made on the three geometric features, since these are what the models use.

@@ -20,7 +20,8 @@ server code too:
     severity                 s07_secondary_plaque.draw_severity                                  fig:results-severity
     cross_sectional_severity s07_secondary_plaque.draw_severity (two designs)                    fig:results-cross-severity
     cross_sectional          s06_association_prediction.draw_forest (two series)                 fig:results-cross
-    segment_grades_plaque_free  data_chapter.draw_grade_bars (the segment Sankey was left out, user 2026-12-10)  fig:results-location
+    segment_grades_plaque_free  data_chapter.draw_grade_bars (the segment Sankey was left out, user 2026-12-10)  (not in the thesis since 2026-12-19)
+    segment_grades_all_plaque_free  data_chapter.draw_grade_bars_all (all 17 segments, 2026-12-19)  fig:results-location
 The 3D extremes figure (fig:results-fpca-extremes, s05 extremes) needs real lumens and is not mocked.
 Writes <name>.pdf and .png to figures/mock/; the Results text shows them in a blue frame (\\resultfigure) until the
 real file is copied from the server.
@@ -190,10 +191,20 @@ def grade_bars():
     return data_chapter.draw_grade_bars(n, OUT / "segment_grades_plaque_free")
 
 
+def grade_bars_all():
+    """The 17-segment version (2026-12-19, user: replaces the nine + other segments chart in fig:results-location)."""
+    by = {"plad": 14, "mlad": 12, "dlad": 12, "pcx": 2, "mcx": 1, "dcx": 3, "prca": 2, "mrca": 6, "drca": 4}
+    other = dict(zip(data_chapter.OTHER_SEGS, (2, 6, 3, 1, 4, 2, 1, 1)))
+    split = lambda k: {"Minimal": k - k // 2 - k // 4, "Mild": k // 2, "Moderate or worse": k // 4}  # noqa: E731
+    n = {"by segment grade": {sg: split(k) for sg, k in by.items()},
+         "other by segment grade": {sg: split(k) for sg, k in other.items()}}
+    return data_chapter.draw_grade_bars_all(n, OUT / "segment_grades_all_plaque_free")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     rows = profile_rows()
     files = (forest_main() + forest_cross() + severity() + severity_cross() + s06.draw_beta(rows, OUT / "profile_beta")
              + s06.draw_modes(rows, OUT / "profile_modes") + s06.draw_components(rows, OUT / "profile_components")
-             + bland_altman() + dominance() + hypertension() + grade_bars())
+             + bland_altman() + dominance() + hypertension() + grade_bars() + grade_bars_all())
     print("mock figures (made-up values):", ", ".join(f.name for f in files if f.suffix == ".pdf"))

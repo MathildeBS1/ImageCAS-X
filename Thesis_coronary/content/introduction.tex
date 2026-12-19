@@ -294,21 +294,21 @@ A further secondary analysis relates the geometry to how severe the plaque becom
 %   (bifurcation_angle, daughter_ratio, curvature_feature, split_trunks). bransby2026imagecasx checked: abstract p. 1,
 %   "voxel-wise annotations of the vessel lumen and coronary segments, alongside centerlines, and mesh surfaces for
 %   800 scans from the publicly available ImageCAS dataset".
+% 2026-12-19 (reviewer: "you could say it in fewer words"): caption cut from about 190 to 110 words; removed what the
+%   figure labels itself (panel positions, plaque-free and unknown keys, "about 10 years later", the risk-factor list,
+%   the outcome keys, the grey close-up). Kept: ImageCAS-X source, LM, cylinders, segment colours, each model's outcome.
 % 2026-12-16 (user, readiness audit): width 0.9 textwidth, the float was 35 pt too tall for its page.
 \begin{figure}[p]
   \centering
   \includegraphics[width=0.9\textwidth]{content/introduction/figures/intro_design_figure.pdf}
   \captionsetup{font=footnotesize}
   \caption{Design of the thesis, shown on one coronary tree of the public ImageCAS-X data set
-    \cite{bransby2026imagecasx}. At baseline (top left) the arteries are free of plaque on CCTA (grey); about 10 years
-    later the same person is scanned again at follow-up (top right), and whether plaque has developed by then is unknown
-    at baseline (red stripes). Under the baseline are what each model takes from that visit: the established risk
-    factors, and the geometry. The bifurcation model uses the angle $\theta$ at which the left main (LM) artery
+    \cite{bransby2026imagecasx}. Each model relates the baseline geometry and the established risk factors to whether
+    plaque has developed at follow-up. The bifurcation model uses the angle $\theta$ at which the left main (LM) artery
     divides and the asymmetry between the diameters of the LAD and LCx (cylinders), for plaque in the proximal LAD or
     LCx (yellow). The curvature model uses the average curvature of each proximal, mid and distal segment (yellow, pink
     and purple, stronger where the artery bends) for plaque in that segment. The curvature profile model uses the shape
-    of the curvature along the proximal and mid LAD, shown in a close-up of the LAD with the other vessels in grey. Each
-    model gives the outcome (right), plaque developed (a drawn plaque, red) or not, which is read on the follow-up scan.}
+    of the curvature along the proximal and mid LAD.}
   \label{fig:intro-design}
 \end{figure}
 
