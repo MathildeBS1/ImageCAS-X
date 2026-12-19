@@ -4053,7 +4053,8 @@ def plaque_segments(bl, fu, linked, analysed=None):
                     "other": int(pl[list(OTHER_SEGS)].to_numpy().sum()),
                     "other by segment": {sg: int(pl[sg].sum()) for sg in OTHER_SEGS},
                     "by segment grade": {sg: {g: int(G[sg].sum()) for g, G in grade.items()} for sg in helpers.SEGS},
-                    "other grade": {g: int(G[list(OTHER_SEGS)].to_numpy().sum()) for g, G in grade.items()}}
+                    "other grade": {g: int(G[list(OTHER_SEGS)].to_numpy().sum()) for g, G in grade.items()},
+                    "other by segment grade": {sg: {g: int(G[sg].sum()) for g, G in grade.items()} for sg in OTHER_SEGS}}
     return out
 
 
@@ -4083,7 +4084,8 @@ def plaque_report(counts):
         L += ["\nBy follow-up grade (the third column of the segment Sankey):\n"]
         L += helpers.md_table(["segment", *grades],
                               [(helpers.SEG_LABEL[sg], *(d[g] for g in grades)) for sg, d in n["by segment grade"].items()]
-                              + [("Other segments", *(n["other grade"][g] for g in grades))])
+                              + [("Other segments", *(n["other grade"][g] for g in grades))]
+                              + [(SEG_NAMES[sg], *(d[g] for g in grades)) for sg, d in n["other by segment grade"].items()])
     return "\n".join(L)
 
 
@@ -4111,6 +4113,7 @@ def segment_nodes(n):
 
 
 GRADE_BARS_FILES = {"clean": "segment_grades_plaque_free"}
+GRADE_BARS_ALL_FILES = {"clean": "segment_grades_all_plaque_free"}
 
 
 def draw_grade_bars(n, stem):
@@ -4146,6 +4149,56 @@ def draw_grade_bars(n, stem):
     from matplotlib.ticker import MaxNLocator
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=3, frameon=False, fontsize=7.5)
+    return helpers.save(fig, stem)
+
+
+def draw_grade_bars_all(n, stem):
+    """As draw_grade_bars with one bar for each of the 17 segments: the nine segments of the LAD, the LCx and the RCA
+    in the purple grade shades, then the LM and the side branches one by one in grey shades light to dark (2026-12-19,
+    user: "for all 18 segments [...] the other not included [...] shades of grey and leave only the lad, lcx and rca
+    in colour"; the sheets hold 17). Exact counts: check the data rules before it leaves the server."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+    from matplotlib.ticker import MaxNLocator
+    grades = [g for g, _, _ in SANKEY_GRADES]
+    per = {**{helpers.SEG_LABEL[sg]: d for sg, d in n["by segment grade"].items()},
+           **{SEG_NAMES[sg]: d for sg, d in n["other by segment grade"].items()}}
+    labels = list(per)
+    counts = np.array([[d[g] for g in grades] for d in per.values()])
+    nine = len(n["by segment grade"])
+    purple = helpers.group_colours(3)
+    grey = [helpers.tint(helpers.MUTED, 0.6), helpers.MUTED, helpers.darken(helpers.MUTED, 0.45)]
+    gap = 0.6  # space between the nine segments and the others
+    y = np.arange(len(labels)) + np.where(np.arange(len(labels)) >= nine, gap, 0)
+    fig, ax = plt.subplots(figsize=(helpers.FIG_W, 0.22 * len(labels) + 1.0), constrained_layout=True)
+    left = np.zeros(len(labels))
+    big = counts.sum(axis=1).max()
+    for j in range(len(grades)):
+        colours = [purple[j] if r < nine else grey[j] for r in range(len(labels))]
+        ax.barh(y, counts[:, j], left=left, height=0.65, color=colours, lw=0)
+        for yy, x0, k in zip(y, left, counts[:, j]):
+            if k >= 0.04 * big:
+                ax.text(x0 + k / 2, yy, str(k), ha="center", va="center", fontsize=7,
+                        color="white" if j else helpers.INK)
+        left += counts[:, j]
+    for yy, tot in zip(y, left):
+        ax.text(tot + 0.01 * left.max(), yy, str(int(tot)), ha="left", va="center", fontsize=7.5, color=helpers.INK2)
+    ax.set_yticks(y, labels, fontsize=8)
+    for t in ax.get_yticklabels()[nine:]:
+        t.set_color(helpers.INK2)
+    ax.invert_yaxis()
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlabel("Segments with plaque at follow-up", fontsize=8.5, color=helpers.INK2)
+    ax.set_xlim(0, max(left.max(), 1) * 1.08)
+    helpers.style(ax)
+    ax.spines["left"].set_visible(False)
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    # legend: each grade as its purple and its grey patch side by side
+    handles = [(Patch(color=purple[j]), Patch(color=grey[j])) for j in range(len(grades))]
+    from matplotlib.legend_handler import HandlerTuple
+    fig.legend(handles, grades, loc="outside upper center", ncol=3, frameon=False, fontsize=7.5,
+               handler_map={tuple: HandlerTuple(ndivide=None, pad=0)}, handlelength=2.4)
     return helpers.save(fig, stem)
 
 
@@ -4333,8 +4386,11 @@ def main_outcome_counts():
             n["by segment grade"] = {sg: {"Minimal": k - k // 2 - k // 5, "Mild": k // 2, "Moderate or worse": k // 5}
                                      for sg, k in n["by segment"].items()}
             n["other grade"] = {"Minimal": 6, "Mild": 3, "Moderate or worse": 1}
+            n["other by segment grade"] = {sg: {"Minimal": k, "Mild": k // 2, "Moderate or worse": k // 4}
+                                           for sg, k in zip(OTHER_SEGS, (2, 5, 3, 1, 4, 2, 0, 1))}
             draw_flow(*segment_nodes(n), Path(args.figures) / SEGMENT_SANKEY_FILES["clean"])  # made-up counts
             draw_grade_bars(n, Path(args.figures) / GRADE_BARS_FILES["clean"])
+            draw_grade_bars_all(n, Path(args.figures) / GRADE_BARS_ALL_FILES["clean"])
         return None
     bl, fu = helpers.by_id(load(args.bl)), helpers.by_id(load(args.fu))
     missing = [c for c in ("ct_cag_sis", "ct_cag_sss") if c not in bl] + \
@@ -4364,6 +4420,7 @@ def main_outcome_counts():
         if pl[key]["plaque"]:
             draw_flow(*segment_nodes(pl[key]), Path(args.figures) / name)
             draw_grade_bars(pl[key], Path(args.figures) / GRADE_BARS_FILES[key])
+            draw_grade_bars_all(pl[key], Path(args.figures) / GRADE_BARS_ALL_FILES[key])
     text += "\n" + plaque_report(pl)
     seg = {}  # the segment flow of the curvature model needs the rows of s04
     for which, folder in (("plaque_free", args.ct_rows),):
