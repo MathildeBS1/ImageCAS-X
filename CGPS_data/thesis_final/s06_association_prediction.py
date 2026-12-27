@@ -1055,7 +1055,7 @@ def plot_forest(outs, folder, name="association_forest"):
 
 
 def p_text(p):
-    return "" if not np.isfinite(p) else ("$p$ < 0.001" if p < 0.001 else f"$p$ = {p:.2g}" if p < 0.1 else
+    return "" if not np.isfinite(p) else ("$p < 0.001$" if p < 0.001 else f"$p$ = {p:.2g}" if p < 0.1 else
                                           f"$p$ = {p:.2f}")
 
 

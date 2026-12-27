@@ -157,8 +157,9 @@ def report(flow, P, S, which="plaque_free"):
           "above):\n"] + helpers.md_table(["reason", "segments"], [(r, count(n)) for r, n in why.value_counts().items()])
 
     # 3 characteristics
-    groups = {"developed plaque": A[A["developed"] == 1],
-              "did not develop plaque": A[A["developed"] == 0],
+    groups = {"study cohort": R,  # the 962 of the thesis text (R, not A; 2026-12-27)
+              "developed plaque": R[R["developed"] == 1],
+              "did not develop plaque": R[R["developed"] == 0],
               "excluded, image quality": P[P["status"] == "fu_quality"]}
     rows = [("n", *(count(len(g)) for g in groups.values()))]
     for k, name, nd in (("age", "Age, years, mean (SD)", 1), ("male", "Men, n (%)", None),
