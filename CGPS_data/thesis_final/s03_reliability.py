@@ -66,7 +66,7 @@ shortest tracer artery of the same kind with a curvature value in the run (refer
 minimum, decided 2026-11-19 with the user). This is a rule
 on the reference only: a Medis artery that is not full is no reference for a whole-artery average, and the tracer
 side is unchanged. A missing Medis value (an artery missing in the Medis tree, Medis
-lumen that does not reach every cut) only means there is no reference there. A missing tracer value where Medis has one is
+lumen that reaches none of the cuts) only means there is no reference there. A missing tracer value where Medis has one is
 the tracer's own missingness, as in the cohort, and is reported next to the limits.
 
 Features, each tree on its own (tree_features):
@@ -542,7 +542,7 @@ def report_medis(flow, A, P, boot):
         L.append(stat_row("asymmetry, also pairs failing the same-vessel check (sensitivity)", diff(B, "asym"),
                           B["id"].to_numpy(), boot, "ln ratio"))
         L.append(f"\nPlane cuts of each tree's own lumen surface at {len(SECTION_DEPTHS)} depths, {SECTION_DEPTHS[0]:g} "
-                 f"to {SECTION_DEPTHS[-1]:g} mm from its own O; a daughter counts only when every cut has a diameter. "
+                 f"to {SECTION_DEPTHS[-1]:g} mm from its own O; a daughter's diameter is the median of its cuts that have one. "
                  f"Medis asymmetry {coverage(P['asym_tracer'], P['asym_medis']).replace(' | ', ', tracer asymmetry too ')}. "
                  f"Asymmetry missing, by reason (all divided participants):")
         L += ["\n| reason | tracer | Medis |", "|---|---|---|"]
@@ -693,7 +693,30 @@ def ba_panels(A, P):
 
 def plots(A, P, out):
     """bland_altman.pdf/png (Results fig:results-medis-ba): one dot per pair, no ids (ba_panels -> draw_bland_altman)."""
-    return draw_bland_altman(ba_panels(A, P), Path(out) / "bland_altman")
+    panels = ba_panels(A, P)
+    draw_ba_slides(panels, Path(out))
+    return draw_bland_altman(panels, Path(out) / "bland_altman")
+
+
+def draw_ba_slides(panels, out):
+    """The same panels one per file for the presentation (2026-12-24, user: "make them show up one at a time"):
+    bland_altman_slide_{angle,asymmetry,LAD,LCx,RCA}.png, small figures at high dpi so the text is large on a slide;
+    the curvature panels smaller and on one y scale, as the three stand together on the slide."""
+    helpers.setup_mpl()
+    import matplotlib.pyplot as plt
+    drawn = []
+    for name, panel in zip(("angle", "asymmetry", "LAD", "LCx", "RCA"), panels):
+        fig, ax = plt.subplots(figsize=(3.4, 2.5) if name in ("angle", "asymmetry") else (2.7, 2.04))
+        ba_panel(ax, *panel)
+        drawn.append((name, fig, ax))
+    if len(drawn) > 3:
+        lims = [ax.get_ylim() for _, _, ax in drawn[2:]]
+        for _, _, ax in drawn[2:]:
+            ax.set_ylim(min(v[0] for v in lims), max(v[1] for v in lims))
+    for name, fig, _ in drawn:
+        fig.tight_layout()
+        fig.savefig(out / f"bland_altman_slide_{name}.png", dpi=450, facecolor="white")
+        plt.close(fig)
 
 
 def draw_bland_altman(panels, stem):
@@ -917,6 +940,10 @@ difference and the closest agreement, one row each, as curvature_bad.png and cur
 STYLE = {"tracer": {"color": PALETTE[3], "ls": "-"}, "Medis": {"color": PALETTE[2], "ls": "--"}}
 
 
+# printed name of each extraction in the figures (2026-12-26, user: the thesis says CoronaryExplorer); the keys stay
+SHOWN = {"tracer": "CoronaryExplorer", "Medis": "Medis"}
+
+
 def artery(tree, a, roots=None):
     """(points, arc length, end, average curvature) of artery a of one tree, the value medis_compare compares;
     None when the tree has no such artery."""
@@ -950,14 +977,15 @@ def row(axl, axr, lines, k=1.0):
         q = (Y - c) @ axes.T
         whole, inside = s <= end, (s >= lo) & (s <= hi)
         axl.plot(q[whole, 0], q[whole, 1], lw=0.8 * k, alpha=0.35, color=STYLE[m]["color"], ls=STYLE[m]["ls"])
-        axl.plot(q[inside, 0], q[inside, 1], lw=1.6 * k, label=f"{m.capitalize()}, {hi - lo:.0f} mm", **STYLE[m])
+        axl.plot(q[inside, 0], q[inside, 1], lw=1.6 * k, label=f"{SHOWN[m]}, {hi - lo:.0f} mm", **STYLE[m])
         if inside.any():
             axl.plot(*q[inside][0], marker="o", ms=8 * k, color=STYLE[m]["color"], ls="none")
             axl.plot(*q[inside][-1], marker="s", ms=8 * k, mfc="none", mew=2 * k, color=STYLE[m]["color"], ls="none")
         pos, kappa = curvature_profile(Y, CHORD, s)
+        kappa, T = DEG_PER_MM * kappa, DEG_PER_MM * T  # degrees per mm, as tab:results-medis (2026-12-26)
         whole, inside = pos < end, (pos >= lo) & (pos <= hi)
         axr.plot(pos[whole], kappa[whole], lw=0.8 * k, alpha=0.35, color=STYLE[m]["color"], ls=STYLE[m]["ls"])
-        axr.plot(pos[inside], kappa[inside], lw=1.2 * k, label=f"{m.capitalize()}, average {T:.3f}", **STYLE[m])
+        axr.plot(pos[inside], kappa[inside], lw=1.2 * k, label=f"{SHOWN[m]}, average {T:.2f}", **STYLE[m])
         axr.plot([lo, hi], [T, T], lw=0.8 * k, color=STYLE[m]["color"])
     axl.plot([], [], marker="o", ms=8 * k, color=INK2, ls="none", label="Start")
     axl.plot([], [], marker="s", ms=8 * k, mfc="none", mew=2 * k, color=INK2, ls="none", label="End")
@@ -966,7 +994,7 @@ def row(axl, axr, lines, k=1.0):
     axl.set_ylabel("Position (mm)")
     axl.legend(fontsize=7, loc="upper left", bbox_to_anchor=(0, -0.14), ncol=4, frameon=False)
     axr.set_xlabel("Arc length from the artery's own start (mm)")
-    axr.set_ylabel(r"Curvature (mm$^{-1}$)")
+    axr.set_ylabel("Curvature (degrees/mm)")
     axr.legend(fontsize=7, loc="upper left", bbox_to_anchor=(0, -0.14), ncol=2, frameon=False)
     for ax in (axl, axr):
         ax.spines[["top", "right"]].set_visible(False)
@@ -1141,7 +1169,7 @@ def bifurcation(tree, roots=None):
 def panel_bifurcation_view(ax, m, b, tree, c, axes, k=1.0):
     """One tree; k scales lines and markers (thesis figure 0.6)."""
     if b is None:
-        ax.set_title(f"{m}: no LAD and LCx")
+        ax.set_title(f"{SHOWN[m]}: no LAD and LCx")
         return
     O = b["O"]
     for P, _ in tree:
@@ -1166,8 +1194,8 @@ def panel_bifurcation_view(ax, m, b, tree, c, axes, k=1.0):
         w = np.linspace(0, 1, 50)[:, None]
         arc = ul * (1 - w) + uc * w
         draw(ax, O + ARC * arc / np.linalg.norm(arc, axis=1, keepdims=True), c, axes, color=PALETTE[2], lw=1.2 * k)  # the angle in green, as angle_steps_figure.py
-    ax.set_title(f"{m.capitalize()}, angle {b['theta']:.0f}$^\\circ$" if np.isfinite(b["theta"])
-                 else f"{m.capitalize()}, no angle (no LM label)",
+    ax.set_title(f"{SHOWN[m]}, angle {b['theta']:.0f}$^\\circ$" if np.isfinite(b["theta"])
+                 else f"{SHOWN[m]}, no angle (no LM label)",
                  fontsize=10)
     ax.set_aspect("equal")
     ax.legend(fontsize=7, loc="best", frameon=False)
@@ -1198,7 +1226,7 @@ def figure_bifurcation_view(cases, out, name=None, thesis=False):
     import matplotlib.pyplot as plt
     thesis_rc_medis()
 
-    size = (6.3, 3.6) if thesis else (11, 5.8 * len(cases))
+    size = (6.3, 3.0) if thesis else (11, 5.8 * len(cases))
     fig, grid = plt.subplots(len(cases), 2, figsize=size, squeeze=False)
     for row, (title, trees, check, roots) in zip(grid, cases):
         bif = {m: bifurcation(t, roots if m == "tracer" else None) for m, t in trees.items()}
@@ -1340,7 +1368,7 @@ def panel_asymmetry_view(ax, name, b, surf, secs, c, axes, rng, k=1.0):
             elif p is not None:
                 draw(ax, [p], c, axes, marker="x", ms=6 * k, mew=1.5 * k, color=INK, ls="none")
     draw(ax, [O], c, axes, marker="o", ms=7 * k, color=INK, ls="none", label="O")
-    ax.set_title(name.capitalize(), fontsize=10)
+    ax.set_title(SHOWN[name], fontsize=10)
     ax.set_aspect("equal")
     ax.set_xlabel("Position (mm)")
     ax.legend(fontsize=7, loc="best", frameon=False)
@@ -1358,10 +1386,10 @@ def profile(ax, secs, k=1.0):
     for name, ls, mk in (("tracer", "-", "o"), ("Medis", "--", "s")):
         for a in ("LAD", "CX"):
             D = np.array([np.nan if lp is None else contour_diameter(lp) for lp, _ in secs[name][a]])
-            lab = f"{name.capitalize()} {'LCx' if a == 'CX' else a}"
+            lab = f"{SHOWN[name]} {'LCx' if a == 'CX' else a}"
             ax.plot(SECTION_DEPTHS, D, ls=ls, lw=1.5 * k, marker=mk, ms=3 * k, color=COLOUR[a], label=lab)
-            if np.isfinite(D).all():
-                ax.axhline(np.median(D), ls=ls, lw=0.6, color=COLOUR[a], alpha=0.6)
+            if np.isfinite(D).any():
+                ax.axhline(helpers.free_median(D), ls=ls, lw=0.6, color=COLOUR[a], alpha=0.6)
     ax.set_xlabel("Depth from O (mm)")
     ax.set_ylabel("Lumen diameter (mm)")
     ax.set_title("Diameter per cut", fontsize=10)  # thin lines: the medians (caption)
@@ -1397,9 +1425,9 @@ def figure_asymmetry_view(cases, out, name=None, thesis=False):
         if not thesis:
             row[0].annotate(title, xy=(0, 1.1), xycoords="axes fraction", fontsize=9, va="bottom")
     if thesis:
-        # the LAD and LCx centrelines share their colour with the profile entries (Tracer LAD, ...), so they go
-        one_legend_bifurcation_view(fig, grid.flat, ncol=6, drop=("LAD", "LCx"))
-        fig.tight_layout(rect=(0, 0.1, 1, 1))
+        # the LAD and LCx centrelines share their colour with the profile entries (CoronaryExplorer LAD, ...), so they go
+        one_legend_bifurcation_view(fig, grid.flat, ncol=3, drop=("LAD", "LCx"))
+        fig.tight_layout(rect=(0, 0.15, 1, 1))
     else:
         fig.tight_layout()
     path = out / (name or "asymmetry_view.png")
@@ -1780,17 +1808,19 @@ def panel_hypertension(ax, R, col):
     """One panel: BL curvature by group, the median and IQR beside each group, the one-sided p of the adjusted OR."""
     d = R[R[col].notna()]
     rng = np.random.default_rng(0)
+    scale = 1.0 if col == "avg" else DEG_PER_MM  # single arteries in degrees per mm (2026-12-26)
     for i, g in enumerate(GROUPS_HYPERTENSION):
         dg = d[d["group"] == g]
+        v = scale * dg[col]
         x = i + rng.uniform(-0.18, 0.18, len(dg))
-        ax.scatter(x, dg[col], s=6, alpha=dot_alpha(len(dg)), color=COLOR_HYPERTENSION[g], linewidths=0)
+        ax.scatter(x, v, s=6, alpha=dot_alpha(len(dg)), color=COLOR_HYPERTENSION[g], linewidths=0)
         if len(dg) >= 2:
-            q1, med, q3 = np.percentile(dg[col], [25, 50, 75])
+            q1, med, q3 = np.percentile(v, [25, 50, 75])
             ax.errorbar(i + 0.32, med, yerr=[[med - q1], [q3 - med]], fmt="o", color=INK, ms=4, capsize=2, lw=1.0)
     short = {"normotensive": "Normotensive", "hypertension": "Hypertension"}  # narrow panels; the caption says long-standing
     ax.set_xticks(range(len(GROUPS_HYPERTENSION)), [f"{short[g]}\n($n$ = {int((d['group'] == g).sum())})" for g in GROUPS_HYPERTENSION])
     ax.set_xlim(-0.6, len(GROUPS_HYPERTENSION) - 0.4)
-    ax.set_ylabel("Mean curvature (SD units)" if col == "avg" else "Mean curvature (mm$^{-1}$)", fontsize=8,
+    ax.set_ylabel("Mean curvature (SD units)" if col == "avg" else "Mean curvature (degrees/mm)", fontsize=8,
                   color=INK2)
     # 2026-12-10 (user: results figures restyled): no title or grid; the artery is named only in the per-artery figure
     o = adjusted_or(d, col)

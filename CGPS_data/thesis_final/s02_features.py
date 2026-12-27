@@ -203,7 +203,8 @@ step, only a triangle mesh (lumen_probe.md: lumen_surface_ostium_pruned.vtk). Th
 through the centerline point at each depth of SECTION_DEPTHS (5 to 10 mm from O every STEP mm), perpendicular
 to the centerline (the direction from the point 1 mm before to the point 1 mm after). Of the closed loops of
 the cut, the one that encloses the centerline point is the cross-section (the smallest, if several do), and
-its area-equivalent diameter is taken. No diameter at that depth when no closed loop encloses the point (the
+its area-equivalent diameter is taken. A vessel's diameter is the median of its free cuts (helpers.free_median,
+2026-12-27; before, one cut without a diameter left the participant out). No diameter at that depth when no closed loop encloses the point (the
 surface ends, or the cut leaves CUT_RADIUS), or when the loop also encloses the point where the other
 daughter's centerline crosses the plane (both daughters in one loop near O). The same function is used for
 the tracer and the Medis lumen in s03_reliability.py (medis), so both diameters come from one method.
@@ -427,13 +428,28 @@ def check_surface():
     near_cx = line([1, 0.15, 0], 30)
     Vw, Fw = _tube_mesh(np.zeros(3), [1, 0, 0], 8.0, 30)
     assert np.isnan(helpers.surface_diameters(Vw, Fw, line([1, 0, 0], 30), _arc_asymmetry(line([1, 0, 0], 30)), near_cx)).all()
-    # the strict rule: one daughter without a cross-section beyond 8 mm gives no asymmetry
+    # the free cuts: a daughter whose lumen ends at 8 mm keeps its diameter from the cuts before that
     r = helpers.daughter_asymmetry(V, F, (lad, _arc_asymmetry(lad)), (cx, _arc_asymmetry(cx)))
     assert r["reason"] == "ok" and abs(r["asym"] - np.log(d_cx / d_lad)) < 1e-3, r
     V2, F2 = helpers.merge([_tube_mesh(0.5 * u_lad / np.linalg.norm(u_lad), u_lad, d_lad, 8),
                     _tube_mesh(0.5 * u_cx / np.linalg.norm(u_cx), u_cx, d_cx, 30)])
     r = helpers.daughter_asymmetry(V2, F2, (lad, _arc_asymmetry(lad)), (cx, _arc_asymmetry(cx)))
-    assert r["reason"] != "ok" and np.isnan(r["asym"]) and r["n_cut_LAD"] < len(helpers.SECTION_DEPTHS), r
+    assert r["reason"] == "ok" and abs(r["asym"] - np.log(d_cx / d_lad)) < 1e-3, r
+    assert 0 < r["n_cut_LAD"] < len(helpers.SECTION_DEPTHS) == r["n_cut_CX"], r
+    # merged lumens near O (one wide tube to 7 mm): those cuts are left out and the free ones give the known diameters
+    Vm, Fm = _tube_mesh(np.zeros(3), [1, 0, 0], 14.0, 7)
+    n = lambda V, F, keep: (V, F[keep(V[F].mean(1))])  # noqa: E731 - the daughters' surfaces beyond the wide tube only
+    parts = [n(*_tube_mesh(0.5 * u / np.linalg.norm(u), u, d, 30), lambda c: c[:, 0] > 7.0)
+             for u, d in ((u_lad, d_lad), (u_cx, d_cx))]
+    r = helpers.daughter_asymmetry(*helpers.merge([(Vm, Fm), *parts]), (lad, _arc_asymmetry(lad)), (cx, _arc_asymmetry(cx)))
+    assert r["reason"] == "ok" and abs(r["asym"] - np.log(d_cx / d_lad)) < 1e-3, r
+    assert 0 < r["n_cut_LAD"] < len(helpers.SECTION_DEPTHS) and 0 < r["n_cut_CX"] < len(helpers.SECTION_DEPTHS), r
+    # no free cut at all, and a daughter under 10 mm: missing
+    r = helpers.daughter_asymmetry(*_tube_mesh(np.zeros(3), u_lad, d_lad, 4), (lad, _arc_asymmetry(lad)), (cx, _arc_asymmetry(cx)))
+    assert np.isnan(r["asym"]) and r["reason"] == "no cut with a cross-section", r
+    short = line(u_lad, 9)
+    r = helpers.daughter_asymmetry(V, F, (short, _arc_asymmetry(short)), (cx, _arc_asymmetry(cx)))
+    assert np.isnan(r["asym"]) and r["reason"] == "a daughter under 10 mm", r
 
 
 def main_asymmetry():

@@ -12,6 +12,7 @@ Commands (each was a script of its own until 2026-12-06; its docstring is DOC_<C
   bifurcation_point      What is the bifurcation point O in Kit's delivered centerlines? Checks the sentence of sec:method-angle
   label_counts           How many participants have a tracer label for the LM, LAD, LCx and RCA, and where does the LAD start?
   split_check            Does the trunk split (split_trunks.py) put each segment where Medis and the visual analysis have it?
+  medis_fractions        Where do the segment boundaries lie in Medis, as fractions? For the boundaries without a labelled landmark.
 
 Shared functions are in helpers.py. The figure split_figure is in figures_exploratory.py.
 """
@@ -140,7 +141,7 @@ DOC_SPLIT = """Split the LAD, LCx and RCA of each centerline tree into proximal 
 
 Medis labels first: the boundaries are where the reader's segment labels change along the trunk
 (pLAD/mLAD/dLAD, pRCA/mRCA/dRCA, pCx). Medis has one label (13, LCx) for the CX after pCx; it is split
-into mcx/dcx at the first side branch labelled OM2 or >= 15 mm long, else half way. An unlabelled gap
+into mcx/dcx at the first side branch labelled OM2 or >= 15 mm long, else LCX_MD_FRAC. An unlabelled gap
 between two labelled runs is split at its middle. A segment with no label gets no length (present = 0).
 
 Landmark rule, for trunks without p/m/d labels (and the in-house tracer trees):
@@ -151,7 +152,8 @@ RCA: ostium -> half way to the acute margin (p) -> acute margin (m) -> PDA origi
 is at RCA_ACUTE_FRAC of the way to the crux, where the Medis labels put it (ACUTE = "turn": the
 sharpest bend distal of the point farthest from the ostium-to-crux chord; "chord": that farthest
 point, the rule before 2026-11-01, ~20 mm proximal of the Medis labels). A missing landmark falls back to the first
-side branch >= 15 mm long, and without one to a fixed fraction of the trunk. Where the Medis labels
+side branch >= 15 mm long, and without one to a fixed fraction of the trunk (helpers.LAD_PM_FRAC and the other
+fractions, Medis medians of medis_fractions). Where the Medis labels
 exist the landmark rule is also run, with and without branch labels, to measure its boundary error.
 
 Complete left tree (2026-12-07, helpers.left_labelled): the LAD and LCx are returned only when the tree has an LM, a
@@ -1321,6 +1323,155 @@ def main_label_counts():
 
 
 # ====================================================================================================
+# medis_fractions: the segment boundaries of Medis as fractions of the artery
+# ====================================================================================================
+
+DOC_MEDIS_FRACTIONS = """Where do the segment boundaries lie in the Medis centerlines, as fractions? (sec:app-split)
+
+    python CGPS_data/thesis_final/s01_extraction.py medis_fractions [--src TREE_FOLDER] [--workers 8] [--out MD]
+    python CGPS_data/thesis_final/s01_extraction.py medis_fractions --check   # synthetic tree, no data
+
+Written 2026-12-27 (user: labelled landmark first, then a published definition, then a median measured in labelled
+data, judgement last; Medis for every median). The medians are the fractions helpers.landmark_cuts uses when a landmark
+is not labelled. The outcome had been seen, so the following was fixed before measuring, and the values are used
+whatever they are, at two decimals:
+- only Medis arteries that pass helpers.full_artery (proximal to distal segment, all segments present);
+- LAD and LCx proximal/mid: where the segment label changes, from O, over the artery length;
+- LAD mid/distal: where the label changes, over the distance from the proximal/mid boundary to the distal end;
+- LCx mid/distal: Medis has one label for the mid and distal LCx, so the origin of the labelled OM2, over the distance
+  from the proximal/mid boundary to the distal end;
+- RCA mid/distal (the acute margin): where the label changes, over the distance from the ostium to the end of the dRCA;
+- a fraction with fewer than MIN_ARTERIES arteries takes the ImageCAS-X median (segment_rule_check.py) instead.
+A fraction transfers only when both trace about equally far, so the artery length in Medis and in CoronaryExplorer is
+also reported for the same participants; this is a check, nothing is corrected by it. No outcome and no sheet is read.
+Aggregates only, counts 1-4 as <5. Before: 0.29 and 0.67 were medians of half of the trees, without the
+full-artery rule (medis_landmark_check.py, 2026-11-01), and 0.25, 1/3 and 1/2 were chosen by judgement.
+"""
+
+MIN_ARTERIES = 20
+FRACTIONS = {  # key: (artery, boundary, constant in helpers.py, value before, ImageCAS-X median of the labelled branch)
+    "lad_pm": ("LAD", "proximal/mid", "LAD_PM_FRAC", "0.25", 0.14),
+    "lad_md": ("LAD", "mid/distal, after the proximal/mid boundary", "LAD_MD_FRAC", "0.29", 0.18),
+    "cx_pm": ("LCx", "proximal/mid", "LCX_PM_FRAC", "1/3", 0.32),
+    "cx_md": ("LCx", "mid/distal (OM2 origin), after the proximal/mid boundary", "LCX_MD_FRAC", "1/2", 0.33),
+    "rca_md": ("RCA", "mid/distal (acute margin), of the distance to the end of the dRCA", "RCA_ACUTE_FRAC", "0.67", None),
+}
+
+
+def tree_fractions(tree):
+    """{fraction key: value} and {artery: length in mm} of one Medis tree, full arteries only."""
+    X, lab, G = graph(tree)
+    info, F, length = {}, {}, {}
+    for a, (pm, md, end, rule, pts, _) in split(X, lab, G, info=info).items():
+        if not rule.startswith("medis label") or not helpers.full_artery(a, info[a]["path_labels"])[0]:
+            continue
+        length[a] = end
+        if a == "RCA":
+            F["rca_md"] = md / end
+            continue
+        F[f"{a.lower()}_pm"] = pm / end
+        if a == "LAD":
+            F["lad_md"] = (md - pm) / (end - pm)
+            continue
+        br, _ = helpers.branches(cKDTree(X).query(pts)[1].tolist(), G, lab)
+        om2 = min((b[0] for b in br if b[2] == "om2" and pm + 1.0 < b[0] < end), default=None)
+        if om2 is not None:
+            F["cx_md"] = (om2 - pm) / (end - pm)
+    return F, length
+
+
+def fraction_row(path):
+    pid = helpers.id_from_name(path.name) or path.stem
+    try:
+        F, length = tree_fractions(helpers.tree_points(path))
+    except Exception as ex:  # noqa: BLE001 - counted
+        return {"id": pid, "error": type(ex).__name__}
+    row = {"id": pid, "error": ""} | F | {f"medis_{a}": v for a, v in length.items()}
+    try:
+        arts = split(*graph(helpers.tracer_tree(pid)), roots=helpers.tracer_ostia(pid))
+        row |= {f"ce_{a}": arts[a][2] for a in length if a in arts}
+    except Exception:  # noqa: BLE001 - no CoronaryExplorer length for this participant
+        pass
+    return row
+
+
+def fraction_report(D):
+    D = D.reindex(columns=list(dict.fromkeys(list(D.columns) + list(FRACTIONS)
+                                             + [f"{s}_{a}" for a in helpers.TRUNK for s in ("medis", "ce")])))
+    f = lambda v, k: "-" if v is None else f"{v:.{k}f}"
+    rows = []
+    for key, (a, where, const, before, cas) in FRACTIONS.items():
+        d = describe(D[key])
+        enough = D[key].notna().sum() >= MIN_ARTERIES
+        use = f(d["median"], 2) if enough else f"{cas:.2f} (ImageCAS-X)" if cas else "too few arteries"
+        rows.append((a, where, d["n"], f(d.get("median"), 3), f"{f(d.get('p25'), 2)} to {f(d.get('p75'), 2)}", before,
+                     f"`{const}` = {use}"))
+    L = ["# Segment boundaries of Medis as fractions (medis_fractions)", "",
+         f"{len(D)} Medis trees, {count(int((D['error'] != '').sum()))} unreadable. Full arteries only "
+         "(helpers.full_artery). Aggregates only; no outcome read.", ""]
+    L += helpers.md_table(["artery", "boundary", "arteries", "median", "IQR", "before", "to use"], rows)
+    L += ["## Artery length, same participants (mm)", ""]
+    rows = []
+    for a in helpers.TRUNK:
+        P = D[[f"medis_{a}", f"ce_{a}"]].dropna()
+        m, c, r = describe(P.iloc[:, 0]), describe(P.iloc[:, 1]), describe(P.iloc[:, 1] / P.iloc[:, 0])
+        rows.append(("LCx" if a == "CX" else a, m["n"], f(m.get("median"), 1), f(c.get("median"), 1),
+                     f"{f(r.get('median'), 2)} ({f(r.get('p25'), 2)} to {f(r.get('p75'), 2)})"))
+    L += helpers.md_table(["artery", "participants", "Medis, median", "CoronaryExplorer, median",
+                           "CoronaryExplorer / Medis, median (IQR)"], rows)
+    return "\n".join(L)
+
+
+def check_medis_fractions():
+    """A synthetic tree whose boundaries are known; 1 mm steps."""
+    line = lambda o, d, n: np.asarray(o, float) + np.outer(np.arange(n + 1), d)
+    x, y, z = np.eye(3)
+    lm = line([0, 0, 10], -z, 10)  # ostium to O at the origin
+    lad, cx = line([0, 0, 0], x, 100), line([0, 0, 0], y, 80)
+    rca = line([-50, 0, 0], -z, 120)
+    part = lambda n, cuts, names: [names[np.searchsorted(cuts, i, side="right")] for i in range(n + 1)]
+    tree = [(lm, ["lm"] * 11),
+            (lad, [None] + part(100, [20, 44], ["plad", "mlad", "dlad"])[1:]),
+            (cx, [None] + part(80, [20], ["pcx", "cx"])[1:]),
+            (line(cx[35], -x, 20), [None] + ["om2"] * 20),
+            (rca, part(120, [40, 78], ["prca", "mrca", "drca"]))]
+    F, length = tree_fractions(tree)
+    want = {"lad_pm": 0.20, "lad_md": 0.30, "cx_pm": 0.25, "cx_md": 0.25, "rca_md": 0.65}
+    assert set(F) == set(want) and all(abs(F[k] - v) < 0.012 for k, v in want.items()), F
+    assert length == {"LAD": 100.0, "CX": 80.0, "RCA": 120.0}, length
+    cut_off = [(p, l) if i != 1 else (p[:41], l[:41]) for i, (p, l) in enumerate(tree)]  # LAD ends in the mid segment
+    assert "lad_pm" not in tree_fractions(cut_off)[0], "a fragment must not count"
+    D = pd.DataFrame([{"id": str(i), "error": ""} | F | {"medis_LAD": 100.0, "ce_LAD": 110.0} for i in range(30)])
+    D.loc[10:, "cx_md"] = np.nan
+    text = fraction_report(D)
+    assert "`LCX_MD_FRAC` = 0.33 (ImageCAS-X)" in text and "1.10 (1.10 to 1.10)" in text, text
+    print("medis_fractions: all checks passed")
+
+
+def main_medis_fractions():
+    ap = argparse.ArgumentParser(description=DOC_MEDIS_FRACTIONS, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="synthetic tree, no data")
+    ap.add_argument("--src", default=str(Path(helpers.ROOT) / "Medis" / "Analysis_Processed" / "centerline_tree"))
+    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results" / "medis_fractions.md"))
+    args = ap.parse_args()
+    if args.check:
+        check_medis_fractions()
+        return
+    files = sorted(Path(args.src).rglob("*.vtk"))
+    if not files:
+        sys.exit(f"no .vtk files under {args.src}")
+    helpers.read_label_codes((f, f) for f in files)  # names for codes a file leaves unnamed; the workers inherit them
+    from multiprocessing import get_context
+    with get_context("fork").Pool(args.workers) as pool:
+        D = pd.DataFrame(pool.map(fraction_row, files, chunksize=4))
+    text = fraction_report(D)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+
+
+# ====================================================================================================
 # command line
 # ====================================================================================================
 
@@ -1333,8 +1484,9 @@ COMMANDS = {
     "bifurcation_point": main_bifurcation_point,
     "split_check": main_split_check,
     "label_counts": main_label_counts,
+    "medis_fractions": main_medis_fractions,
 }
-CHECKS = ("split", "label_counts")  # the commands with a --check
+CHECKS = ("split", "label_counts", "medis_fractions")  # the commands with a --check
 
 
 def main():

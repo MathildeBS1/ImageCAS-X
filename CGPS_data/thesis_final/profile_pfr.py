@@ -299,36 +299,32 @@ def seg_colour(seg):
 
 
 def plot_beta(res, stem):
-    """beta(t) of the PFR with its simultaneous band, rows A and B (own y-scale), columns the segments; the FPCA
-    beta(t) of the same version dashed."""
+    """beta(t) of the PFR of version A with its simultaneous band, one panel per segment; the FPCA beta(t) of the
+    same version dashed. Version A only (user, 2026-12-16: the thesis figure shows A; B is in pfr.md)."""
     helpers.setup_mpl()
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     segs = list(res)
-    fig, axes = plt.subplots(2, len(segs), figsize=(helpers.FIG_W, 4.8), sharex=True, sharey="row",
+    fig, axes = plt.subplots(1, len(segs), figsize=(helpers.FIG_W, 2.7), sharex=True, sharey=True,
                              constrained_layout=True, squeeze=False)
     for j, seg in enumerate(segs):
         c = seg_colour(seg)
-        for i, v in enumerate(VERSIONS):
-            ax, f = axes[i, j], res[seg]["fits"][v]
-            if "beta" not in f:
-                ax.axis("off")
-                continue
-            t = np.linspace(0, 1, len(f["beta"]))
-            ax.fill_between(t, *f["band"], color=helpers.tint(c, 0.6), lw=0)
-            ax.plot(t, f["beta"], color=helpers.darken(c, 0.12), lw=1.2)
-            if "beta" in f["fpca"]:
-                ax.plot(t, f["fpca"]["beta"], color=helpers.INK2, lw=0.9, ls=(0, (3, 2.5)))
-            ax.axhline(0, color=helpers.INK2, lw=0.7)
-            ax.text(0.03, 0.97, f"{helpers.SEG_LABEL[seg]}, {v}\nWood $p$ {helpers.fmt_p_tex(f['test'][1])}, edf {f['edf']:.1f}",
-                    transform=ax.transAxes, ha="left", va="top", fontsize=7.5, color=helpers.INK)
-            ax.set_xlim(0, 1)
-            helpers.style(ax)
-            if i == 1:
-                ax.set_xlabel(s06.T_LABEL, fontsize=8, color=helpers.INK2)
-    for i, v in enumerate(VERSIONS):
-        axes[i, 0].set_ylabel(("A, shifted" if v == "A" else "B, raw") + "\n" + r"$\beta(t)$ (log odds scale)",
-                              fontsize=8, color=helpers.INK2)
+        ax, f = axes[0, j], res[seg]["fits"]["A"]
+        if "beta" not in f:
+            ax.axis("off")
+            continue
+        t = np.linspace(0, 1, len(f["beta"]))
+        ax.fill_between(t, *f["band"], color=helpers.tint(c, 0.6), lw=0)
+        ax.plot(t, f["beta"], color=helpers.darken(c, 0.12), lw=1.2)
+        if "beta" in f["fpca"]:
+            ax.plot(t, f["fpca"]["beta"], color=helpers.INK2, lw=0.9, ls=(0, (3, 2.5)))
+        ax.axhline(0, color=helpers.INK2, lw=0.7)
+        ax.text(0.03, 0.97, f"{helpers.SEG_LABEL[seg]}\nWood $p$ {helpers.fmt_p_tex(f['test'][1])}, edf {f['edf']:.1f}",
+                transform=ax.transAxes, ha="left", va="top", fontsize=7.5, color=helpers.INK)
+        ax.set_xlim(0, 1)
+        helpers.style(ax)
+        ax.set_xlabel(s06.T_LABEL, fontsize=8, color=helpers.INK2)
+    axes[0, 0].set_ylabel(r"$\beta(t)$ (log odds scale)", fontsize=8, color=helpers.INK2)
     key = [Line2D([], [], color=helpers.INK, lw=1.2), Line2D([], [], color=helpers.INK2, lw=0.9, ls=(0, (3, 2.5)))]
     fig.legend(key, ["penalised functional regression (simultaneous 95% band)", f"FPCA, K = {helpers.K}"],
                loc="outside lower center", ncol=2, frameon=False, fontsize=8)

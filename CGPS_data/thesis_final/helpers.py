@@ -1121,10 +1121,16 @@ BRANCH = {"LAD": r"^d\d", "CX": r"^om\d", "RCA": r"^pda$"}
 MIN_BRANCH = 15.0
 
 
+# Where landmark_cuts puts a boundary without its landmark (2026-12-27, user: landmark, then published definition, then the
+# Medis median, judgement last). pm: fraction of the artery length; md: of the distance from pm to the end.
+# PENDING: still the values before 2026-12-27; replace all five by the "to use" column of s01_extraction.py
+# medis_fractions (0.29 and 0.67: Medis medians of half of the trees, 2026-11-01; the other three: judgement).
+LAD_PM_FRAC = 0.25
 LAD_MD_FRAC = 0.29
+LCX_PM_FRAC = 1 / 3
+LCX_MD_FRAC = 0.5
 
 
-#   (median of the Medis labels, half A of medis_landmark_check.py, 2026-11-01; was 0.5)
 ACUTE = "fraction"
 
 
@@ -1260,13 +1266,14 @@ def landmark_cuts(a, p, X, br, s, use_labels=True):
     marks = labelled or sorted(b[0] for b in br if b[1] >= MIN_BRANCH and b[0] > 1.0)
     rule = "labelled branch" if labelled else "long branch" if marks else "fraction of length"
     if a == "LAD":
-        pm = marks[0] if marks else 0.25 * L
+        pm = marks[0] if marks else LAD_PM_FRAC * L
         d1 = next((b[2] for b in br if use_labels and b[0] == pm), None)
         d2 = sorted(b[0] for b in br if use_labels and re.match(BRANCH[a], b[2]) and b[2] != d1 and b[0] > pm + 1.0)
         return pm, d2[0] if d2 else pm + LAD_MD_FRAC * (L - pm), L, rule + ("; m/d at D2" if d2 else "")
     if a == "CX":
-        pm = marks[0] if marks else L / 3
-        return pm, next((m for m in marks if m > pm + 1.0), (pm + L) / 2), L, rule
+        pm = marks[0] if marks else LCX_PM_FRAC * L
+        md = next((m for m in marks if m > pm + 1.0), None)
+        return pm, pm + LCX_MD_FRAC * (L - pm) if md is None else md, L, rule + ("" if md is None else "; m/d at next branch")
     crux = next((m for m in marks if m > 0.3 * L), L)
     Y = X[p]
     chord = Y[max(np.searchsorted(s, crux) - 1, 1)] - Y[0]
@@ -1322,7 +1329,7 @@ def label_cuts(a, p, lab, br, s):
         part[lcx] = 1
         pm = cut(s, part, 1)
         om = sorted(b[0] for b in br if pm + 1.0 < b[0] < end and (b[2] == "om2" or (b[1] >= MIN_BRANCH and b[2] != "om1")))
-        md, how = (om[0], "OM2 / long branch") if om else ((pm + end) / 2, "half")
+        md, how = (om[0], "OM2 / long branch") if om else (pm + LCX_MD_FRAC * (end - pm), "fraction")
         return pm, md, end, f"medis label; mcx/dcx at {how}"
     pm = cut(s, part, 1)
     md = max(cut(s, part, 2), pm)
@@ -1779,17 +1786,28 @@ def surface_diameters(V, F, Y, s, other, depths=SECTION_DEPTHS):
     return np.array([np.nan if lp is None else contour_diameter(lp) for lp in loops])
 
 
+def free_median(D):
+    """Median of the diameters D of one daughter over its free cuts (those with a diameter, surface_diameters); nan
+    only when no cut is free. The rule of the cohort feature since 2026-12-27 (user: use the free cuts and drop nothing
+    unnecessarily); before, one cut without a diameter left the participant out."""
+    D = np.asarray(D, float)
+    return float(np.median(D[np.isfinite(D)])) if np.isfinite(D).any() else np.nan
+
+
 def daughter_asymmetry(V, F, lad, cx, depths=SECTION_DEPTHS):
     """{"asym": ln(D_LCx / D_LAD), "D_LAD", "D_CX", "n_cut_LAD", "n_cut_CX", "reason"} from one tree's own lumen
-    surface (V, F) and its daughters lad, cx = (Y, s), arc length from O. Strict rule (2026-11-19): a daughter's D
-    is the median of its cuts (surface_diameters), only when every cut has a diameter."""
+    surface (V, F) and its daughters lad, cx = (Y, s), arc length from O. A daughter's D is the median of its free
+    cuts (free_median); a cut around both lumens, or without a closed contour, is left out, not the participant. Both
+    daughters must reach the last depth, as for the angle."""
     (Yl, sl), (Yc, sc) = lad, cx
     out = {}
+    if min(sl[-1], sc[-1]) < depths[-1]:
+        return {"asym": np.nan, "D_LAD": np.nan, "D_CX": np.nan, "reason": f"a daughter under {depths[-1]:g} mm"}
     for a, D in (("LAD", surface_diameters(V, F, Yl, sl, Yc, depths)), ("CX", surface_diameters(V, F, Yc, sc, Yl, depths))):
         out[f"n_cut_{a}"] = int(np.isfinite(D).sum())
-        out[f"D_{a}"] = float(np.median(D)) if np.isfinite(D).all() else np.nan
+        out[f"D_{a}"] = free_median(D)
     out["asym"] = float(np.log(out["D_CX"] / out["D_LAD"]))
-    return out | {"reason": "ok" if np.isfinite(out["asym"]) else "a cut without a cross-section"}
+    return out | {"reason": "ok" if np.isfinite(out["asym"]) else "no cut with a cross-section"}
 
 
 def tree_asymmetry(tree, surf, roots=None, arteries=None):
@@ -2023,7 +2041,7 @@ def participant(pid):
         try:
             surf = surface(f)
             res = tree_asymmetry(tree, surf, roots, arts)
-            out |= {k: res.get(k, np.nan) for k in ("asym", "D_LAD", "D_CX")}
+            out |= {k: res.get(k, np.nan) for k in ("asym", "D_LAD", "D_CX", "n_cut_LAD", "n_cut_CX")}
             out["reason_asym"] = res.get("reason", "ok")
         except Exception as ex:  # noqa: BLE001 - counted
             out["reason_asym"] = f"error:{type(ex).__name__}"
@@ -2191,7 +2209,7 @@ def synthetic(seed=0, n=120):
                       **{f"T_{s}": rng.normal(0.06, 0.02, n) for s in SEGS},
                       **{f"L_{s}": 20.0 for s in SEGS},
                       "reason_angle": "ok", "reason_asym": "ok", **{f"reason_{a}": "ok" for a in ARTERIES}})
-    F.loc[F["id"].isin(["13", "15", "17"]), ["asym", "reason_asym"]] = [np.nan, "a cut without a cross-section"]
+    F.loc[F["id"].isin(["13", "15", "17"]), ["asym", "reason_asym"]] = [np.nan, "no cut with a cross-section"]
     F.loc[F["id"] == "19", ["angle", "reason_angle"]] = [np.nan, "no LM label"]
     F.loc[F["id"] == "21", "T_dcx"] = np.nan
     return by_id(bl), by_id(fu), have, F
@@ -2405,7 +2423,7 @@ def fpca(X, k=K):
     lam, V = np.linalg.eigh(np.cov(C - mu, rowvar=False))
     order = np.argsort(lam)[::-1]
     lam, V = np.clip(lam[order], 0, None), V[:, order].T
-    V = V * np.where(V[:, :1] < 0, -1.0, 1.0)  # sign: positive at t = 0 (app:fpca-model)
+    V = V * np.where(V[:, :1] < 0, -1.0, 1.0)  # sign: positive at t = 0 (sec:method-fpca)
     fve = lam / lam.sum()
     Z = (C - mu) @ V[:k].T / np.sqrt(lam[:k])
     return mu, V[:k], lam[:k], fve[:k], Z
@@ -2421,7 +2439,7 @@ STABLE, BOOT = 0.9, 200
 
 
 def fpca_stability(X, k=K, boot=BOOT, seed=0):
-    """Bootstrap stability of the first k components (app:fpca-model): FPCA is repeated on boot samples of the curves
+    """Bootstrap stability of the first k components (sec:method-fpca): FPCA is repeated on boot samples of the curves
     X drawn with replacement; each component of the full sample is compared with the most similar of the first 2k
     components of each sample by the absolute cosine over the grid. Returns the median over the samples per component;
     a component counts as stable when it is at least STABLE."""

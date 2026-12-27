@@ -68,7 +68,7 @@ Design:
               under 10 mm or with fewer than five profile points is left out (rule of Methods 05). FPCA: eigenvectors
               of the covariance of the centred curves over the 50 positions, the first K = 3 (fixed by the user, not
               chosen by bootstrap as in Methods 05), FVE of each; sign so that the eigenfunction is positive at t = 0
-              (rule of app:fpca-model); scores divided by sqrt(lambda_k). Per group the mean score with its 95% CI,
+              (rule of sec:method-fpca); scores divided by sqrt(lambda_k). Per group the mean score with its 95% CI,
               as in part 1, and the correlation of each score with the LAD average curvature (the mean of the 50
               grid values) and with log LAD length.
   adjusted    (2026-12-04, user: "add the adjusted means, both versions in one figure") beside every unadjusted
@@ -741,7 +741,7 @@ of the covariance; a curve under 10 mm or with fewer than five profile points is
 
 Measures of each set-up:
   FVE         of components 1 to 3 and their sum; K80, the components needed for 80% of the variation.
-  stability   Methods 05 / app:fpca-model: FPCA on --boot bootstrap samples of the curves; for each of the first
+  stability   Methods 05 (sec:method-fpca): FPCA on --boot bootstrap samples of the curves; for each of the first
               five components the median over samples of the largest |cos| with a component of the sample (1: the
               shape returns unchanged up to its sign). K stable: the components with median |cos| >= 0.9 before
               the first one below.
@@ -2255,7 +2255,7 @@ figure shows single participants).
     python CGPS_data/thesis_final/s05_curvature_profile.py extremes --check   # made-up arteries, needs no data
 
 Moved here from figures_exploratory.py (extremes) on 2026-12-07 (user: show with two arteries what each component
-describes; Results sec:results-fpca-components and Appendix app:fpca-model; plan reactive-orbiting-dream). No
+describes; Results sec:results-fpca-components and Methods sec:method-fpca; plan reactive-orbiting-dream). No
 outcome value is read.
 Also writes results/profile_extremes.md (2026-12-07, user): per component the two participants' score, share,
 average curvature beside the cohort mean and the t where the curve peaks (the figure titles, no ids), which run_all.sh
@@ -2588,7 +2588,7 @@ def extremes_reading(x, z, mu, V, comp):
 
 def extremes_report(readings):
     """Markdown of the readings of every figure: the numbers the Results text reads off fig:results-fpca-plad, -mlad
-    and Appendix app:fpca-model, without ids."""
+    and Methods sec:method-fpca, without ids."""
     L = ["# Curvature profile components in two participants (s05 extremes)\n",
          "Single participants: the values the figure titles show (score, share, average curvature beside the cohort "
          "mean), plus where each curve peaks (t of its largest curvature, 0 = start of the segment, 1 = end). No ids. "

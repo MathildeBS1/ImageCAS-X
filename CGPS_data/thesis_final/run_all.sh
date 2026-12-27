@@ -16,7 +16,7 @@
 # groups and data_chapter outcome_counts (the segment Sankey of Results) added; s05 extremes only the figures of the
 # thesis (component 1; pLAD and mLAD, 3 options x every view since 2026-12-10, user); s05 profiles the LAD only; s06 without the interaction model.
 # 2026-12-16 (user: everything the appendix needs in run_all): s05 profiles the grids of all nine segments, s06 models
-# beta(t) of all nine in profile_beta.pdf, and bifurcation_window.py (app:secondary-proximal). 2026-12-16 (user: "make sure
+# beta(t) of all nine in profile_beta.pdf, and bifurcation_window.py (sec:results-missing counts; its refit left the appendix 2026-12-16). 2026-12-16 (user: "make sure
 # that the numbers needed to be filled out in all chapters and the appendix is in the run all"): data_chapter.py
 # sheet_coverage (Data sec:data-cohort, fig:results-flow), lad_boundary_rules.py (Discussion sec:disc-profile) and
 # profile_pfr.py (app:secondary-pfr).
@@ -47,6 +47,9 @@ python $S/data_chapter.py sheet_coverage --check
 python $S/bifurcation_window.py --check
 python $S/lad_boundary_rules.py --check
 python $S/profile_pfr.py --check
+
+step "medis_fractions: segment boundaries of Medis as fractions (sec:app-split; the constants in helpers.py are set from it by hand)"
+python $S/s01_extraction.py medis_fractions --workers 8 --out $D/medis_fractions.md
 
 step "data_counts: CCTA volumes and Medis trees and contours (Data chapter tab:data-overview, sec:data-medis)"
 python $S/data_chapter.py data_counts --out $D/data_counts.md
@@ -95,7 +98,7 @@ python $S/lad_boundary_rules.py --workers 8 --out $D/lad_boundary_rules.md
 step "profile_pfr: penalised functional regression of the pLAD and mLAD profile (app:secondary-pfr; reads the outcome)"
 python $S/profile_pfr.py --folds 10 --repeats 50 --out $D
 
-step "bifurcation_window: angle and asymmetry within the proximal segment (app:secondary-proximal; reads the outcome; slow)"
+step "bifurcation_window: angle and asymmetry within the proximal segment (sec:results-missing counts; reads the outcome; slow)"
 python $S/bifurcation_window.py --ct-rows $R/cohort_tables --rows $R/bifurcation_window --workers 8 \
     --out $D/bifurcation_window.md
 
@@ -114,7 +117,7 @@ step "models_report.md: every report of this run in one file (the one to paste b
     echo
     echo "Forest plots: association_forest.pdf (main models), cross_sectional.pdf; severity.pdf, cross_sectional_severity.pdf."
     for f in severity cross_sectional bifurcation_window pfr lad_boundary_rules data_counts sheet_coverage outcome_counts plaque_location profile_extremes medis_compare \
-             hypertension_curvature dominance_check profile_grids cohort_tables; do
+             hypertension_curvature dominance_check profile_grids medis_fractions cohort_tables; do
         echo
         sed 's/^#/##/' $D/$f.md
     done
@@ -122,6 +125,7 @@ step "models_report.md: every report of this run in one file (the one to paste b
 
 step "thesis figures with one dot per participant, copied beside the reports (allowed off the server, user 2026-11-25)"
 cp $R/medis_compare/bland_altman.{pdf,png} \
+   $R/medis_compare/bland_altman_slide_{angle,asymmetry,LAD,LCx,RCA}.png \
    $R/medis_compare/examples_{curvature,angle,asymmetry}.png \
    $R/hypertension_curvature/hypertension_curvature_{combined,arteries}.{pdf,png} \
    $R/dominance_check/dominance_scatter_clean.{pdf,png} "$D/"

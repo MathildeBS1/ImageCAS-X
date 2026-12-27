@@ -97,11 +97,11 @@ one logistic GLM each for the pLAD and the mLAD (PROFILE_SEGS), on the curvature
   Per score the OR per SD with Wald 95% CI and Wald p (secondary to the joint LR test, not a prespecified test).
   beta(t) = sum_k psi_k phi_k(t) / sqrt(lambda_k) on the grid, scaled so that sum_j (x - mu)(t_j) beta(t_j) dt equals
   the score terms (dt = 1/50); its SE from the covariance of the psi_k with the eigenfunctions held fixed, and a band
-  beta +- sqrt(chi2_{K,0.95}) SE that holds at all t together (app:fpca-model). Figures (2026-12-10, user: results figures
+  beta +- sqrt(chi2_{K,0.95}) SE that holds at all t together (sec:method-fpca). Figures (2026-12-10, user: results figures
   restyled): profile_beta.pdf, beta(t) of the segments side by side (Results), and profile_modes.pdf (Results, as the modes figure of
   the Technical Background); before: per segment the K
   modes mu(t) +- 2 sqrt(lambda_k) phi_k(t) and beta(t) with its band. Stability of each component
-  (helpers.fpca_stability, app:fpca-model): FPCA repeated on 200 bootstrap samples of the curves, median over the
+  (helpers.fpca_stability, sec:method-fpca): FPCA repeated on 200 bootstrap samples of the curves, median over the
   samples of the largest |cos| between the component and the first 2K components of the sample; stable when >= 0.9.
   Reported only; no rule changes K (the Methods \\clarify on an unstable component is open). Cross-validation
   (profile_cv, 2026-12-07, user): per participant as for the bifurcation model, same folds, repeats and measures; the
@@ -443,7 +443,7 @@ def band_line(r):
 
 
 def profile_beta(V, lam, psi, cov):
-    """beta(t) on the grid with its SE and 95% band holding at all t together (app:fpca-model): weights
+    """beta(t) on the grid with its SE and 95% band holding at all t together (sec:method-fpca): weights
     W[j, k] = phi_k(t_j) / (sqrt(lambda_k) dt), so sum_j (x - mu)(t_j) beta(t_j) dt = sum_k psi_k z_k; eigenfunctions
     held fixed; multiplier sqrt of the 95th percentile of chi-squared with K degrees of freedom."""
     W = (V / np.sqrt(lam)[:, None]).T * helpers.GRID_N

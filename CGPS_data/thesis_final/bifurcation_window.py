@@ -25,8 +25,8 @@ proximal segment from O, the origin of the 5-10 mm stretch (sec:method-angle, se
 2. Proximal stretch. The angle and the asymmetry recomputed with each daughter's stretch cut at the end of its own
    proximal segment: depths from NEAR mm every STEP mm up to min(WINDOW, pm), at least MIN_POINTS depths (pm >= 6 mm),
    else missing. The angle: the lines fitted to each daughter's points at its own depths (helpers.artery_direction);
-   the asymmetry: the area-equivalent diameter at each of its own depths (helpers.surface_diameters), strict rule as
-   in the cohort (every cut a diameter), median, a = ln(D_LCx / D_LAD). All other rules as the cohort (LM label, both
+   the asymmetry: the area-equivalent diameter at each of its own depths (helpers.surface_diameters), the
+   median of the free cuts as in the cohort (helpers.free_median), a = ln(D_LCx / D_LAD). All other rules as the cohort (LM label, both
    daughters, shared O). Where pm >= WINDOW in both daughters the values equal the cohort's (the report gives the
    largest difference). The requirement that each daughter reach 10 mm is dropped. The bifurcation model (s06
    bif_design, base and extended, LR test q = 2, OR per SD with Wald 95% CI) is fitted three times: main features on
@@ -85,12 +85,10 @@ def stretch_angle(lad, cx, dl, dc):
 
 
 def stretch_asymmetry(surf, lad, cx, dl, dc):
-    """ln(D_LCx / D_LAD) from the cuts at each daughter's own depths (strict rule: every cut a diameter)."""
+    """ln(D_LCx / D_LAD) from the cuts at each daughter's own depths, the median of the free cuts (helpers.free_median)."""
     (Yl, sl), (Yc, sc) = lad, cx
     D = {"LAD": helpers.surface_diameters(*surf, Yl, sl, Yc, dl), "CX": helpers.surface_diameters(*surf, Yc, sc, Yl, dc)}
-    if not all(np.isfinite(v).all() for v in D.values()):
-        return np.nan
-    return float(np.log(np.median(D["CX"]) / np.median(D["LAD"])))
+    return float(np.log(helpers.free_median(D["CX"]) / helpers.free_median(D["LAD"])))
 
 
 def participant_row(pid):
@@ -133,7 +131,7 @@ def participant_row(pid):
             out[f"reason_{k}"] = f"error:{type(ex).__name__}"
             continue
         if not np.isfinite(out[f"asym_{k}"]):
-            out[f"reason_{k}"] = "a cut without a cross-section"
+            out[f"reason_{k}"] = "no cut with a cross-section"
     return out
 
 
