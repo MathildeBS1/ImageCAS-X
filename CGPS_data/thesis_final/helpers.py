@@ -1123,12 +1123,15 @@ MIN_BRANCH = 15.0
 
 # Where landmark_cuts puts a boundary without its landmark (2026-12-27, user: landmark, then published definition, then the
 # Medis median, judgement last). pm: fraction of the artery length; md: of the distance from pm to the end.
-# PENDING: still the values before 2026-12-27; replace all five by the "to use" column of s01_extraction.py
-# medis_fractions (0.29 and 0.67: Medis medians of half of the trees, 2026-11-01; the other three: judgement).
-LAD_PM_FRAC = 0.25
-LAD_MD_FRAC = 0.29
-LCX_PM_FRAC = 1 / 3
-LCX_MD_FRAC = 0.5
+# Measured by s01_extraction.py medis_fractions on the server, 2026-12-27, full Medis arteries (n, median, IQR):
+#   LAD_PM 464, 0.166 (0.11 to 0.23), was 0.25; LAD_MD 464, 0.281 (0.22 to 0.38), was 0.29; LCX_PM 465, 0.348 (0.26 to
+#   0.56), was 1/3; RCA_ACUTE 455, 0.671 (0.67 to 0.67), unchanged. The RCA IQR has no width: Medis seems to place this
+#   boundary at two thirds by rule. LCX_MD: Medis names no OM2 (0 arteries), so by the rule fixed before measuring the
+#   ImageCAS-X median of the labelled OM2 (n 294, 0.33, IQR 0.19 to 0.49; segment_rule_check.py), was 0.5.
+LAD_PM_FRAC = 0.17
+LAD_MD_FRAC = 0.28
+LCX_PM_FRAC = 0.35
+LCX_MD_FRAC = 0.33
 
 
 ACUTE = "fraction"
