@@ -542,7 +542,7 @@ def report_medis(flow, A, P, boot):
         L.append(stat_row("asymmetry, also pairs failing the same-vessel check (sensitivity)", diff(B, "asym"),
                           B["id"].to_numpy(), boot, "ln ratio"))
         L.append(f"\nPlane cuts of each tree's own lumen surface at {len(SECTION_DEPTHS)} depths, {SECTION_DEPTHS[0]:g} "
-                 f"to {SECTION_DEPTHS[-1]:g} mm from its own O; a daughter's diameter is the median of its cuts that have one. "
+                 f"to {SECTION_DEPTHS[-1]:g} mm from its own O; a daughter's diameter is the median of its cuts that have one, at least {helpers.MIN_CUTS} of them. "
                  f"Medis asymmetry {coverage(P['asym_tracer'], P['asym_medis']).replace(' | ', ', tracer asymmetry too ')}. "
                  f"Asymmetry missing, by reason (all divided participants):")
         L += ["\n| reason | tracer | Medis |", "|---|---|---|"]

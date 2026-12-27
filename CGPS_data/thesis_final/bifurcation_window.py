@@ -85,10 +85,12 @@ def stretch_angle(lad, cx, dl, dc):
 
 
 def stretch_asymmetry(surf, lad, cx, dl, dc):
-    """ln(D_LCx / D_LAD) from the cuts at each daughter's own depths, the median of the free cuts (helpers.free_median)."""
+    """ln(D_LCx / D_LAD) from the cuts at each daughter's own depths, the median of the free cuts (helpers.free_median);
+    a stretch with fewer than helpers.MIN_CUTS depths needs all of its cuts."""
     (Yl, sl), (Yc, sc) = lad, cx
     D = {"LAD": helpers.surface_diameters(*surf, Yl, sl, Yc, dl), "CX": helpers.surface_diameters(*surf, Yc, sc, Yl, dc)}
-    return float(np.log(helpers.free_median(D["CX"]) / helpers.free_median(D["LAD"])))
+    med = lambda a: helpers.free_median(D[a], min(helpers.MIN_CUTS, len(D[a])))  # noqa: E731
+    return float(np.log(med("CX") / med("LAD")))
 
 
 def participant_row(pid):
@@ -131,7 +133,7 @@ def participant_row(pid):
             out[f"reason_{k}"] = f"error:{type(ex).__name__}"
             continue
         if not np.isfinite(out[f"asym_{k}"]):
-            out[f"reason_{k}"] = "no cut with a cross-section"
+            out[f"reason_{k}"] = "too few usable cuts"
     return out
 
 

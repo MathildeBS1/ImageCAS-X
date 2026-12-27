@@ -1789,18 +1789,26 @@ def surface_diameters(V, F, Y, s, other, depths=SECTION_DEPTHS):
     return np.array([np.nan if lp is None else contour_diameter(lp) for lp in loops])
 
 
-def free_median(D):
+MIN_CUTS = 5  # usable cuts a daughter needs, of the 11 of SECTION_DEPTHS
+
+
+def free_median(D, need=MIN_CUTS):
     """Median of the diameters D of one daughter over its free cuts (those with a diameter, surface_diameters); nan
-    only when no cut is free. The rule of the cohort feature since 2026-12-27 (user: use the free cuts and drop nothing
-    unnecessarily); before, one cut without a diameter left the participant out."""
+    with fewer than need of them. The rule of the cohort feature since 2026-12-27 (user: "there still need to be 5
+    usable areas"), set after the first run with free cuts (one was enough: 849 participants, |a| against Medis ICC 0.49
+    in 52 pairs) and the strict rule before it (all 11 cuts: 797 participants, ICC 0.65 in 39 pairs) had been seen."""
     D = np.asarray(D, float)
-    return float(np.median(D[np.isfinite(D)])) if np.isfinite(D).any() else np.nan
+    free = D[np.isfinite(D)]
+    return float(np.median(free)) if len(free) >= need else np.nan
+
+
+FEW_CUTS = f"fewer than {MIN_CUTS} usable cuts"
 
 
 def daughter_asymmetry(V, F, lad, cx, depths=SECTION_DEPTHS):
     """{"asym": ln(D_LCx / D_LAD), "D_LAD", "D_CX", "n_cut_LAD", "n_cut_CX", "reason"} from one tree's own lumen
     surface (V, F) and its daughters lad, cx = (Y, s), arc length from O. A daughter's D is the median of its free
-    cuts (free_median); a cut around both lumens, or without a closed contour, is left out, not the participant. Both
+    cuts, at least MIN_CUTS of them (free_median); a cut around both lumens, or without a closed contour, is not free. Both
     daughters must reach the last depth, as for the angle."""
     (Yl, sl), (Yc, sc) = lad, cx
     out = {}
@@ -1810,7 +1818,7 @@ def daughter_asymmetry(V, F, lad, cx, depths=SECTION_DEPTHS):
         out[f"n_cut_{a}"] = int(np.isfinite(D).sum())
         out[f"D_{a}"] = free_median(D)
     out["asym"] = float(np.log(out["D_CX"] / out["D_LAD"]))
-    return out | {"reason": "ok" if np.isfinite(out["asym"]) else "no cut with a cross-section"}
+    return out | {"reason": "ok" if np.isfinite(out["asym"]) else FEW_CUTS}
 
 
 def tree_asymmetry(tree, surf, roots=None, arteries=None):
@@ -2212,7 +2220,7 @@ def synthetic(seed=0, n=120):
                       **{f"T_{s}": rng.normal(0.06, 0.02, n) for s in SEGS},
                       **{f"L_{s}": 20.0 for s in SEGS},
                       "reason_angle": "ok", "reason_asym": "ok", **{f"reason_{a}": "ok" for a in ARTERIES}})
-    F.loc[F["id"].isin(["13", "15", "17"]), ["asym", "reason_asym"]] = [np.nan, "no cut with a cross-section"]
+    F.loc[F["id"].isin(["13", "15", "17"]), ["asym", "reason_asym"]] = [np.nan, FEW_CUTS]
     F.loc[F["id"] == "19", ["angle", "reason_angle"]] = [np.nan, "no LM label"]
     F.loc[F["id"] == "21", "T_dcx"] = np.nan
     return by_id(bl), by_id(fu), have, F
